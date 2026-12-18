@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro';
+import '../styles/age.css';
+import '../styles/units.css';
+---
+
+<section id="unit-converter" class="wrap text-desk" aria-labelledby="unit-title" hidden>
+  <div class="trail">
+    <a href="#tools">All Tools</a> / Calculators
+  </div>
+  <div class="text-head">
+    <h1 id="unit-title" tabindex="-1">
+      Universal Unit Converter
+    </h1>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="age-grid">
+    <div class="age-inputs">
+      <div class="age-row">
+        <label for="unit-group">Category</label>
+        <button class="link" id="unit-reset">
+          Reset
+        </button>
+      </div>
+      <select id="unit-group" autocomplete="off"></select>
+      <label for="unit-amount">Value</label>
+      <input
+        type="text"
+        id="unit-amount"
+        inputmode="decimal"
+        autocomplete="off"
+        spellcheck="false"
+        aria-describedby="unit-error"
+        placeholder="Enter a number"
+      />
+      <p id="unit-error" role="alert" hidden></p>
+      <label for="unit-from">From</label>
+      <select id="unit-from" autocomplete="off"></select>
+      <div class="age-row">
+        <label for="unit-to">To</label>
+        <button class="link" id="unit-swap">
+          <Icon name="swap" /> Swap units
+        </button>
+      </div>
+      <select id="unit-to" autocomplete="off"></select>
+    </div>
+    <div class="age-card">
+      <div class="age-row">
+        <h2>Result</h2>
+        <button class="primary" id="unit-copy">
+          <Icon name="copy" /> Copy value
+        </button>
+      </div>
+      <p id="unit-feedback" role="status"></p>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="unit-source"></p>
+        <strong id="unit-result"></strong>
+      </div>
+      <div id="unit-more">
+        <h2>Other units</h2>
+        <div id="unit-list"></div>
+      </div>
+    </div>
+  </div>
+  <p class="notice">
+    Results update as you type and are rounded to 12 significant digits. Swap units keeps your input
+    value. For example, 1 inch equals 2.54 centimetres and 0 °C equals 32 °F.
+  </p>
+  <p id="unit-note"></p>
+</section>

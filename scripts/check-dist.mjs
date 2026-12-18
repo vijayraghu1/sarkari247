@@ -60,6 +60,7 @@ for (const path of assets) {
             '#images-pdf',
             '#age',
             '#date-difference',
+            '#unit-converter',
           ].includes(url) ||
           (url.startsWith('/') && assets.includes(url.slice(1))),
         'Unexpected reference ' + url,

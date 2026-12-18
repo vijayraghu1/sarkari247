@@ -1,0 +1,67 @@
+#unit-converter {
+  max-width: 65rem;
+  overflow-wrap: anywhere;
+}
+#unit-converter .age-grid {
+  align-items: start;
+}
+#unit-converter :is(input, select) {
+  display: block;
+  width: 100%;
+  padding: 0.8rem;
+  min-height: 3.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--paper);
+  margin: 0.5rem 0 1rem;
+}
+#unit-converter #unit-to {
+  margin-bottom: 0;
+}
+#unit-amount {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+#unit-error {
+  color: var(--warn);
+  margin-bottom: 1rem;
+}
+#unit-feedback {
+  color: var(--accent);
+}
+#unit-source {
+  margin-top: 1.35rem;
+}
+#unit-result {
+  display: block;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+  color: var(--blue);
+  margin: 0.3rem 0 1.8rem;
+}
+#unit-more h2 {
+  margin-bottom: 0.75rem;
+}
+#unit-list .age-row {
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 0;
+  font-variant-numeric: tabular-nums;
+}
+#unit-list span {
+  color: var(--text);
+}
+#unit-note {
+  margin-top: 0.5rem;
+}
+@media (max-width: 48rem) {
+  #unit-converter .text-head {
+    margin: 1rem 0;
+  }
+  #unit-converter .age-grid {
+    gap: 0.8rem;
+  }
+  #unit-converter :is(input, select) {
+    margin: 0.2rem 0 0.7rem;
+    min-height: 2.8rem;
+  }
+}

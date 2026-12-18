@@ -119,7 +119,7 @@ export const catalog = [
     'Convert units of measure.',
     'swap',
     'orange',
-    'length weight temperature cm inch',
+    'length weight mass temperature area volume speed time data storage pressure energy power frequency cm inch feet ft metres meters km kg lb pounds grams celsius fahrenheit kelvin miles litres acre hectare square MB KB MiB to',
   ],
   [
     'T17',

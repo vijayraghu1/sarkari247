@@ -127,6 +127,37 @@ try {
   assert(await diff('title').isVisible());
   await click('.brand');
   console.log('Date difference, swap, inclusive counting, reset and direct entry passed.');
+  await click('[href="#tools"]:visible');
+  await click('[data-id="T15"] .details');
+  assert.match(page.url(), /#unit-converter$/);
+  const unit = (id) => page.locator('#unit-' + id);
+  assert.equal(await unit('result').innerText(), '2.54 cm');
+  await unit('swap').click();
+  await unit('amount').fill('2.54');
+  assert.equal(await unit('result').innerText(), '1 in');
+  await unit('group').selectOption('Temperature');
+  await unit('amount').fill('-274');
+  assert(await unit('error').isVisible());
+  assert(await unit('copy').isDisabled());
+  await unit('amount').fill('0');
+  assert.equal(await unit('result').innerText(), '32 °F');
+  await unit('group').selectOption('Data storage');
+  await unit('from').selectOption('MiB');
+  await unit('to').selectOption('B');
+  await unit('amount').fill('1');
+  assert.equal(await unit('result').innerText(), '1048576 B');
+  for (const width of [1320, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fit();
+    if (width !== 320) await page.screenshot({ path: 'test-results/units-' + width + '.png' });
+  }
+  await unit('reset').click();
+  assert.equal(await unit('result').innerText(), '2.54 cm');
+  await accessibility();
+  await page.reload();
+  await unit('title').waitFor();
+  await click('.brand');
+  console.log('Unit conversions, validation, reset, accessibility and direct entry passed.');
   await resizeChecks(page);
   await compressorChecks(page);
   await page.setViewportSize({ width: 1440, height: 1024 });

@@ -1,5 +1,6 @@
 import { attachAge } from './age';
 import { attachDifference } from './date-difference';
+import { attachUnits } from './units';
 import { attachPhotoPdf } from './photo-pdf';
 import { matches, storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -172,22 +173,26 @@ function changePage(path: string) {
   if (age) ageDesk.show();
   const difference = path === '#date-difference';
   one('#date-difference').hidden = !difference;
-  home.hidden = desk || text || pdf || age || difference;
+  const units = path === '#unit-converter';
+  one('#unit-converter').hidden = !units;
+  home.hidden = desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   current(path);
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      difference
-        ? '#diff-title'
-        : age
-          ? '#age-title'
-          : pdf
-            ? '#pdf-title'
-            : text
-              ? '#text-title'
-              : '#workspace-heading',
+      units
+        ? '#unit-title'
+        : difference
+          ? '#diff-title'
+          : age
+            ? '#age-title'
+            : pdf
+              ? '#pdf-title'
+              : text
+                ? '#text-title'
+                : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -314,6 +319,19 @@ all('[data-info]').forEach(
         true,
       )),
 );
+const pilotRoutes = new Map([
+  ['T01', '#compress'],
+  ['T02', '#resize'],
+  ['T03', '#crop'],
+  ['T04', '#convert'],
+  ['T07', '#images-pdf'],
+  ['T09', '#text'],
+  ['T10', '#text'],
+  ['T11', '#check'],
+  ['T13', '#age'],
+  ['T14', '#date-difference'],
+  ['T15', '#unit-converter'],
+]);
 for (const card of cards) {
   const id = card.dataset['id']!;
   card.querySelector<HTMLElement>('.favorite')!.onclick = () => {
@@ -328,25 +346,7 @@ for (const card of cards) {
   };
   card.querySelector<HTMLElement>('.details')!.onclick = () => {
     if (card.dataset['status'] === 'pilot') {
-      navigate(
-        id === 'T14'
-          ? '#date-difference'
-          : id === 'T13'
-            ? '#age'
-            : id === 'T07'
-              ? '#images-pdf'
-              : id === 'T01'
-                ? '#compress'
-                : id === 'T02'
-                  ? '#resize'
-                  : id === 'T03'
-                    ? '#crop'
-                    : id === 'T04'
-                      ? '#convert'
-                      : id === 'T11'
-                        ? '#check'
-                        : '#text',
-      );
+      navigate(pilotRoutes.get(id)!);
       return;
     }
     const file = ['Image', 'PDF', 'Documents'].includes(card.dataset['group']!);
@@ -398,6 +398,7 @@ all('.flow').forEach(
 );
 const ageDesk = attachAge();
 const differenceDesk = attachDifference();
+const unitDesk = attachUnits();
 const editor = attachTextDesk();
 const files = attachWorkspace(navigate, (text) => {
   if (editor.hasWork() && !window.confirm('Replace the current text and its undo history?')) return;
@@ -415,6 +416,7 @@ one('#send-pdf').onclick = () => {
 function clearSession(enabled: boolean) {
   ageDesk.reset();
   differenceDesk.reset();
+  unitDesk.reset();
   photoPdf.reset();
   shared = enabled;
   files.reset();
