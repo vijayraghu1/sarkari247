@@ -1,0 +1,14 @@
+{
+  "name": "sarkari247-platform",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "sarkari247.com", "custom_domain": true },
+    { "pattern": "www.sarkari247.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
