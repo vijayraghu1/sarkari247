@@ -30,8 +30,11 @@ export function updatePage(view: string) {
   ))
     el.setAttribute('content', page.description);
   get('script[type="application/ld+json"]').textContent = JSON.stringify(schema(page));
-  get('#home-title').hidden = view === '#tools';
-  get('#directory-title').hidden = view !== '#tools';
+  const directory = view === '#tools';
+  for (const selector of ['#home-title', '#home-subtitle', '#site-summary'])
+    get(selector).hidden = directory;
+  for (const selector of ['#directory-title', '#directory-subtitle', '#directory-summary'])
+    get(selector).hidden = !directory;
   for (const el of document.querySelectorAll<HTMLElement>('.page-title')) {
     const tag = el.closest('[hidden]') ? 'h2' : 'h1';
     if (el.localName === tag) continue;

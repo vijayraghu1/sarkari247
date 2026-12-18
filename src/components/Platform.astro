@@ -85,7 +85,7 @@ const ordered = [...catalog].sort(
     </div>
   </header>
   <Shared />
-  <main id="main">
+  <main id="main" tabindex="-1">
     <div id="home" hidden={!!guide}>
       <section class="hero" aria-labelledby="headline">
         <div class="stage">
@@ -99,7 +99,12 @@ const ordered = [...catalog].sort(
               All tools
             </span>
           </Heading>
-          <p class="subtitle">Edit images, create PDFs, clean text and calculate dates.</p>
+          <p class="subtitle" id="home-subtitle" hidden={isDirectory}>
+            Edit images, create PDFs, clean text and calculate dates.
+          </p>
+          <p class="subtitle" id="directory-subtitle" hidden={!isDirectory}>
+            Search by task or browse {guides.length} tools you can use now.
+          </p>
           <div class="searchbar">
             <div class="field" role="search">
               <Icon name="search" />
@@ -247,7 +252,7 @@ const ordered = [...catalog].sort(
           ))}
         </div>
       </section>
-      <section class="wrap guide" id="site-summary">
+      <section class="wrap guide" id="site-summary" hidden={isDirectory}>
         <h2>Choose the right tool for an upload</h2>
         <p>
           For a photo with fixed dimensions, start with{' '}
@@ -264,6 +269,24 @@ const ordered = [...catalog].sort(
           <a href="/tools/">Browse all tools</a>
           <a href="/workflows/">Step-by-step workflows</a>
         </div>
+      </section>
+      <section class="wrap guide" id="directory-summary" hidden={!isDirectory}>
+        <h2>Which tool do I need?</h2>
+        <p>
+          If a photo is too large in KB, <a href={byId('T01').path}>compress the image</a>. If the
+          width or height is wrong, <a href={byId('T02').path}>resize it in pixels</a>. For a single
+          document with several pages, <a href={byId('T07').path}>combine images into a PDF</a>.
+        </p>
+        <p>
+          For a form with a character limit, <a href={byId('T09').path}>count the characters</a>{' '}
+          before trimming your draft. To find your age on a deadline, use the{' '}
+          <a href={byId('T13').path}>age calculator</a>. To count days left until that deadline, use
+          the <a href={byId('T14').path}>date difference calculator</a>.
+        </p>
+        <p>
+          Comparing measurements? <a href={byId('T15').path}>Convert units</a> such as inches to
+          centimetres or MB to KB. Check whether the form specifies MB or MiB before you convert.
+        </p>
       </section>
     </div>
     <Workspace

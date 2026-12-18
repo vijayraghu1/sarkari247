@@ -156,7 +156,7 @@ function current(path: string) {
     else a.removeAttribute('aria-current');
   }
 }
-function changePage(path: string) {
+function changePage(path: string, directEntry = false) {
   closeMenus();
   mobileMenu(false);
   const desk =
@@ -206,7 +206,7 @@ function changePage(path: string) {
   category = 'All';
   mode = path === '#favorites' ? 'favorites' : path === '#tools' ? 'all' : 'featured';
   render();
-  if (path === '#tools' || path === '#favorites') one('#tools').scrollIntoView();
+  if ((path === '#tools' && !directEntry) || path === '#favorites') one('#tools').scrollIntoView();
   else if (path === '#workflows') {
     showFlows(true);
     one('#workflows').scrollIntoView();
@@ -218,7 +218,7 @@ function navigate(path: string) {
   if (location.pathname + location.hash !== target) history.pushState({ shared }, '', target);
   changePage(view);
 }
-function restorePage() {
+function restorePage(directEntry = false) {
   const view = currentView();
   if (
     location.hash &&
@@ -226,9 +226,14 @@ function restorePage() {
     address(view) !== location.pathname + location.hash
   )
     history.replaceState({ shared }, '', address(view));
-  changePage(view);
+  changePage(view, directEntry);
 }
-window.addEventListener('popstate', restorePage);
+window.addEventListener('popstate', () => restorePage());
+one('.skip').onclick = (event) => {
+  event.preventDefault();
+  one('#main').focus();
+  one('#main').scrollIntoView();
+};
 document.addEventListener('click', (event) => {
   if (
     event.defaultPrevented ||
@@ -413,7 +418,7 @@ one('#send-pdf').onclick = () => {
     void photoPdf.add([file]);
   }
 };
-function clearSession(enabled: boolean) {
+function resetSession(enabled: boolean) {
   ageDesk.reset();
   differenceDesk.reset();
   unitDesk.reset();
@@ -432,6 +437,9 @@ function clearSession(enabled: boolean) {
   one('#cards').classList.remove('list');
   all('[data-view]').forEach((btn) => pressed(btn, btn.dataset['view'] === 'grid'));
   showFlows(false);
+}
+function clearSession(enabled: boolean) {
+  resetSession(enabled);
   history.replaceState({ shared }, '', '/');
   changePage('/');
   one('.brand').focus({ preventScroll: true });
@@ -446,6 +454,8 @@ window.addEventListener('pagehide', () => {
   }
 });
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) clearSession(sharedMode());
+  if (!event.persisted) return;
+  resetSession(sharedMode());
+  restorePage(true);
 });
-restorePage();
+restorePage(true);

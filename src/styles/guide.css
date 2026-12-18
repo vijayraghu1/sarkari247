@@ -4,6 +4,13 @@
   margin-top: 2rem;
   padding-block: 1.7rem 3rem;
 }
+.footer-credit strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.footer-credit p + p {
+  margin-top: 0.25rem;
+}
 .site-footer nav,
 .related {
   display: flex;
@@ -67,7 +74,7 @@ a.details {
   margin-top: 1.3rem;
 }
 @media (max-width: 55rem) {
-  .site-footer {
+  .site-footer:has(+ .bottom) {
     padding-bottom: 7rem;
   }
 }

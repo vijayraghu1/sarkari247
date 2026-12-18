@@ -74,6 +74,7 @@ try {
     const path = new URL(url).pathname;
     await page.goto(origin + path);
     await fit();
+    assert.equal(await page.locator('footer strong').innerText(), 'Vijay Raghuwanshi');
     assert.equal(await page.locator('h1:visible').count(), 1, path);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), url);
     if (path.startsWith('/tools/') && path !== '/tools/') {
@@ -85,6 +86,25 @@ try {
       );
     }
   }
+  await page.goto(origin + '/tools/');
+  assert(await page.locator('#directory-summary').isVisible());
+  assert(await page.locator('#site-summary').isHidden());
+  assert.equal(await page.evaluate(() => globalThis.scrollY), 0);
+  await click('#directory-summary a[href="/tools/unit-converter/"]');
+  await page.locator('#unit-title').waitFor();
+  await page.evaluate(() => {
+    globalThis.dispatchEvent(new globalThis.PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.equal(page.url(), origin + '/tools/unit-converter/');
+  assert(await page.locator('#unit-title').isVisible());
+  await click('.brand');
+  assert(await page.locator('#site-summary').isVisible());
+  assert(await page.locator('#directory-summary').isHidden());
+  await click('.bottom [href="#favorites"]');
+  await page.locator('.skip').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(page.url(), origin + '/#favorites');
+  assert(await page.locator('#main:focus').count());
   await page.goto(origin + '/#compress');
   await page.locator('#workspace-heading').waitFor();
   assert.equal(page.url(), origin + '/tools/image-compressor/');
@@ -349,6 +369,8 @@ try {
   assert.equal(await visible(), 1);
   assert.match(await page.locator('#personal').innerText(), /tab only/);
   await page.goto(origin + '/404.html');
+  await fit();
+  await accessibility();
   await page.getByRole('link', { name: 'Back to home' }).click();
   await page.locator('#cards').waitFor();
   assert.deepEqual(errors, []);

@@ -34,6 +34,7 @@ const canonical = page ? base + page.path : '';
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Sarkari247 – Free tools that work together" />
         <meta name="twitter:image" content={base + '/social.png'} />
+        <meta name="twitter:image:alt" content="Sarkari247 – Free tools that work together" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={page.description} />
@@ -46,7 +47,7 @@ const canonical = page ? base + page.path : '';
     ) : (
       <meta name="robots" content="noindex, follow" />
     )}
-    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" sizes="any" />
     <title>{title}</title>
     <script is:inline src="/theme.js"></script>
   </head>

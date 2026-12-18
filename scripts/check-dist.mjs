@@ -57,6 +57,14 @@ for (const path of assets) {
   if (path.endsWith('.html')) {
     const html = data.toString();
     assert.match(html, /<html lang="en"/);
+    assert.equal((html.match(/<footer\b/g) ?? []).length, 1, path);
+    assert.match(
+      html,
+      /<footer\b[^>]*>[\s\S]*?<strong>Vijay Raghuwanshi<\/strong>[\s\S]*?<\/footer>/,
+      path,
+    );
+    assert.doesNotMatch(html, /mailto:/i, path);
+    assert.doesNotMatch(html, /[a-zA-Z]<a |<\/a>[a-zA-Z]/, path);
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, path);
     if (path === '404.html') {
       assert(html.includes('content="noindex, follow"'));
