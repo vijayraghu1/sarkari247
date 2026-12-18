@@ -1,0 +1,22 @@
+# Static PDF workspace
+
+The first sequence covers all four PDF tools in the launch blueprint plus scan compression, page images, selectable text and stamping. Operations share a file list and an ordered list of page references. Rotation, removal, duplication and reversing belong in the organizer. A mode switch reuses those edits. Use Continue with this PDF to replace the current workspace with a verified export after confirmation. Original files on disk stay untouched.
+
+## Input and output boundaries
+
+- Up to 10 sources, 30 MB total and 100 pages. A dedicated worker loads PDF documents with pdf-lib and inspects dictionaries, including stream dictionaries and indirect objects. It rejects encrypted inputs, nonempty annotations, forms, actions, signatures, embedded files and oversized embedded images. A time limit and cancellation stop the editing worker. This is a compatibility filter, not a general PDF sanitizer.
+- Page copying preserves original page resources. The worker reopens saved PDFs and checks their page counts. Document outlines, tagging, accessibility semantics and metadata may change. Deleting, stamping or cropping content must never be marketed as redaction.
+- PDF.js renders static canvases and extracts text only on request. The viewer, scripting and annotation layers are unused. Some fonts, unusual codecs and complex layouts may render incorrectly. Compression rasterizes pages to JPEG, so searchable text is lost. Compare with the original before sharing.
+- ZIP exports use fflate. Text transfer to Text Cleaner is available up to its 100,000 UTF-16 unit limit. Full TXT downloads are capped at three million units. Images to PDF has its own input limits. Only results within the editor size budget can be passed on directly.
+
+## Regression checks
+
+Run npm run verify and both browser suites. The fixtures cover malformed files, encrypted input, external annotations, forms, attachments, signature markers, ranges and duplicate-page independence. Browser tests download and reopen synthetic files, inspect order and rotation, re-read a watermark, check ZIP entries, JPG and PNG, and exercise the mobile layout. Desktop viewports do not establish low-memory phone or Safari support.
+
+## Follow-up sequence
+
+1. Crop, paper resizing, margins and print layouts with mixed orientations and independent pixel checks.
+2. Local OCR for scanned documents, including Hindi and English. Measure language data transfer and real-device memory before release.
+3. Form filling, drawing and signing with a separate document compatibility review. Keep visual signatures distinct from certificate signing.
+4. Password protection and opening with a supplied password. Require independent compatibility and encryption checks.
+5. Evaluate office conversion, comparison, metadata removal and repair on representative documents. Only offer conversions with a verified output and clearly stated limitations.

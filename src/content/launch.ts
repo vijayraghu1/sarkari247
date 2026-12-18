@@ -83,7 +83,7 @@ export const catalog = [
     'Reorder or rotate pages.',
     'grid',
     'red',
-    'sort rearrange delete remove',
+    'sort rearrange delete remove rotate duplicate reverse',
   ],
   [
     'T10',
@@ -139,6 +139,34 @@ export const catalog = [
     'teal',
     'wpm words per minute practice',
   ],
+  [
+    'T19',
+    'Compress PDF',
+    'PDF',
+    'Reduce scan file size.',
+    'compress',
+    'red',
+    'reduce size smaller scans',
+  ],
+  [
+    'T20',
+    'PDF to Images',
+    'PDF',
+    'Save pages as JPG or PNG.',
+    'image',
+    'red',
+    'jpeg png convert export',
+  ],
+  ['T21', 'PDF to Text', 'PDF', 'Extract selectable text.', 'text', 'red', 'extract txt copy'],
+  [
+    'T22',
+    'PDF Watermark & Page Numbers',
+    'PDF',
+    'Stamp or number pages.',
+    'grid',
+    'red',
+    'numbering stamp draft',
+  ],
 ] as const;
 export type ToolId = (typeof catalog)[number][0];
 export const workflows = [
@@ -150,7 +178,7 @@ export const workflows = [
 ] as const satisfies readonly (readonly [string, string, readonly ToolId[]])[];
 export const mainFilters = ['All', 'PDF', 'Image', 'Text', 'Calculators', 'Converters'] as const;
 export const otherFilters = ['Documents', 'Utilities', 'Developer'] as const;
-export const converters = ['T04', 'T07', 'T15'];
+export const converters = ['T04', 'T07', 'T15', 'T20', 'T21'];
 export const plannedCount = catalog.length;
 if (
   new Set(catalog.map((item) => item[0])).size !== plannedCount ||

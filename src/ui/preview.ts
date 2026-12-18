@@ -5,6 +5,8 @@ import { attachDifference } from './date-difference';
 import { attachJson } from './json';
 import { attachPercentage } from './percentage';
 import { attachUnits } from './units';
+import { attachPdfDesk } from './pdf-desk';
+import { pdfModes, type PdfMode } from '../core/pdf-pages';
 import { attachPhotoPdf } from './photo-pdf';
 import { matches, storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -184,7 +186,12 @@ function changePage(path: string, directEntry = false) {
   one('#percentage').hidden = !percent;
   const json = path === '#json';
   one('#json').hidden = !json;
-  home.hidden = json || percent || desk || text || pdf || age || difference || units;
+  const pdfView = path.slice(1) as PdfMode;
+  const editing = Object.hasOwn(pdfModes, pdfView);
+  one('#pages-desk').hidden = !editing;
+  if (editing) pdfDesk.show(pdfView);
+  else pdfDesk.stop();
+  home.hidden = editing || json || percent || desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   updatePage(path);
@@ -192,21 +199,23 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      json
-        ? '#json-title'
-        : percent
-          ? '#pct-title'
-          : units
-            ? '#unit-title'
-            : difference
-              ? '#diff-title'
-              : age
-                ? '#age-title'
-                : pdf
-                  ? '#pdf-title'
-                  : text
-                    ? '#text-title'
-                    : '#workspace-heading',
+      editing
+        ? '#pages-title'
+        : json
+          ? '#json-title'
+          : percent
+            ? '#pct-title'
+            : units
+              ? '#unit-title'
+              : difference
+                ? '#diff-title'
+                : age
+                  ? '#age-title'
+                  : pdf
+                    ? '#pdf-title'
+                    : text
+                      ? '#text-title'
+                      : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -387,6 +396,10 @@ one('#workflow-toggle').onclick = () =>
 all('.flow').forEach(
   (btn) =>
     (btn.onclick = () => {
+      if (btn.dataset['steps'] === 'T05,T08,T06') {
+        navigate('#merge');
+        return;
+      }
       if (btn.dataset['steps'] === 'T07,T08') {
         navigate('#images-pdf');
         return;
@@ -417,12 +430,17 @@ const jsonDesk = attachJson();
 const percentDesk = attachPercentage();
 const unitDesk = attachUnits();
 const editor = attachTextDesk();
-const files = attachWorkspace(navigate, (text) => {
+function sendText(text: string) {
   if (editor.hasWork() && !window.confirm('Replace the current text and its undo history?')) return;
   editor.load(text);
   navigate('#text');
+}
+const files = attachWorkspace(navigate, sendText);
+const pdfDesk = attachPdfDesk(navigate, sendText);
+const photoPdf = attachPhotoPdf((file) => {
+  navigate('#organize');
+  void pdfDesk.add([file]);
 });
-const photoPdf = attachPhotoPdf();
 one('#send-pdf').onclick = () => {
   const file = files.result();
   if (file) {
@@ -436,6 +454,7 @@ function resetSession(enabled: boolean) {
   jsonDesk.reset();
   percentDesk.reset();
   unitDesk.reset();
+  pdfDesk.reset();
   photoPdf.reset();
   shared = enabled;
   files.reset();

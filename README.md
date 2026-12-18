@@ -1,6 +1,6 @@
 # Sarkari247
 
-English-language browser-first tools site. Public tool pages are listed at [/tools/](https://sarkari247.com/tools/). Thirteen of 18 catalog tools and three of five workflows have working pilots. See the [product plan](planning/11-master-blueprint.md) and [M3 verification](docs/m3-results.md).
+English-language browser-first tools site. Public tool pages are listed at [/tools/](https://sarkari247.com/tools/). Twenty of 22 catalog tools and all five workflows have working pilots. See the [product plan](planning/11-master-blueprint.md) and [M3 verification](docs/m3-results.md).
 
 ## Local checks
 

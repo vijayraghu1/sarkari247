@@ -1,0 +1,108 @@
+import { getDocument, GlobalWorkerOptions, AnnotationMode } from 'pdfjs-dist';
+import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { zipSync } from 'fflate';
+import type { Sheet } from '../core/pdf-pages';
+GlobalWorkerOptions.workerSrc = worker;
+type Action = 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
+export async function renderPdf(
+  files: File[],
+  pages: Sheet[],
+  action: Action,
+  signal: AbortSignal,
+  update: (i: number) => void,
+  quality = 0.76,
+  format = 'jpeg',
+) {
+  const images: { width: number; height: number; blob: Blob }[] = [];
+  const text: string[] = [];
+  let total = 0;
+  for (const [n, file] of files.entries()) {
+    const refs = pages.map((p, i) => ({ ...p, i })).filter((p) => p.file === n);
+    if (!refs.length) continue;
+    signal.throwIfAborted();
+    const data = await file.arrayBuffer();
+    signal.throwIfAborted();
+    const task = getDocument({
+      data,
+      stopAtErrors: true,
+      enableXfa: false,
+      disableWorkerRendering: true,
+      useWasm: false,
+      disableFontFace: true,
+      canvasMaxAreaInBytes: 32000000,
+    });
+    const stop = () => void task.destroy();
+    signal.addEventListener('abort', stop, { once: true });
+    try {
+      const doc = await task.promise;
+      for (const ref of refs) {
+        signal.throwIfAborted();
+        update(ref.i);
+        const p = await doc.getPage(ref.index + 1);
+        if (action === 'pdfText') {
+          const content = await p.getTextContent();
+          text[ref.i] = content.items
+            .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
+            .join('')
+            .trim();
+          total += text[ref.i]!.length;
+          if (total > 3000000) throw new Error('Extract fewer pages at once.');
+        } else {
+          const rotation = (p.rotate + ref.turn + 360) % 360;
+          const { width, height } = p.getViewport({ scale: 1, rotation });
+          const max =
+            action === 'preview'
+              ? 180
+              : action === 'compressPdf'
+                ? quality < 0.6
+                  ? 1200
+                  : 1800
+                : 2800;
+          const scale = Math.min(max / Math.max(width, height), action === 'pdfImages' ? 2.5 : 2);
+          const viewport = p.getViewport({ scale, rotation });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          await p.render({
+            canvas,
+            viewport,
+            annotationMode: AnnotationMode.DISABLE,
+            background: 'white',
+          }).promise;
+          const blob = await new Promise<Blob>((resolve, reject) =>
+            canvas.toBlob(
+              (b) => (b ? resolve(b) : reject(new Error('Cannot encode this page.'))),
+              'image/' + format,
+              quality,
+            ),
+          );
+          canvas.width = canvas.height = 0;
+          total += blob.size;
+          if (total > 50000000) throw new Error('Image output exceeds 50 MB. Choose fewer pages.');
+          images[ref.i] = { width, height, blob };
+        }
+        p.cleanup();
+      }
+    } finally {
+      signal.removeEventListener('abort', stop);
+      await task.destroy();
+    }
+  }
+  signal.throwIfAborted();
+  if (action === 'pdfText') {
+    if (!text.some(Boolean)) throw new Error('No selectable text found. Scanned images need OCR.');
+    return { blob: new Blob([text.join('\n\n')], { type: 'text/plain' }), images };
+  }
+  if (action === 'pdfImages') {
+    if (images.length === 1) return { blob: images[0]!.blob, images };
+    const items: Record<string, Uint8Array> = {};
+    for (const [i, image] of images.entries())
+      items['page-' + String(i + 1).padStart(3, '0') + '.' + (format === 'png' ? 'png' : 'jpg')] =
+        new Uint8Array(await image.blob.arrayBuffer());
+    return {
+      blob: new Blob([new Uint8Array(zipSync(items, { level: 0 }))], { type: 'application/zip' }),
+      images,
+    };
+  }
+  return { images };
+}

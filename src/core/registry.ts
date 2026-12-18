@@ -30,6 +30,10 @@ const definitions = {
   T16: ['text', 'image'],
   T17: ['text', 'text'],
   T18: ['text', 'report'],
+  T19: ['pdf', 'pdf'],
+  T20: ['pdf', 'image'],
+  T21: ['pdf', 'text'],
+  T22: ['pdf', 'pdf'],
 } as const satisfies Record<ToolId, readonly [Port, Port]>;
 export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolId[]).map((id) => {
   const [input, output] = definitions[id];
@@ -53,6 +57,13 @@ export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolI
       'T14',
       'T15',
       'T17',
+      'T05',
+      'T06',
+      'T08',
+      'T19',
+      'T20',
+      'T21',
+      'T22',
     ].includes(id)
       ? 'pilot'
       : 'planned',

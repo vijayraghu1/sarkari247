@@ -8,7 +8,7 @@ describe('private launch outline', () => {
     const names = groups.flatMap((group) => [...group.tools]);
     expect(new Set(groups.map((group) => group.name)).size).toBe(7);
     expect(groups.every((group) => group.tools.length > 0)).toBe(true);
-    expect(plannedCount).toBe(18);
+    expect(plannedCount).toBe(22);
     expect(new Set(names).size).toBe(plannedCount);
   });
   it('matches every tool in the approved acceptance matrix', () => {

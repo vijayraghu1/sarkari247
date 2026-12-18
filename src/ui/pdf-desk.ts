@@ -1,0 +1,415 @@
+import { pageNumbers, pdfModes, type PdfJob, type PdfMode, type Sheet } from '../core/pdf-pages';
+import { maxText } from '../core/text';
+import { fileSize } from './logic';
+import { tools, recipeFor } from '../core/registry';
+const hints: Record<PdfMode, string> = {
+  merge: 'Add at least two PDFs. Move files or pages into the order you want.',
+  organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
+  split: 'Select ranges to extract a PDF or save individual pages in a ZIP.',
+  pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
+  pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
+  compressPdf:
+    'For scans. Converts every page to JPEG and removes selectable text. The result may be larger.',
+  stamp: 'Add a centred watermark in English and optional page numbers at the bottom.',
+};
+function process(job: PdfJob, signal: AbortSignal) {
+  return new Promise<{ counts: number[]; blob: Blob }>((resolve, reject) => {
+    const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
+    const stop = () => {
+      worker.terminate();
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    };
+    const cancel = () => {
+      stop();
+      reject(new Error('PDF processing stopped. Try a smaller file.'));
+    };
+    const timer = setTimeout(cancel, 45000);
+    signal.addEventListener('abort', cancel, { once: true });
+    worker.onmessage = ({ data }) => {
+      stop();
+      if (data.error) reject(new Error(data.error));
+      else resolve(data);
+    };
+    worker.onerror = cancel;
+    worker.postMessage(job);
+  });
+}
+export function attachPdfDesk(navigate: (path: string) => void, sendText: (text: string) => void) {
+  const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById('pages-' + id) as T;
+  const btn = (id: string) => get<HTMLButtonElement>(id);
+  const field = (id: string) => get<HTMLInputElement>(id);
+  const picker = field('picker'),
+    range = field('range'),
+    link = get<HTMLAnchorElement>('download'),
+    select = get<HTMLSelectElement>('mode');
+  let files: File[] = [],
+    pages: Sheet[] = [],
+    mode: PdfMode = 'merge';
+  let history: { files: File[]; pages: Sheet[] }[] = [];
+  const thumbs = new Map<string, string>();
+  let task: AbortController | undefined;
+  const key = (p: Sheet) => p.file + '-' + p.index;
+  const size = () => files.reduce((s, f) => s + f.size, 0);
+  function note(message: string, bad = false) {
+    get('status').textContent = message;
+    get('status').classList.toggle('bad', bad);
+  }
+  function revoke() {
+    if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+    link.hidden = true;
+    btn('next').hidden = true;
+    btn('next').onclick = null;
+  }
+  function cleanup() {
+    thumbs.forEach((url) => URL.revokeObjectURL(url));
+    thumbs.clear();
+  }
+  function refresh() {
+    revoke();
+    note(
+      pages.length
+        ? files.length + ' files · ' + pages.length + ' pages · ' + fileSize(size())
+        : '',
+    );
+  }
+  function record() {
+    history.push({ files: [...files], pages: pages.map((p) => ({ ...p })) });
+    if (history.length > 15) history.shift();
+  }
+  function button(
+    parent: Element,
+    label: string,
+    name: string,
+    change: () => void,
+    disabled = false,
+  ) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.textContent = label;
+    el.setAttribute('aria-label', name);
+    el.disabled = disabled;
+    el.onclick = () => {
+      if (task) return;
+      record();
+      change();
+      range.value = '';
+      render();
+    };
+    parent.append(el);
+  }
+  function render() {
+    refresh();
+    get('actions').hidden = !pages.length;
+    btn('preview').textContent =
+      pages.length && pages.every((p) => thumbs.has(key(p))) ? 'Hide previews' : 'Show previews';
+    btn('undo').disabled = !history.length;
+    btn('run').disabled =
+      !pages.length || (mode === 'merge' && new Set(pages.map((p) => p.file)).size < 2);
+    btn('add').textContent = files.length ? 'Add PDFs' : 'Choose PDFs';
+    get('files').replaceChildren(
+      ...files.map((file, i) => {
+        const row = document.createElement('li'),
+          name = document.createElement('bdi');
+        name.textContent = i + 1 + '. ' + file.name + ' · ' + fileSize(file.size);
+        row.append(name);
+        function move(by: number) {
+          const j = i + by;
+          [files[i], files[j]] = [files[j]!, files[i]!];
+          pages = pages
+            .map((p) => ({ ...p, file: p.file === i ? j : p.file === j ? i : p.file }))
+            .sort((a, b) => a.file - b.file);
+          cleanup();
+        }
+        button(row, '↑', 'Move file ' + (i + 1) + ' up', () => move(-1), i === 0);
+        button(row, '↓', 'Move file ' + (i + 1) + ' down', () => move(1), i === files.length - 1);
+        button(row, 'Remove', 'Remove file ' + (i + 1), () => {
+          files.splice(i, 1);
+          pages = pages
+            .filter((p) => p.file !== i)
+            .map((p) => ({ ...p, file: p.file > i ? p.file - 1 : p.file }));
+          cleanup();
+          history = [];
+        });
+        return row;
+      }),
+    );
+    get('grid').replaceChildren(
+      ...pages.map((p, i) => {
+        const row = document.createElement('li'),
+          label = document.createElement('strong'),
+          actions = document.createElement('div');
+        const number = i + 1;
+        label.textContent =
+          number +
+          ' · File ' +
+          (p.file + 1) +
+          ', p. ' +
+          (p.index + 1) +
+          (p.turn ? ' · +' + p.turn + '°' : '');
+        row.append(label);
+        const url = thumbs.get(key(p));
+        if (url) {
+          const img = document.createElement('img');
+          img.alt = 'Page ' + number;
+          img.src = url;
+          img.style.transform = 'rotate(' + p.turn + 'deg)';
+          row.append(img);
+        }
+        function move(by: number) {
+          pages.splice(i, 1);
+          pages.splice(i + by, 0, p);
+        }
+        button(actions, '←', 'Move page ' + number + ' earlier', () => move(-1), !i);
+        button(
+          actions,
+          '→',
+          'Move page ' + number + ' later',
+          () => move(1),
+          number === pages.length,
+        );
+        button(actions, '↻', 'Rotate page ' + number, () => {
+          p.turn = (p.turn + 90) % 360;
+        });
+        button(
+          actions,
+          'Duplicate',
+          'Duplicate page ' + number,
+          () => pages.splice(i + 1, 0, { ...p }),
+          pages.length >= 100,
+        );
+        button(
+          actions,
+          'Remove',
+          'Remove page ' + number,
+          () => pages.splice(i, 1),
+          pages.length === 1,
+        );
+        row.append(actions);
+        return row;
+      }),
+    );
+  }
+  function stop() {
+    task?.abort();
+    task = undefined;
+    for (const el of document.querySelectorAll<HTMLElement>(
+      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run',
+    ))
+      el.inert = false;
+    get('cancel').hidden = true;
+  }
+  async function work(fn: (signal: AbortSignal) => Promise<void>) {
+    if (task) return;
+    refresh();
+    const current = new AbortController();
+    task = current;
+    for (const el of document.querySelectorAll<HTMLElement>(
+      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run',
+    ))
+      el.inert = true;
+    get('cancel').hidden = false;
+    try {
+      await fn(current.signal);
+    } catch (e) {
+      if (!current.signal.aborted)
+        note(e instanceof Error ? e.message : 'Could not process this document.', true);
+    } finally {
+      if (task === current) stop();
+    }
+  }
+  function job(): PdfJob {
+    return {
+      files,
+      pages,
+      mode,
+      separate: field('separate').checked,
+      numbers: field('numbers').checked,
+      mark: field('mark').value.trim(),
+    };
+  }
+  function add(incoming: File[]) {
+    if (!incoming.length) return;
+    return work(async (signal) => {
+      if (
+        files.length + incoming.length > 10 ||
+        size() + incoming.reduce((s, f) => s + f.size, 0) > 30000000
+      )
+        throw new Error('Choose up to 10 PDFs totalling 30 MB.');
+      note('Checking PDF files…');
+      const { counts } = await process({ ...job(), files: incoming, pages: [] }, signal);
+      if (pages.length + counts.reduce((s, n) => s + n, 0) > 100)
+        throw new Error('Choose up to 100 pages.');
+      history = [];
+      counts.forEach((count, n) => {
+        const file = files.push(incoming[n]!) - 1;
+        for (let index = 0; index < count; index++) pages.push({ file, index, turn: 0 });
+      });
+      range.value = '';
+      render();
+    });
+  }
+  function show(next: PdfMode) {
+    if (mode !== next) {
+      stop();
+      refresh();
+      range.value = '';
+    }
+    mode = next;
+    select.value = mode;
+    const [, title, , label] = pdfModes[mode];
+    get('title').textContent = title;
+    btn('run').textContent = label;
+    get('help').textContent = hints[mode];
+    get('separate-wrap').hidden = mode !== 'split';
+    get('range-wrap').hidden = !['split', 'pdfImages', 'pdfText'].includes(mode);
+    get('compress').hidden = mode !== 'compressPdf';
+    get('images').hidden = mode !== 'pdfImages';
+    get('stamp').hidden = mode !== 'stamp';
+    if (!task) render();
+  }
+  function reset() {
+    stop();
+    cleanup();
+    files = [];
+    pages = [];
+    history = [];
+    range.value = field('mark').value = picker.value = '';
+    field('numbers').checked = true;
+    field('separate').checked = false;
+    get<HTMLSelectElement>('quality').selectedIndex = get<HTMLSelectElement>('type').selectedIndex =
+      0;
+    render();
+  }
+  btn('run').onclick = () =>
+    void work(async (signal) => {
+      const request = job();
+      const selected = pageNumbers(get('range-wrap').hidden ? '' : range.value, pages.length);
+      request.pages = selected.map((i) => pages[i]!);
+      tools.validate('pdf', files.length, recipeFor([pdfModes[mode][0]]));
+      if (mode === 'stamp' && ((!request.numbers && !request.mark) || /[^ -~]/.test(request.mark)))
+        throw new Error(
+          'Choose page numbers or type a watermark using English letters, numbers and basic punctuation.',
+        );
+      note('Preparing output…');
+      let blob: Blob | undefined;
+      if (mode === 'compressPdf' || mode === 'pdfImages' || mode === 'pdfText') {
+        const engine = await import('./pdf-render');
+        signal.throwIfAborted();
+        const result = await engine.renderPdf(
+          files,
+          request.pages,
+          mode,
+          signal,
+          (i) => note('Reading page ' + (i + 1) + '…'),
+          mode === 'compressPdf' ? Number(field('quality').value) : 0.92,
+          mode === 'pdfImages' ? field('type').value : 'jpeg',
+        );
+        signal.throwIfAborted();
+        blob = result.blob;
+        if (!blob) request.images = result.images;
+      }
+      if (!blob) blob = (await process(request, signal)).blob;
+      signal.throwIfAborted();
+      const ext =
+        blob.type === 'text/plain'
+          ? 'txt'
+          : blob.type === 'image/jpeg'
+            ? 'jpg'
+            : blob.type.split('/')[1]!;
+      const next = btn('next');
+      if (ext === 'txt') {
+        const text = await blob.text();
+        signal.throwIfAborted();
+        if (text.length <= maxText) {
+          next.hidden = false;
+          next.textContent = 'Open in Text Cleaner';
+          next.onclick = () => sendText(text);
+        }
+      } else if (ext === 'pdf' && blob.size <= 30000000) {
+        const output = new File([blob], pdfModes[mode][2] + '.pdf', { type: 'application/pdf' });
+        next.hidden = false;
+        next.textContent = 'Continue with this PDF';
+        next.onclick = () => {
+          if (
+            !window.confirm(
+              'Replace the current file list and undo history with this result? Original files on your device stay unchanged.',
+            )
+          )
+            return;
+          reset();
+          navigate('#organize');
+          void add([output]);
+        };
+      }
+      link.download = pdfModes[mode][2] + '.' + ext;
+      link.href = URL.createObjectURL(blob);
+      link.hidden = false;
+      link.textContent = 'Download ' + ext.toUpperCase() + ' · ' + fileSize(blob.size);
+      note(
+        mode === 'compressPdf' && blob.size >= size()
+          ? 'This copy is not smaller. Keep the original or lower the quality.'
+          : 'Ready · ' + selected.length + ' pages · ' + fileSize(blob.size),
+      );
+    });
+  btn('preview').onclick = () =>
+    void work(async (signal) => {
+      if (pages.every((p) => thumbs.has(key(p)))) {
+        cleanup();
+        render();
+        return;
+      }
+      const engine = await import('./pdf-render');
+      signal.throwIfAborted();
+      const result = await engine.renderPdf(
+        files,
+        pages.map((p) => ({ ...p, turn: 0 })),
+        'preview',
+        signal,
+        (i) => note('Previewing page ' + (i + 1) + '…'),
+      );
+      signal.throwIfAborted();
+      cleanup();
+      pages.forEach((p, i) => {
+        if (!thumbs.has(key(p))) thumbs.set(key(p), URL.createObjectURL(result.images[i]!.blob));
+      });
+      render();
+    });
+  btn('reverse').onclick = () => {
+    record();
+    pages.reverse();
+    range.value = '';
+    render();
+  };
+  btn('undo').onclick = () => {
+    const last = history.pop();
+    if (last) {
+      files = last.files;
+      pages = last.pages;
+      cleanup();
+      range.value = '';
+      render();
+    }
+  };
+  btn('clear').onclick = reset;
+  btn('cancel').onclick = () => {
+    stop();
+    note('Cancelled.');
+  };
+  btn('add').onclick = () => picker.click();
+  picker.onchange = () => {
+    void add(Array.from(picker.files ?? []));
+    picker.value = '';
+  };
+  get('drop').ondrop = (e) => {
+    e.preventDefault();
+    void add(Array.from(e.dataTransfer?.files ?? []));
+  };
+  select.onchange = () => navigate('#' + select.value);
+  for (const id of ['range', 'type', 'quality', 'mark', 'numbers', 'separate'])
+    get(id).oninput = refresh;
+  window.addEventListener('pagehide', reset);
+  return { show, reset, add, stop };
+}

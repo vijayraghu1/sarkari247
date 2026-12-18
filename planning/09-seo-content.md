@@ -44,6 +44,10 @@ Each slug follows /tools/. These seven launch groups are navigation labels. Late
 | T16 | Utilities | qr-code-generator | Encode a static value. Explain capacity and privacy. |
 | T17 | Developer | json-formatter-validator | Explain syntax errors, duplicate keys and large integers. |
 | T18 | Text | english-typing-speed-test | Display timing, WPM and accuracy formulas with a worked example. |
+| T19 | PDF | compress-pdf | Explain scan resolution and loss of selectable text. |
+| T20 | PDF | pdf-to-images | Compare JPG and PNG and explain ZIP output. |
+| T21 | PDF | pdf-to-text | Cover reading order and OCR limitations. |
+| T22 | PDF | pdf-watermark-page-numbers | Explain stamp placement and supported characters. |
 
 **Workflow route candidates** — W01 prepare-application-photo, W02 prepare-signature, W03 make-pdf-from-photos, W04 organize-multiple-pdfs, W05 clean-and-count-text. For W03, start with a workflow action on T07 unless the complete guide adds a separate user journey. Keep all five actions available regardless of page count.
 

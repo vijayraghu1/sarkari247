@@ -1,0 +1,38 @@
+export const pdfModes = {
+  merge: ['T05', 'Merge PDF', 'merge-pdf', 'Merge files'],
+  split: ['T06', 'Split & Extract PDF', 'split-extract-pdf', 'Extract pages'],
+  organize: ['T08', 'PDF Page Organizer', 'pdf-page-organizer', 'Save PDF'],
+  compressPdf: ['T19', 'Compress PDF', 'compress-pdf', 'Compress PDF'],
+  pdfImages: ['T20', 'PDF to Images', 'pdf-to-images', 'Export images'],
+  pdfText: ['T21', 'PDF to Text', 'pdf-to-text', 'Extract text'],
+  stamp: ['T22', 'PDF Watermark & Page Numbers', 'pdf-watermark-page-numbers', 'Apply to PDF'],
+} as const;
+export type PdfMode = keyof typeof pdfModes;
+export type Sheet = { file: number; index: number; turn: number };
+export function pageNumbers(input: string, count: number) {
+  const pages: number[] = [];
+  if (!input.trim()) return Array.from({ length: count }, (_, i) => i);
+  for (const part of input.split(',')) {
+    const match = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(part.trim());
+    const a = Number(match?.[1]),
+      b = Number(match?.[2] ?? a);
+    if (!match || a < 1 || b < a || b > count)
+      throw new Error(
+        'Choose pages from 1 to ' + count + ' in ascending ranges, for example 1-3, 5.',
+      );
+    for (let n = a; n <= b; n++) {
+      if (pages.includes(n - 1)) throw new Error('Page ' + n + ' appears more than once.');
+      pages.push(n - 1);
+    }
+  }
+  return pages;
+}
+export type PdfJob = {
+  files: File[];
+  pages: Sheet[];
+  mode: PdfMode;
+  separate: boolean;
+  numbers: boolean;
+  mark: string;
+  images?: { blob: Blob; width: number; height: number }[];
+};

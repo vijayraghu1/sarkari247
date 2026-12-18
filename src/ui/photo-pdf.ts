@@ -5,7 +5,7 @@ import { prepareImage } from './import-image';
 import { runImage } from './image-job';
 import { fileSize } from './logic';
 import { problem, ToolError } from '../core/errors';
-export function attachPhotoPdf() {
+export function attachPhotoPdf(send: (file: File) => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('pdf-' + id) as T;
   const pages: (Page & { name: string; thumb: HTMLCanvasElement })[] = [];
@@ -33,6 +33,8 @@ export function attachPhotoPdf() {
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
     link.hidden = true;
+    get('organize').hidden = true;
+    get('organize').onclick = null;
     create.hidden = false;
     create.disabled = !!job || !pages.length;
     addButton.disabled = !!job || pages.length >= 20;
@@ -166,6 +168,9 @@ export function attachPhotoPdf() {
       const pdf = photoPDF(pages, layout());
       link.href = URL.createObjectURL(pdf);
       link.hidden = false;
+      get('organize').hidden = pdf.size > 30000000;
+      get('organize').onclick = () =>
+        send(new File([pdf], 'images.pdf', { type: 'application/pdf' }));
       create.hidden = true;
       note(
         'PDF ready · ' +

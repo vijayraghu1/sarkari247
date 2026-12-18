@@ -25,4 +25,4 @@ Headless Firefox on Windows timed out waiting for the WebP download event, inclu
 
 Both desktop browser suites passed. Checks included a one-byte limit, invalidation after settings changes, cancellation, EXIF orientation, a mismatched extension, clearing the workspace and blocking unexpected network requests. Responsive checks used desktop browser viewports. Real phones and Safari remain unverified.
 
-See the [PDF feasibility decision](pdf-feasibility.md). PDF editing remains outside the site build.
+See the [PDF feasibility decision](pdf-feasibility.md). At M3, PDF editing was outside the build. See the later [PDF workspace](pdf-workspace.md).

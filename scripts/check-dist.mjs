@@ -29,6 +29,7 @@ for (const required of [
   'calculator.svg',
   'inter-license.txt',
   'decoder-license.txt',
+  'pdf-license.txt',
 ]) {
   assert(assets.includes(required), 'Missing ' + required);
 }
@@ -50,7 +51,7 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|woff2))$/,
+    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
@@ -125,13 +126,16 @@ for (const path of assets) {
       );
     }
     if (path === 'index.html') {
-      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 18);
+      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 22);
       assert.equal((html.match(/data-steps="/g) ?? []).length, 5);
       assert.match(html, /script type="module" src="\/_astro\//);
     }
   }
   if (path.endsWith('.css')) assert.doesNotMatch(data.toString(), /https?:|@import/i);
-  if (path.includes('decode.worker-')) {
+  if (/\/(?:pdf\.worker|pdf-render|pdf\.worker\.min)[.-]/.test(path)) {
+    assert(data.length < 3000000);
+    console.log('PDF on demand', path, data.length);
+  } else if (path.includes('decode.worker-')) {
     assert(data.byteLength < 25000000);
     console.log('On-demand image decoder (gzip)', gzipSync(data).byteLength);
   } else if (path.endsWith('.html')) {
@@ -145,6 +149,7 @@ for (const path of assets) {
       '404.html',
       'inter-license.txt',
       'decoder-license.txt',
+      'pdf-license.txt',
       '_headers',
     ].includes(path)
   ) {

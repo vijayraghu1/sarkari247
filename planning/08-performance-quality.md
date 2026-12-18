@@ -61,6 +61,10 @@ Every row also needs an empty, invalid, boundary and cancellation/reset case whe
 | T15 | Universal Unit Converter | 1 inch = 2.54 cm, 0 °C = 32 °F. Round only for display. Reject mismatched dimensions. Publish supported units. |
 | T16 | QR Code Generator | Independently decode exported PNG for plain text, Unicode and URL. Reject excess capacity, preserve quiet zone and confirm no URL request. |
 | T17 | JSON Formatter & Validator | Preserve large integers and string escapes, flag duplicate keys, malformed and deeply nested input. Never execute text. |
+| T19 | Compress PDF | Check page count, dimensions and scan quality. |
+| T20 | PDF to Images | Verify JPG, PNG and multi-page ZIP order. |
+| T21 | PDF to Text | Check selectable text and empty scan errors. |
+| T22 | PDF Watermark & Page Numbers | Reopen pages and verify numbering and watermark. |
 | T18 | English Typing Speed Test | With a controlled clock, 250 correct characters in 60 s gives 50 gross WPM under the five-character rule. Verify errors, paste policy, timer start and hidden-tab behavior. |
 
 ## 5. Workflow gates

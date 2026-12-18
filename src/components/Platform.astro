@@ -9,6 +9,7 @@ import Units from './Units.astro';
 import Site from '../layouts/Site.astro';
 import Brand from './Brand.astro';
 import Icon from './Icon.astro';
+import PdfDesk from './PdfDesk.astro';
 import PhotoPdf from './PhotoPdf.astro';
 import Workspace from './Workspace.astro';
 import TextDesk from './TextDesk.astro';
@@ -296,6 +297,7 @@ const ordered = [...catalog].sort(
       view={view}
       title={page.name}
     />
+    <PdfDesk view={view} />
     <PhotoPdf active={active('#images-pdf')} />
     <Age active={active('#age')} />
     <DateDifference active={active('#date-difference')} />

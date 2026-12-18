@@ -11,6 +11,7 @@ import { resizeChecks } from './resizer.mjs';
 import { cropChecks } from './crop.mjs';
 import { converterChecks } from './converter.mjs';
 import { checkerChecks } from './checker.mjs';
+import { editingChecks } from './pdf-edit.mjs';
 import { pdfChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
 
@@ -86,6 +87,7 @@ try {
       );
     }
   }
+  await editingChecks(page, origin, fit, accessibility);
   await page.goto(origin + '/tools/');
   assert(await page.locator('#directory-summary').isVisible());
   assert(await page.locator('#site-summary').isHidden());
@@ -127,9 +129,9 @@ try {
     if ([1536, 390].includes(width))
       await page.screenshot({ path: 'test-results/home-' + width + '.png' });
     await click('[data-filter="PDF"]');
-    assert.equal(await visible(), 4);
+    assert.equal(await visible(), 8);
     await click('#expand');
-    assert.equal(await visible(), 18);
+    assert.equal(await visible(), 22);
     await fit();
     await click('[data-opens="more"]');
     await click('#more [data-filter="Developer"]');
@@ -138,7 +140,7 @@ try {
     await page.keyboard.type('join pdf');
     assert.equal(await visible(), 1);
     await click('.card:visible .details');
-    assert.equal(await page.locator('#dialog-title').innerText(), 'Merge PDF');
+    assert.equal(await page.locator('#pages-title').innerText(), 'Merge PDF');
     await page.keyboard.press('Escape');
     console.log('Preview passed at', width, 'px');
   }

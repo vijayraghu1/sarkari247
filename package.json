@@ -42,6 +42,9 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@imagemagick/magick-wasm": "0.0.47"
+    "@imagemagick/magick-wasm": "0.0.47",
+    "fflate": "0.8.4",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
   }
 }

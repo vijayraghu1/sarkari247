@@ -13,6 +13,19 @@ export default defineConfig({
               readFile('node_modules/@imagemagick/magick-wasm/' + name, 'utf8'),
             ),
           );
+          const notices = await Promise.all(
+            [
+              'pdf-lib/LICENSE.md',
+              'pdfjs-dist/LICENSE',
+              'fflate/LICENSE',
+              '@pdf-lib/standard-fonts/LICENSE.md',
+              '@pdf-lib/upng/LICENSE',
+              'tslib/LICENSE.txt',
+              'tslib/CopyrightNotice.txt',
+              'pako/LICENSE',
+            ].map(async (path) => path + '\n' + (await readFile('node_modules/' + path, 'utf8'))),
+          );
+          await writeFile(new globalThis.URL('pdf-license.txt', dir), notices.join('\n\n'));
           await writeFile(new globalThis.URL('decoder-license.txt', dir), texts.join('\n\n'));
         },
       },

@@ -18,7 +18,7 @@ describe('tool boundaries', () => {
     expect(tools.validate('image', 1, recipeFor(['T02', 'T01']))).toHaveLength(2);
     expect(tools.validate('image', 1, recipeFor(['T03', 'T02', 'T04', 'T01']))).toHaveLength(4);
     expect(tools.validate('image', 2, recipeFor(['T07']))[0]?.output).toBe('pdf');
-    expect(() => tools.validate('pdf', 1, recipeFor(['T06']))).toThrow(messages.unavailable);
+    expect(tools.validate('pdf', 2, recipeFor(['T05', 'T08', 'T06']))).toHaveLength(3);
   });
   it('rejects duplicate IDs, invalid port types, cardinalities and incompatible handoffs', () => {
     const base = contracts[0]!;

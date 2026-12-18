@@ -59,6 +59,12 @@ export async function pdfChecks(page) {
     if (width !== 320)
       await page.screenshot({ path: 'test-results/pdf-' + width + '.png', fullPage: true });
   }
+  await el('organize').click();
+  await page.locator('#pages-grid li').nth(1).waitFor();
+  await page.locator('#pages-preview').click();
+  await page.locator('#pages-grid img').nth(1).waitFor();
+  await page.locator('#pages-clear').click();
+  await page.locator('#pages-desk a[href="/tools/images-to-pdf/"]').click();
   await el('margin').selectOption('0');
   assert(await el('download').isHidden());
   await page.getByRole('button', { name: 'Remove page 1' }).click();

@@ -1,6 +1,6 @@
 # M3 · PDF feasibility decision
 
-**Keep PDF editing out of the public build.** Continue evaluation of bounded static rendering with PDF.js. Copying pages with pdf-lib preserves at least one tested external URI annotation. It cannot serve as a sanitizer.
+**Historical pilot decision.** The [static PDF workspace](pdf-workspace.md) supersedes this hold for a restricted input set. The pilot originally kept PDF editing outside the public build. Continue evaluation of bounded static rendering with PDF.js. Copying pages with pdf-lib preserves at least one tested external URI annotation. It cannot serve as a sanitizer.
 
 ## Isolated measurements
 
