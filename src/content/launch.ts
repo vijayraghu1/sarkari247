@@ -52,10 +52,10 @@ export const catalog = [
     'T12',
     'Percentage Calculator',
     'Calculators',
-    'Calculate percentages.',
+    'Find percentages and discounts.',
     'percent',
     'orange',
-    'percent discount increase %',
+    'marks scored total percent discount increase decrease change sale price %',
   ],
   [
     'T03',

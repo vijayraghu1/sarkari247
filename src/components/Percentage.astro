@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro';
+import { calculations } from '../core/percentage';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+---
+
+<section id="percentage" class="wrap text-desk" aria-labelledby="pct-title" hidden={!active}>
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / Calculators
+  </div>
+  <div class="text-head">
+    <Heading class="page-title" id="pct-title" tabindex="-1">
+      Percentage Calculator
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="age-grid">
+    <div class="age-inputs">
+      <div class="age-row">
+        <label for="pct-mode">Calculation</label>
+        <button id="pct-reset" class="link">
+          Reset
+        </button>
+      </div>
+      <select id="pct-mode" autocomplete="off">
+        {Object.entries(calculations).map(([id, [title]]) => (
+          <option value={id}>{title}</option>
+        ))}
+      </select>
+      {['a', 'b'].map((id, i) => (
+        <div>
+          <label id={'pct-label-' + id} for={'pct-' + id}>
+            {calculations.of[i + 1]}
+          </label>
+          <input
+            id={'pct-' + id}
+            type="text"
+            autocomplete="off"
+            inputmode="decimal"
+            aria-describedby="pct-error"
+            placeholder="Enter a number"
+            spellcheck="false"
+          />
+        </div>
+      ))}
+      <p role="alert" hidden id="pct-error"></p>
+      <button class="link" id="pct-example">
+        Try an example
+      </button>
+    </div>
+    <div class="age-card">
+      <div class="age-row">
+        <h2>Result</h2>
+        <button class="primary" id="pct-copy" disabled>
+          <Icon name="copy" /> Copy result
+        </button>
+      </div>
+      <p role="status" id="pct-feedback"></p>
+      <div aria-live="polite" aria-atomic="true">
+        <strong id="pct-result">–</strong>
+        <p id="pct-detail"></p>
+        <p id="pct-formula"></p>
+      </div>
+    </div>
+  </div>
+  <p class="notice">
+    Results update as you type. Enter 15 for 15%. Use a decimal point for fractions.
+  </p>
+</section>

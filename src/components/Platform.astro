@@ -3,6 +3,7 @@ import Footer from './Footer.astro';
 import { guides, pageFor, byId } from '../content/search';
 import Age from './Age.astro';
 import DateDifference from './DateDifference.astro';
+import Percentage from './Percentage.astro';
 import Units from './Units.astro';
 import Site from '../layouts/Site.astro';
 import Brand from './Brand.astro';
@@ -297,6 +298,7 @@ const ordered = [...catalog].sort(
     <PhotoPdf active={active('#images-pdf')} />
     <Age active={active('#age')} />
     <DateDifference active={active('#date-difference')} />
+    <Percentage active={active('#percentage')} />
     <Units active={active('#unit-converter')} />
     <TextDesk active={active('#text', '#count')} title={page.name} />
     <article class="guide wrap" id="guide" hidden={!guide}>

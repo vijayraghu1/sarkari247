@@ -38,10 +38,21 @@ export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolI
     version: 1,
     accepts: id === 'T11' ? ['image', 'pdf'] : [input],
     output,
-    minimum: id === 'T05' || id === 'T14' ? 2 : 1,
-    status: ['T01', 'T02', 'T03', 'T04', 'T07', 'T09', 'T10', 'T11', 'T13', 'T14', 'T15'].includes(
-      id,
-    )
+    minimum: id === 'T05' || id === 'T12' || id === 'T14' ? 2 : 1,
+    status: [
+      'T01',
+      'T02',
+      'T03',
+      'T04',
+      'T07',
+      'T09',
+      'T10',
+      'T11',
+      'T12',
+      'T13',
+      'T14',
+      'T15',
+    ].includes(id)
       ? 'pilot'
       : 'planned',
   };

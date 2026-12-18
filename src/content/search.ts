@@ -177,6 +177,22 @@ export const guides = [
     ['T02', 'T01', 'T04'],
   ),
   tool(
+    'T12',
+    'percentage',
+    'percentage-calculator',
+    'Percentage Calculator',
+    'Percentage Calculator – Marks, Discounts & Change',
+    'Find a percentage of a number, calculate marks as a percent, compare old and new values or apply a discount. See the calculation and copy the result.',
+    [
+      'Choose a calculation. For exam marks, select What percent is it?',
+      'Enter both numbers, or select Try an example. For a discount, enter the original price first and the discount rate second.',
+      'Check the formula beneath the result. Copy the result or reset both fields to start again.',
+    ],
+    'Scoring 425 out of 500 gives 425 ÷ 500 × 100 = 85%. A change from 80 to 100 is a 25% increase because the difference of 20 is divided by the starting value of 80.',
+    'Percentage change uses the signed original value as the denominator. A zero starting value makes this undefined. A negative starting value can reverse the sign. Results are rounded to eight decimal places.',
+    ['T15', 'T14', 'T13'],
+  ),
+  tool(
     'T13',
     'age',
     'age-calculator',
@@ -222,7 +238,7 @@ export const guides = [
     ],
     'One inch equals 2.54 cm. For a file limit, 1 MB equals 1,000 KB, while 1 MiB equals 1,024 KiB. Use the same convention as the upload form.',
     'The displayed result is rounded to 12 significant digits. Temperature conversions include an offset, so 0 °C equals 32 °F. Values below absolute zero are rejected.',
-    ['T14', 'T11'],
+    ['T14', 'T12', 'T11'],
   ),
 ];
 export function byId(id: string) {

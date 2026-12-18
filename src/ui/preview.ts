@@ -2,6 +2,7 @@ import { address, currentView, updatePage } from './search-page';
 import { viewFor } from '../content/search';
 import { attachAge } from './age';
 import { attachDifference } from './date-difference';
+import { attachPercentage } from './percentage';
 import { attachUnits } from './units';
 import { attachPhotoPdf } from './photo-pdf';
 import { matches, storedIds } from './logic';
@@ -178,7 +179,9 @@ function changePage(path: string, directEntry = false) {
   one('#date-difference').hidden = !difference;
   const units = path === '#unit-converter';
   one('#unit-converter').hidden = !units;
-  home.hidden = desk || text || pdf || age || difference || units;
+  const percent = path === '#percentage';
+  one('#percentage').hidden = !percent;
+  home.hidden = percent || desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   updatePage(path);
@@ -186,17 +189,19 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      units
-        ? '#unit-title'
-        : difference
-          ? '#diff-title'
-          : age
-            ? '#age-title'
-            : pdf
-              ? '#pdf-title'
-              : text
-                ? '#text-title'
-                : '#workspace-heading',
+      percent
+        ? '#pct-title'
+        : units
+          ? '#unit-title'
+          : difference
+            ? '#diff-title'
+            : age
+              ? '#age-title'
+              : pdf
+                ? '#pdf-title'
+                : text
+                  ? '#text-title'
+                  : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -403,6 +408,7 @@ all('.flow').forEach(
 );
 const ageDesk = attachAge();
 const differenceDesk = attachDifference();
+const percentDesk = attachPercentage();
 const unitDesk = attachUnits();
 const editor = attachTextDesk();
 const files = attachWorkspace(navigate, (text) => {
@@ -421,6 +427,7 @@ one('#send-pdf').onclick = () => {
 function resetSession(enabled: boolean) {
   ageDesk.reset();
   differenceDesk.reset();
+  percentDesk.reset();
   unitDesk.reset();
   photoPdf.reset();
   shared = enabled;
