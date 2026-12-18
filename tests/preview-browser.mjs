@@ -98,6 +98,35 @@ try {
   await checkerChecks(page);
   await pdfChecks(page);
   await ageChecks(page);
+  await click('[href="#tools"]:visible');
+  await click('[data-id="T14"] .details');
+  assert.match(page.url(), /#date-difference$/);
+  const diff = (name) => page.locator('#diff-' + name);
+  await diff('start').fill('2024-03-11');
+  await diff('end').fill('2024-03-08');
+  await diff('go').click();
+  assert(await diff('error').isVisible());
+  await diff('swap').click();
+  assert.equal(await diff('days').innerText(), '3 days');
+  await diff('inclusive').check();
+  assert.equal(await diff('days').innerText(), '4 days');
+  assert.equal(await diff('weekends').innerText(), '2');
+  for (const width of [1320, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await page.evaluate(
+        () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
+      ),
+    );
+  }
+  await diff('reset').click();
+  assert(await diff('details').isHidden());
+  assert.equal(await diff('start').inputValue(), '');
+  assert.equal(await diff('inclusive').isChecked(), false);
+  await page.reload();
+  assert(await diff('title').isVisible());
+  await click('.brand');
+  console.log('Date difference, swap, inclusive counting, reset and direct entry passed.');
   await resizeChecks(page);
   await compressorChecks(page);
   await page.setViewportSize({ width: 1440, height: 1024 });

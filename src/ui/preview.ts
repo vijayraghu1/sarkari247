@@ -1,4 +1,5 @@
 import { attachAge } from './age';
+import { attachDifference } from './date-difference';
 import { attachPhotoPdf } from './photo-pdf';
 import { matches, storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -169,14 +170,24 @@ function changePage(path: string) {
   const age = path === '#age';
   one('#age').hidden = !age;
   if (age) ageDesk.show();
-  home.hidden = desk || text || pdf || age;
+  const difference = path === '#date-difference';
+  one('#date-difference').hidden = !difference;
+  home.hidden = desk || text || pdf || age || difference;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   current(path);
-  if (desk || text || pdf || age) {
+  if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      age ? '#age-title' : pdf ? '#pdf-title' : text ? '#text-title' : '#workspace-heading',
+      difference
+        ? '#diff-title'
+        : age
+          ? '#age-title'
+          : pdf
+            ? '#pdf-title'
+            : text
+              ? '#text-title'
+              : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -318,21 +329,23 @@ for (const card of cards) {
   card.querySelector<HTMLElement>('.details')!.onclick = () => {
     if (card.dataset['status'] === 'pilot') {
       navigate(
-        id === 'T13'
-          ? '#age'
-          : id === 'T07'
-            ? '#images-pdf'
-            : id === 'T01'
-              ? '#compress'
-              : id === 'T02'
-                ? '#resize'
-                : id === 'T03'
-                  ? '#crop'
-                  : id === 'T04'
-                    ? '#convert'
-                    : id === 'T11'
-                      ? '#check'
-                      : '#text',
+        id === 'T14'
+          ? '#date-difference'
+          : id === 'T13'
+            ? '#age'
+            : id === 'T07'
+              ? '#images-pdf'
+              : id === 'T01'
+                ? '#compress'
+                : id === 'T02'
+                  ? '#resize'
+                  : id === 'T03'
+                    ? '#crop'
+                    : id === 'T04'
+                      ? '#convert'
+                      : id === 'T11'
+                        ? '#check'
+                        : '#text',
       );
       return;
     }
@@ -384,6 +397,7 @@ all('.flow').forEach(
     }),
 );
 const ageDesk = attachAge();
+const differenceDesk = attachDifference();
 const editor = attachTextDesk();
 const files = attachWorkspace(navigate, (text) => {
   if (editor.hasWork() && !window.confirm('Replace the current text and its undo history?')) return;
@@ -400,6 +414,7 @@ one('#send-pdf').onclick = () => {
 };
 function clearSession(enabled: boolean) {
   ageDesk.reset();
+  differenceDesk.reset();
   photoPdf.reset();
   shared = enabled;
   files.reset();

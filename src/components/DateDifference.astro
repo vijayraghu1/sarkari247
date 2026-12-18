@@ -1,0 +1,80 @@
+---
+import Icon from './Icon.astro';
+import '../styles/age.css';
+---
+
+<section id="date-difference" class="wrap text-desk" aria-labelledby="diff-title" hidden>
+  <div class="trail">
+    <a href="#tools">All Tools</a> / Calculators
+  </div>
+  <div class="text-head">
+    <h1 id="diff-title" tabindex="-1">
+      Date Difference Calculator
+    </h1>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="age-grid">
+    <div class="age-inputs">
+      <div class="age-row">
+        <label for="diff-start">Start date</label>
+        <button class="link" id="diff-swap">
+          Swap dates
+        </button>
+      </div>
+      <input
+        type="date"
+        id="diff-start"
+        min="0001-01-01"
+        max="9999-12-31"
+        autocomplete="off"
+        required
+      />
+      <div class="age-row">
+        <label for="diff-end">End date</label>
+        <button class="link" id="diff-today">
+          Today
+        </button>
+      </div>
+      <input
+        type="date"
+        id="diff-end"
+        min="0001-01-01"
+        max="9999-12-31"
+        autocomplete="off"
+        required
+      />
+      <label class="diff-option">
+        <input type="checkbox" id="diff-inclusive" autocomplete="off" /> Include end date
+      </label>
+      <p id="diff-error" role="alert" hidden></p>
+      <div class="age-actions">
+        <button class="primary" id="diff-go">
+          Calculate days
+        </button>
+        <button id="diff-reset">Reset</button>
+      </div>
+    </div>
+    <div class="age-card" aria-live="polite" aria-atomic="true">
+      <h2>
+        <Icon name="calendar" /> <span id="diff-heading">Elapsed time</span>
+      </h2>
+      <strong id="diff-days">–</strong>
+      <p id="diff-hint">Choose two dates to see the day count and weekly breakdown.</p>
+      <div id="diff-details" hidden>
+        <div class="age-row">
+          Weekdays (Mon–Fri) <strong id="diff-weekdays"></strong>
+        </div>
+        <div class="age-row">
+          Weekend days (Sat–Sun) <strong id="diff-weekends"></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="notice">
+    The count starts on the first date and usually stops before the end date. For example, Friday to
+    Monday is 3 days, or 4 with the end date included. Clock changes have no effect. Weekdays
+    include public holidays.
+  </p>
+</section>

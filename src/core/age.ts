@@ -1,5 +1,5 @@
 const day = 86_400_000;
-function parse(value: string) {
+export function parseDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return null;
   const date = new Date(value + 'T00:00:00Z');
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? date : null;
@@ -13,8 +13,8 @@ function anniversary(birth: Date, months: number) {
   return date.getTime();
 }
 export function ageOn(birthValue: string, asOf: string) {
-  const birth = parse(birthValue),
-    end = parse(asOf);
+  const birth = parseDate(birthValue),
+    end = parseDate(asOf);
   if (!birth || !end) return { error: 'Enter two valid dates.' } as const;
   if (end < birth)
     return { error: 'The calculation date must be on or after the date of birth.' } as const;
