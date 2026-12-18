@@ -21,13 +21,18 @@ const blocked = new Set(
     ' ',
   ),
 );
-function inspect(doc: PDFDocument) {
+// Only the import step can discard a document-level file collection.
+// Page attachments and actions stay blocked. Recheck every rebuilt file strictly.
+const collectionNames = new Set(['AF', 'EmbeddedFiles', 'EmbeddedFile', 'Filespec']);
+function inspect(doc: PDFDocument, discardCollection = false) {
+  const disallowed = (name: string) =>
+    blocked.has(name) && !(discardCollection && collectionNames.has(name));
   const seen = new Set<PDFObject>();
   function walk(item: PDFObject, depth: number) {
     if (depth > 80 || seen.size > 250000) throw new Error('This PDF is too complex.');
     if (item instanceof PDFRef || seen.has(item)) return;
     seen.add(item);
-    if (item instanceof PDFName && blocked.has(item.decodeText())) throw new Error(unsupported);
+    if (item instanceof PDFName && disallowed(item.decodeText())) throw new Error(unsupported);
     if (item instanceof PDFStream) {
       const dict = item.dict;
       if (dict.get(PDFName.of('Subtype')) === PDFName.of('Image')) {
@@ -42,7 +47,7 @@ function inspect(doc: PDFDocument) {
     if (item instanceof PDFDict)
       for (const [key, value] of item.entries()) {
         const name = key.decodeText();
-        if (blocked.has(name)) throw new Error(unsupported);
+        if (disallowed(name)) throw new Error(unsupported);
         if (name === 'Annots') {
           const annots = doc.context.lookup(value);
           if (!(annots instanceof PDFArray) || annots.size()) throw new Error(unsupported);
@@ -66,7 +71,7 @@ function inspect(doc: PDFDocument) {
   }
   return count;
 }
-export async function openStatic(file: Blob) {
+async function readDocument(file: Blob) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const decoder = new TextDecoder('latin1');
   if (
@@ -82,8 +87,27 @@ export async function openStatic(file: Blob) {
       throw new Error('Password-protected PDFs are not supported.');
     throw error;
   });
+  return doc;
+}
+export async function openStatic(file: Blob) {
+  const doc = await readDocument(file);
   inspect(doc);
   return doc;
+}
+export async function preparePdf(file: Blob): Promise<{ count: number; pagesOnly?: Blob }> {
+  const doc = await readDocument(file);
+  const names = doc.catalog.lookupMaybe(PDFName.of('Names'), PDFDict);
+  const collection = doc.catalog.has(PDFName.of('AF')) || !!names?.has(PDFName.of('EmbeddedFiles'));
+  const count = inspect(doc, collection);
+  if (!collection) return { count };
+  // Do not save the original document after removing just the catalog keys:
+  // unreferenced files would still be serialized. Copy only reachable page objects.
+  const clean = await PDFDocument.create();
+  for (const page of await clean.copyPages(doc, doc.getPageIndices())) clean.addPage(page);
+  const pagesOnly = new Blob([new Uint8Array(await clean.save())], { type: 'application/pdf' });
+  if ((await openStatic(pagesOnly)).getPageCount() !== count)
+    throw new Error('Output verification failed.');
+  return { count, pagesOnly };
 }
 export async function writePages(job: PdfJob) {
   const { files, pages, images } = job;

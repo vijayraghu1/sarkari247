@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { PDFDocument, PDFName, PDFString } from 'pdf-lib';
-import { openStatic, writePages } from '../src/core/pdf-edit';
+import { openStatic, preparePdf, writePages } from '../src/core/pdf-edit';
 import { pageNumbers } from '../src/core/pdf-pages';
 import { readFileSync } from 'node:fs';
 it('uses current page positions and preserves requested order', () => {
@@ -37,11 +37,52 @@ it.each(['links', 'attachments', 'forms', 'signatures', 'actions'])(
         PDFName.of('OpenAction'),
         doc.context.obj({ S: 'GoTo', D: [page.ref, 'Fit'] }),
       );
-    await expect(openStatic(new Blob([new Uint8Array(await doc.save())]))).rejects.toThrow(
-      /static PDF/,
-    );
+    const original = new Blob([new Uint8Array(await doc.save())]);
+    await expect(openStatic(original)).rejects.toThrow(/static PDF/);
+    if (kind !== 'attachments') {
+      await doc.attach(new Uint8Array([66]), 'ordinary.txt');
+      await expect(preparePdf(new Blob([new Uint8Array(await doc.save())]))).rejects.toThrow(
+        /static PDF/,
+      );
+    }
   },
 );
+it('keeps visible pages while excluding catalog attachments from imported and merged copies', async () => {
+  const source = await PDFDocument.create();
+  source.addPage([320, 200]).drawText('First');
+  source.addPage([640, 480]).drawText('Last');
+  const plain = new File([new Uint8Array(await source.save())], 'plain.pdf');
+  expect((await preparePdf(plain)).pagesOnly).toBeUndefined();
+  await source.attach(new TextEncoder().encode('ATTACHMENT ONLY'), 'extra.txt');
+  const original = new File([new Uint8Array(await source.save())], 'notes.pdf');
+  const { count, pagesOnly } = await preparePdf(original);
+  expect(count).toBe(2);
+  expect(pagesOnly).toBeDefined();
+  const cleaned = new File([pagesOnly!], 'notes.pdf');
+  const merged = await writePages({
+    mode: 'merge',
+    files: [plain, cleaned],
+    pages: [0, 1].flatMap((file) => [0, 1].map((index) => ({ file, index, turn: 0 }))),
+    numbers: false,
+    separate: false,
+    mark: '',
+  });
+  const checked = await openStatic(merged);
+  expect(checked.getPages().map((p) => p.getWidth())).toEqual([320, 640, 320, 640]);
+  expect(checked.catalog.has(PDFName.of('AF'))).toBe(false);
+  expect(checked.catalog.has(PDFName.of('Names'))).toBe(false);
+  await expect(openStatic(original)).rejects.toThrow(/static PDF/);
+});
+it('does not allow a file collection reachable from a copied page', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage();
+  await doc.attach(new Uint8Array([65]), 'extra.txt');
+  await doc.flush();
+  page.node.set(PDFName.of('AF'), doc.catalog.get(PDFName.of('AF'))!);
+  await expect(preparePdf(new Blob([new Uint8Array(await doc.save())]))).rejects.toThrow(
+    /static PDF/,
+  );
+});
 it('rejects protected and truncated files', async () => {
   await expect(
     openStatic(new Blob([readFileSync('tests/pdf-pilot/locked.pdf')])),

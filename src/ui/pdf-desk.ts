@@ -13,7 +13,7 @@ const hints: Record<PdfMode, string> = {
   stamp: 'Add a centred watermark in English and optional page numbers at the bottom.',
 };
 function process(job: PdfJob, signal: AbortSignal) {
-  return new Promise<{ counts: number[]; blob: Blob }>((resolve, reject) => {
+  return new Promise<{ count: number; pagesOnly?: Blob; blob: Blob }>((resolve, reject) => {
     const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
     const stop = () => {
       worker.terminate();
@@ -49,6 +49,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     mode: PdfMode = 'merge';
   let history: { files: File[]; pages: Sheet[] }[] = [];
   const thumbs = new Map<string, string>();
+  const detached = new WeakSet<File>();
   let task: AbortController | undefined;
   const key = (p: Sheet) => p.file + '-' + p.index;
   const size = () => files.reduce((s, f) => s + f.size, 0);
@@ -71,7 +72,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     revoke();
     note(
       pages.length
-        ? files.length + ' files · ' + pages.length + ' pages · ' + fileSize(size())
+        ? files.length +
+            (files.length === 1 ? ' file · ' : ' files · ') +
+            pages.length +
+            (pages.length === 1 ? ' page · ' : ' pages · ') +
+            fileSize(size())
         : '',
     );
   }
@@ -114,6 +119,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         const row = document.createElement('li'),
           name = document.createElement('bdi');
         name.textContent = i + 1 + '. ' + file.name + ' · ' + fileSize(file.size);
+        if (detached.has(file)) name.textContent += ' · Pages only (attachments omitted)';
         row.append(name);
         function move(by: number) {
           const j = i + by;
@@ -233,22 +239,67 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   function add(incoming: File[]) {
     if (!incoming.length) return;
     return work(async (signal) => {
-      if (
-        files.length + incoming.length > 10 ||
-        size() + incoming.reduce((s, f) => s + f.size, 0) > 30000000
-      )
-        throw new Error('Choose up to 10 PDFs totalling 30 MB.');
-      note('Checking PDF files…');
-      const { counts } = await process({ ...job(), files: incoming, pages: [] }, signal);
-      if (pages.length + counts.reduce((s, n) => s + n, 0) > 100)
-        throw new Error('Choose up to 100 pages.');
-      history = [];
-      counts.forEach((count, n) => {
-        const file = files.push(incoming[n]!) - 1;
-        for (let index = 0; index < count; index++) pages.push({ file, index, turn: 0 });
-      });
-      range.value = '';
-      render();
+      if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
+      const errors: string[] = [];
+      const accepted: { source: File; count: number }[] = [];
+      let bytes = size(),
+        total = pages.length;
+      for (const [i, source] of incoming.entries()) {
+        signal.throwIfAborted();
+        note('Checking file ' + (i + 1) + ' of ' + incoming.length + '…');
+        try {
+          if (files.length + accepted.length >= 10)
+            throw new Error('Remove a file first. The limit is 10 PDFs.');
+          if (bytes + source.size > 30000000)
+            throw new Error(
+              'This would exceed 30 MB. Remaining space is ' + fileSize(30000000 - bytes) + '.',
+            );
+          const { count, pagesOnly } = await process(
+            { ...job(), files: [source], pages: [] },
+            signal,
+          );
+          if (total + count > 100)
+            throw new Error('This would exceed 100 pages. Remove some pages first.');
+          const ready = pagesOnly
+            ? new File([pagesOnly], source.name, { type: 'application/pdf' })
+            : source;
+          if (bytes + ready.size > 30000000)
+            throw new Error('The pages-only copy would exceed the 30 MB limit.');
+          if (pagesOnly) detached.add(ready);
+          accepted.push({ source: ready, count });
+          bytes += ready.size;
+          total += count;
+        } catch (e) {
+          signal.throwIfAborted();
+          errors.push(
+            '“' +
+              source.name +
+              '” was not added. ' +
+              (e instanceof Error ? e.message : 'Cannot read the file.'),
+          );
+        }
+      }
+      if (accepted.length) {
+        history = [];
+        for (const entry of accepted) {
+          const file = files.push(entry.source) - 1;
+          for (let index = 0; index < entry.count; index++) pages.push({ file, index, turn: 0 });
+        }
+        range.value = '';
+        render();
+      }
+      if (errors.length)
+        note(
+          errors.join(' ') +
+            (files.length
+              ? ' Only the ' +
+                files.length +
+                ' listed file' +
+                (files.length === 1 ? ' is' : 's are') +
+                ' included.'
+              : ''),
+          true,
+        );
     });
   }
   function show(next: PdfMode) {

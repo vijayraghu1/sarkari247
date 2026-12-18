@@ -1,4 +1,4 @@
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, rgb } from 'pdf-lib';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { unzipSync } from 'fflate';
 import console from 'node:console';
 export async function editingChecks(page, origin, fit, accessibility) {
   const el = (id) => page.locator('#pages-' + id);
-  const file = async (name, widths) => {
+  const file = async (name, widths, attachment = false) => {
     const doc = await PDFDocument.create();
     for (const w of widths) {
       const p = doc.addPage([w, 200]);
@@ -17,6 +17,7 @@ export async function editingChecks(page, origin, fit, accessibility) {
       });
       p.drawText('Test ' + w, { x: 30, y: 120, size: 24, color: rgb(1, 1, 1) });
     }
+    if (attachment) await doc.attach(new Uint8Array([65]), 'extra.txt');
     return { name, mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
   };
   const mode = (id) => el('mode').selectOption(id);
@@ -52,13 +53,19 @@ export async function editingChecks(page, origin, fit, accessibility) {
   ]);
   await page.locator('#pages-status.bad').waitFor();
   assert(await el('run').isDisabled());
-  await el('picker').setInputFiles([
-    await file('one.pdf', [301, 302]),
-    await file('two.pdf', [303, 304, 305]),
-  ]);
+  assert.match(await el('status').innerText(), /protected.pdf/);
+  await el('picker').setInputFiles([await file('one.pdf', [301, 302])]);
   await done();
+  await el('picker').setInputFiles([
+    await file('two.pdf', [303, 304, 305], true),
+    { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+  ]);
+  await page.locator('#pages-status.bad').waitFor();
+  assert.match(await el('status').innerText(), /broken.pdf/);
+  assert.match(await el('files').innerText(), /attachments omitted/);
   assert.equal(await el('grid').locator('li').count(), 5);
   const merged = await download();
+  assert.equal((await PDFDocument.load(merged)).catalog.get(PDFName.of('Names')), undefined);
   assert.deepEqual(
     await widths(merged),
     [301, 302, 303, 304, 305].map((w) => [w, 0]),
