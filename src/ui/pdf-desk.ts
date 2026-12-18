@@ -3,6 +3,8 @@ import { maxText } from '../core/text';
 import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
 const hints: Record<PdfMode, string> = {
+  layout:
+    'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
   merge: 'Add at least two PDFs. Move files or pages into the order you want.',
   organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
   split: 'Select ranges to extract a PDF or save individual pages in a ZIP.',
@@ -58,6 +60,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('status').classList.toggle('bad', bad);
   }
   function revoke() {
+    get('comparison').hidden = true;
+    for (const id of ['before', 'after']) {
+      const img = get<HTMLImageElement>(id);
+      if (img.hasAttribute('src')) URL.revokeObjectURL(img.src);
+      img.removeAttribute('src');
+    }
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
     link.hidden = true;
@@ -315,11 +323,54 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     btn('run').textContent = label;
     get('help').textContent = hints[mode];
     get('separate-wrap').hidden = mode !== 'split';
-    get('range-wrap').hidden = !['split', 'pdfImages', 'pdfText'].includes(mode);
+    get('range-wrap').hidden = !['split', 'pdfImages', 'pdfText', 'layout'].includes(mode);
+    get('layout').hidden = mode !== 'layout';
     get('compress').hidden = mode !== 'compressPdf';
     get('images').hidden = mode !== 'pdfImages';
     get('stamp').hidden = mode !== 'stamp';
     if (!task) render();
+  }
+  function layoutFields() {
+    const paper = field('paper').value;
+    get('custom').hidden = paper !== 'custom';
+    get('orientation-wrap').hidden = paper === 'custom' || paper === 'fit';
+    refresh();
+  }
+  function resetLayout() {
+    for (const input of get('layout').querySelectorAll('input')) input.value = input.defaultValue;
+    field('paper').value = 'fit';
+    field('orientation').value = 'auto';
+    layoutFields();
+  }
+  get('layout').oninput = layoutFields;
+  btn('reset-layout').onclick = () => {
+    range.value = '';
+    resetLayout();
+  };
+  btn('back').onclick = () => {
+    link.focus();
+    link.scrollIntoView({ block: 'center' });
+  };
+  async function compare(output: Blob, index: number, signal: AbortSignal) {
+    const engine = await import('./pdf-render');
+    const original = await engine.renderPdf(files, [pages[index]!], 'compare', signal, () => {});
+    const edited = await engine.renderPdf(
+      [new File([output], 'preview.pdf')],
+      [{ file: 0, index, turn: 0 }],
+      'compare',
+      signal,
+      () => {},
+    );
+    signal.throwIfAborted();
+    const after = edited.images[0]!;
+    get<HTMLImageElement>('before').src = URL.createObjectURL(original.images[0]!.blob);
+    get<HTMLImageElement>('after').src = URL.createObjectURL(after.blob);
+    const mm = (points: number) => Number(((points * 25.4) / 72).toFixed(2));
+    get('caption').textContent =
+      'Page ' + (index + 1) + ' · ' + mm(after.width) + ' × ' + mm(after.height) + ' mm';
+    get('comparison').hidden = false;
+    get('comparison').focus({ preventScroll: true });
+    get('comparison').scrollIntoView({ block: 'start' });
   }
   function reset() {
     stop();
@@ -327,6 +378,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     files = [];
     pages = [];
     history = [];
+    resetLayout();
     range.value = field('mark').value = picker.value = '';
     field('numbers').checked = true;
     field('separate').checked = false;
@@ -338,7 +390,21 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     void work(async (signal) => {
       const request = job();
       const selected = pageNumbers(get('range-wrap').hidden ? '' : range.value, pages.length);
-      request.pages = selected.map((i) => pages[i]!);
+      if (mode === 'layout') {
+        const number = (id: string) => field(id).valueAsNumber;
+        request.layout = {
+          paper: field('paper').value,
+          orientation: field('orientation').value,
+          width: number('width'),
+          height: number('height'),
+          margin: number('margin'),
+          top: number('top'),
+          bottom: number('bottom'),
+          left: number('left'),
+          right: number('right'),
+          selected,
+        };
+      } else request.pages = selected.map((i) => pages[i]!);
       tools.validate('pdf', files.length, recipeFor([pdfModes[mode][0]]));
       if (mode === 'stamp' && ((!request.numbers && !request.mark) || /[^ -~]/.test(request.mark)))
         throw new Error(
@@ -364,6 +430,16 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       }
       if (!blob) blob = (await process(request, signal)).blob;
       signal.throwIfAborted();
+      let previewFailed = false;
+      if (mode === 'layout') {
+        note('Preparing comparison…');
+        try {
+          await compare(blob, selected[0]!, signal);
+        } catch {
+          signal.throwIfAborted();
+          previewFailed = true;
+        }
+      }
       const ext =
         blob.type === 'text/plain'
           ? 'txt'
@@ -402,7 +478,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       note(
         mode === 'compressPdf' && blob.size >= size()
           ? 'This copy is not smaller. Keep the original or lower the quality.'
-          : 'Ready · ' + selected.length + ' pages · ' + fileSize(blob.size),
+          : previewFailed
+            ? 'Preview unavailable. Check the downloaded PDF.'
+            : mode === 'layout'
+              ? selected.length + ' of ' + pages.length + ' pages adjusted.'
+              : 'Ready · ' + selected.length + ' pages · ' + fileSize(blob.size),
       );
     });
   btn('preview').onclick = () =>

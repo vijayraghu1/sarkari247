@@ -30,6 +30,20 @@ const Heading = mode ? 'h1' : 'h2';
         <input id="pages-picker" type="file" multiple accept=".pdf,application/pdf" hidden />
       </div>
       <ol id="pages-files"></ol>
+      <div id="pages-comparison" hidden tabindex="-1">
+        <h2 id="pages-caption">Preview</h2>
+        <div class="print-fields">
+          {['Before', 'After'].map((label) => (
+            <figure>
+              <img alt={label + ' layout changes'} id={'pages-' + label.toLowerCase()} />
+              <figcaption>{label}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <button class="link" id="pages-back">
+          Go to download
+        </button>
+      </div>
       <div class="age-row" id="pages-actions" hidden>
         <button class="link" id="pages-preview">
           Show previews
@@ -80,6 +94,76 @@ const Heading = mode ? 'h1' : 'h2';
           <option value="jpeg">JPG</option>
           <option value="png">PNG</option>
         </select>
+      </div>
+      <div id="pages-layout" hidden>
+        <label for="pages-paper">Paper size</label>
+        <select id="pages-paper">
+          <option value="fit">Trimmed size + margins</option>
+          <option value="a4">A4</option>
+          <option value="a3">A3</option>
+          <option value="a5">A5</option>
+          <option value="letter">US Letter</option>
+          <option value="legal">US Legal</option>
+          <option value="custom">Custom size</option>
+        </select>
+        <div id="pages-orientation-wrap" hidden>
+          <label for="pages-orientation">Orientation</label>
+          <select id="pages-orientation">
+            <option value="auto">Match each page</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div class="print-fields" id="pages-custom" hidden>
+          <label>
+            Width (mm)
+            <input
+              type="number"
+              inputmode="decimal"
+              min="1"
+              max="5080"
+              step="any"
+              id="pages-width"
+              value="210"
+            />
+          </label>
+          <label>
+            Height (mm)
+            <input
+              type="number"
+              inputmode="decimal"
+              min="1"
+              max="5080"
+              step="any"
+              id="pages-height"
+              value="297"
+            />
+          </label>
+        </div>
+        <fieldset>
+          <legend>Crop edges (mm)</legend>
+          <div class="print-fields">
+            {['Top', 'Bottom', 'Left', 'Right'].map((side) => (
+              <label>
+                {side}
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                  id={'pages-' + side.toLowerCase()}
+                  value="0"
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label for="pages-margin">Minimum margin (mm)</label>
+        <input type="number" min="0" step="any" inputmode="decimal" id="pages-margin" value="0" />
+        <button class="link" id="pages-reset-layout">
+          Reset settings
+        </button>
+        <p class="notice">Cropping hides content. Do not use it to redact private information.</p>
       </div>
       <div id="pages-stamp">
         <label for="pages-mark">Watermark (optional)</label>

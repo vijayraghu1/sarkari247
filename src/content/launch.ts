@@ -167,6 +167,15 @@ export const catalog = [
     'red',
     'numbering stamp draft',
   ],
+  [
+    'T23',
+    'PDF Crop, Resize & Margins',
+    'PDF',
+    'Trim edges or fit paper.',
+    'crop',
+    'red',
+    'print scale crop size margin a4 a3 a5 letter legal custom mm pages',
+  ],
 ] as const;
 export type ToolId = (typeof catalog)[number][0];
 export const workflows = [

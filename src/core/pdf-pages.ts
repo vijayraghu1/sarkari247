@@ -1,4 +1,6 @@
+import type { PrintSettings } from './pdf-layout';
 export const pdfModes = {
+  layout: ['T23', 'PDF Crop, Resize & Margins', 'crop-resize-pdf', 'Apply & preview'],
   merge: ['T05', 'Merge PDF', 'merge-pdf', 'Merge files'],
   split: ['T06', 'Split & Extract PDF', 'split-extract-pdf', 'Extract pages'],
   organize: ['T08', 'PDF Page Organizer', 'pdf-page-organizer', 'Save PDF'],
@@ -34,5 +36,6 @@ export type PdfJob = {
   separate: boolean;
   numbers: boolean;
   mark: string;
+  layout?: PrintSettings;
   images?: { blob: Blob; width: number; height: number }[];
 };

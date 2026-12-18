@@ -158,7 +158,7 @@ export const guides = [
     ],
     'Move the final page to the front and rotate a sideways scan once for a 90° turn.',
     'Removing a page does not securely redact a file. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
-    ['T05', 'T06', 'T22'],
+    ['T05', 'T06', 'T23', 'T22'],
   ),
   tool(
     'T19',
@@ -207,6 +207,22 @@ export const guides = [
     'Select 2-4 to skip the cover and extract three pages of a report.',
     'This tool does not perform OCR. Columns and tables may read out of order. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
     ['T10', 'T09', 'T06'],
+  ),
+  tool(
+    'T23',
+    'layout',
+    'crop-resize-pdf',
+    'PDF Crop, Resize & Margins',
+    'Crop PDF, Resize Pages & Add Print Margins',
+    'Trim PDF edges in millimetres and fit pages to A4, Letter or a custom paper size. Preview changes and keep selectable text in your browser.',
+    [
+      'Choose a PDF and enter page numbers or ranges. Leave the field empty to change every page.',
+      'Set the crop for each edge. Keep the trimmed size or choose paper, then set the minimum margin. Content is centred without stretching.',
+      'Choose Apply & preview. Compare the original and the first selected page, then download the complete PDF.',
+    ],
+    'To print a scan with a black strip down the left, crop 5 mm from the left, choose A4 and set a 10 mm margin. The opposite edges may have more space to preserve the aspect ratio.',
+    'Cropping hides content. It can still be extracted and is unsuitable for redaction. Unselected pages keep their current size. Use up to 100 pages and 30 MB of static PDFs.',
+    ['T08', 'T22', 'T06', 'T19'],
   ),
   tool(
     'T22',

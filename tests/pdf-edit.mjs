@@ -96,6 +96,50 @@ export async function editingChecks(page, origin, fit, accessibility) {
     await page.screenshot({ path: 'test-results/organizer-' + width + '.png', fullPage: true });
   }
   await accessibility();
+  await mode('layout');
+  await el('range').fill('2');
+  await el('paper').selectOption('a4');
+  await el('margin').fill('10');
+  await el('left').fill('5');
+  const adjusted = await download();
+  const printDoc = await PDFDocument.load(adjusted);
+  assert.equal(printDoc.getPageCount(), 5);
+  assert.equal(printDoc.getPage(0).getWidth(), 303);
+  assert(Math.abs(printDoc.getPage(1).getWidth() - 841.89) < 0.01);
+  assert.match(await el('caption').innerText(), /Page 2 .*210 × 297/);
+  assert(await el('comparison').isVisible());
+  await el('after').evaluate(async (img) => {
+    await img.decode();
+  });
+  const pixels = await el('after').evaluate((img) => {
+    const c = globalThis.document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [2, Math.floor(c.width / 2)].map((x) => [
+      ...ctx.getImageData(x, Math.floor(c.height / 2), 1, 1).data,
+    ]);
+  });
+  assert.deepEqual(pixels[0], [255, 255, 255, 255]);
+  // JPEG preview compression can shift a solid red channel by a few levels.
+  const [red, green, blue, alpha] = pixels[1];
+  assert(red >= 250 && green <= 5 && blue <= 5 && alpha === 255);
+  await fit();
+  await accessibility();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await fit();
+  await el('comparison').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/pdf-layout.png' });
+  await page.setViewportSize({ width: 320, height: 860 });
+  await el('margin').fill('200');
+  assert(await el('download').isHidden());
+  assert(await el('comparison').isHidden());
+  await el('run').click();
+  await page.locator('#pages-status.bad').waitFor();
+  assert.match(await el('status').innerText(), /page 2/);
+  await el('reset-layout').click();
+  assert.equal(await el('margin').inputValue(), '0');
   await mode('split');
   await el('range').fill('0');
   await el('run').click();
@@ -132,6 +176,12 @@ export async function editingChecks(page, origin, fit, accessibility) {
   assert(await el('download').isHidden());
   assert.equal(await el('grid').locator('li').count(), 0);
   await mode('pdfText');
+  await el('picker').setInputFiles([
+    { name: 'adjusted.pdf', mimeType: 'application/pdf', buffer: adjusted },
+  ]);
+  await done();
+  assert.match((await download()).toString(), /Test 301/);
+  await el('clear').click();
   await el('picker').setInputFiles([
     { name: 'stamped.pdf', mimeType: 'application/pdf', buffer: stamped },
   ]);

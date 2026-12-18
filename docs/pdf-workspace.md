@@ -9,13 +9,17 @@ The first sequence covers all four PDF tools in the launch blueprint plus scan c
 - PDF.js renders static canvases and extracts text only on request. The viewer, scripting and annotation layers are unused. Some fonts, unusual codecs and complex layouts may render incorrectly. Compression rasterizes pages to JPEG, so searchable text is lost. Compare with the original before sharing.
 - ZIP exports use fflate. Text transfer to Text Cleaner is available up to its 100,000 UTF-16 unit limit. Full TXT downloads are capped at three million units. Images to PDF has its own input limits. Only results within the editor size budget can be passed on directly.
 
+## Crop, resize and margins
+
+Only selected pages change. Crop distances follow the visible edges after rotation. Fit adds the requested margins around the trimmed area. Fixed paper sizes center the content with proportional scaling and at least the requested margin. The comparison shows the first selected page before and after export. Clipping keeps original text and graphics in the file, so cropped material can be recovered. Never use this tool to remove sensitive information.
+
 ## Regression checks
 
 Run npm run verify and both browser suites. The fixtures cover malformed files, encrypted input, external annotations, forms, attachments, signature markers, ranges and duplicate-page independence. Browser tests download and reopen synthetic files, inspect order and rotation, re-read a watermark, check ZIP entries, JPG and PNG, and exercise the mobile layout. Desktop viewports do not establish low-memory phone or Safari support.
 
 ## Follow-up sequence
 
-1. Crop, paper resizing, margins and print layouts with mixed orientations and independent pixel checks.
+1. Evaluate multi-page print layouts with mixed orientations and independent pixel checks.
 2. Local OCR for scanned documents, including Hindi and English. Measure language data transfer and real-device memory before release.
 3. Form filling, drawing and signing with a separate document compatibility review. Keep visual signatures distinct from certificate signing.
 4. Password protection and opening with a supplied password. Require independent compatibility and encryption checks.

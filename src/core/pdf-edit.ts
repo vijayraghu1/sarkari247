@@ -12,6 +12,7 @@ import {
   rgb,
   StandardFonts,
 } from 'pdf-lib';
+import { applyLayout } from './pdf-layout';
 import { zipSync } from 'fflate';
 import type { PdfJob, Sheet } from './pdf-pages';
 const unsupported =
@@ -140,6 +141,8 @@ export async function writePages(job: PdfJob) {
       for (const [i, ref] of group.entries()) {
         const page = out.addPage(positions.get(ref)!);
         page.setRotation(degrees((page.getRotation().angle + ref.turn + 360) % 360));
+        if (job.mode === 'layout' && job.layout?.selected.includes(i))
+          applyLayout(page, job.layout, i);
         if (font) {
           const { x, y, width, height } = page.getCropBox();
           const angle = (page.getRotation().angle + 360) % 360;
