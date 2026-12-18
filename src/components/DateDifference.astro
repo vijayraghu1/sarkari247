@@ -1,16 +1,18 @@
 ---
 import Icon from './Icon.astro';
 import '../styles/age.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
 ---
 
-<section id="date-difference" class="wrap text-desk" aria-labelledby="diff-title" hidden>
+<section id="date-difference" class="wrap text-desk" aria-labelledby="diff-title" hidden={!active}>
   <div class="trail">
-    <a href="#tools">All Tools</a> / Calculators
+    <a href="/tools/">All Tools</a> / Calculators
   </div>
   <div class="text-head">
-    <h1 id="diff-title" tabindex="-1">
+    <Heading class="page-title" id="diff-title" tabindex="-1">
       Date Difference Calculator
-    </h1>
+    </Heading>
     <span class="local">
       <Icon name="shield" /> On this device
     </span>

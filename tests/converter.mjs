@@ -6,7 +6,7 @@ export async function converterChecks(page) {
   const el = (id) => page.locator('#' + id);
   await el('expand').click();
   await page.locator('[data-id="T04"] .details').click();
-  assert.match(page.url(), /#convert$/);
+  assert.match(page.url(), /\/tools\/image-format-converter\/$/);
   const input = await page.evaluate(() => {
     const canvas = globalThis.document.createElement('canvas');
     canvas.width = 480;
@@ -84,10 +84,10 @@ export async function converterChecks(page) {
   }
   await el('send-resized').click();
   await el('photo').waitFor();
-  assert.match(page.url(), /#compress$/);
+  assert.match(page.url(), /\/tools\/image-compressor\/$/);
   await el('undo-resize').click();
   await el('photo').waitFor();
-  assert.match(page.url(), /#convert$/);
+  assert.match(page.url(), /\/tools\/image-format-converter\/$/);
   await el('clear').click();
   await page.locator('.brand').click();
   console.log('Converter dimensions, JPEG background, transparency, handoff and restore passed.');

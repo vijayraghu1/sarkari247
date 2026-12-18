@@ -171,7 +171,7 @@ p {
 }
 .brand span,
 .link,
-h1 span,
+#home-title span,
 .flow .icon,
 [aria-current='page'],
 .menu [aria-pressed='true'] {
@@ -280,7 +280,7 @@ nav button {
 .right {
   right: 2.9%;
 }
-.hero h1 {
+.hero .page-title {
   font-size: clamp(2rem, 4.04vw, 3.9rem);
   letter-spacing: -0.031em;
   font-weight: 830;

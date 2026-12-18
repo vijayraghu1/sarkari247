@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 export async function ageChecks(page) {
   const el = (id) => page.locator('#age-' + id);
   await page.locator('[data-id="T13"] .details').click();
-  assert.match(page.url(), /#age$/);
+  assert.match(page.url(), /\/tools\/age-calculator\/$/);
   await el('birth').fill('2000-02-29');
   await el('date').fill('2024-02-28');
   await el('go').click();

@@ -5,7 +5,7 @@ export async function checkerChecks(page) {
   const el = (id) => page.locator('#' + id);
   await el('expand').click();
   await page.locator('[data-id="T11"] .details').click();
-  assert.match(page.url(), /#check$/);
+  assert.match(page.url(), /\/tools\/document-requirement-checker\/$/);
   const data = await page.evaluate(() => {
     const canvas = globalThis.document.createElement('canvas');
     canvas.width = 300;
@@ -48,7 +48,7 @@ export async function checkerChecks(page) {
   }
   await el('check-width').fill('150');
   await el('check-height').fill('200');
-  await page.locator('#check-fixes [href="#resize"]').click();
+  await page.locator('#check-fixes [href="/tools/image-resizer/"]').click();
   assert.equal(await el('resize-width').inputValue(), '150');
   await el('compress-button').click();
   await el('send-check').click();

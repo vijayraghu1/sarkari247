@@ -1,0 +1,12 @@
+---
+import Platform from '../../components/Platform.astro';
+import { guides } from '../../content/search';
+export function getStaticPaths() {
+  return [
+    { params: { slug: undefined }, props: { view: '#tools' } },
+    ...guides.map((g) => ({ params: { slug: g.path.split('/')[2]! }, props: { view: g.view } })),
+  ];
+}
+---
+
+<Platform view={Astro.props.view} />

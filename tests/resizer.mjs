@@ -5,7 +5,7 @@ import console from 'node:console';
 export async function resizeChecks(page) {
   await page.locator('[data-id="T02"] .details').click();
   const el = (id) => page.locator('#' + id);
-  await page.getByRole('heading', { name: 'Image Resizer' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'Image Resizer' }).waitFor();
   const bytes = await page.evaluate(() => {
     const canvas = globalThis.document.createElement('canvas');
     canvas.width = 1200;
@@ -77,13 +77,13 @@ export async function resizeChecks(page) {
   }
   await el('send-resized').click();
   await el('photo').waitFor();
-  assert.match(page.url(), /#compress$/);
+  assert.match(page.url(), /\/tools\/image-compressor\/$/);
   assert.match(await el('dimensions').textContent(), /600 × 400/);
   await submit.click();
   await link.waitFor();
   await el('undo-resize').click();
   await el('photo').waitFor();
-  assert.match(page.url(), /#resize$/);
+  assert.match(page.url(), /\/tools\/image-resizer\/$/);
   assert.equal(await w.inputValue(), '1200');
   await el('clear').click();
   await page.locator('.brand').click();

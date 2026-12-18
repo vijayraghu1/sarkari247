@@ -1,0 +1,87 @@
+.site-footer {
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+  padding-block: 1.7rem 3rem;
+}
+.site-footer nav,
+.related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.15rem;
+}
+.site-footer a,
+.related a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-weight: 600;
+}
+.guide {
+  max-width: 52rem;
+  padding-block: 2rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.guide h1 {
+  margin-top: 1.4rem;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+.guide h2 {
+  margin: 1.7rem 0 0.65rem;
+  font-size: 1.35rem;
+}
+.guide li {
+  margin-bottom: 0.5rem;
+}
+.guide ol {
+  padding-left: 1.35rem;
+}
+.guide .related {
+  margin-top: 0.6rem;
+}
+.guide p {
+  line-height: 1.7;
+}
+.guide a:hover,
+.site-footer a:hover {
+  text-decoration: underline;
+}
+#guide {
+  border-top: 1px solid var(--line);
+}
+#guide-example {
+  white-space: pre-wrap;
+}
+a.details {
+  color: inherit;
+  font-weight: 550;
+}
+#tools .details .pilot {
+  white-space: nowrap;
+}
+#directory-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+#site-summary {
+  margin-top: 1.3rem;
+}
+@media (max-width: 55rem) {
+  .site-footer {
+    padding-bottom: 7rem;
+  }
+}
+
+.guide nav a {
+  display: inline;
+}
+#expand {
+  min-height: 44px;
+  gap: 0.5em;
+}
+
+.guide nav a,
+.guide p a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

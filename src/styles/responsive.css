@@ -54,7 +54,7 @@
     width: 63%;
     font-size: 0.92rem;
   }
-  .hero h1 {
+  .hero .page-title {
     font-size: 3.92vw;
   }
   .field {
@@ -167,11 +167,11 @@
   #expand span {
     display: none;
   }
-  .hero h1 {
+  .hero .page-title {
     font-size: clamp(1.36rem, 6.62vw, 2.7rem);
     line-height: 1.12;
   }
-  .hero h1 span {
+  .hero #home-title span {
     display: block;
   }
   .stage {

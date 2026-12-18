@@ -98,7 +98,7 @@
   margin-inline: 0.5rem;
   color: var(--text);
 }
-.desk h1 {
+.desk .page-title {
   font-size: clamp(1.85rem, 3.5vw, 3rem);
   margin-top: 1em;
   outline: none;
@@ -216,7 +216,7 @@ bdi {
 #workspace .desk-main {
   padding-top: 1.6rem;
 }
-#workspace .desk-main h1 {
+#workspace .desk-main .page-title {
   margin-top: 0.72em;
 }
 #workspace .local {

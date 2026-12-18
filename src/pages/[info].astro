@@ -1,0 +1,43 @@
+---
+import Site from '../layouts/Site.astro';
+import Brand from '../components/Brand.astro';
+import Footer from '../components/Footer.astro';
+import { infoPages } from '../content/info';
+import { byId } from '../content/search';
+export function getStaticPaths() {
+  return infoPages.map((page) => ({ params: { info: page.path.split('/')[1]! }, props: { page } }));
+}
+const { page } = Astro.props;
+const tasks = [
+  ['T03', 'T02', 'T01', 'T11'],
+  ['T03', 'T04', 'T11'],
+  ['T09', 'T10'],
+];
+---
+
+<Site page={page}>
+  <header class="wrap bar">
+    <Brand />
+    <a href="/tools/">All Tools</a>
+  </header>
+  <main class="wrap guide">
+    <nav aria-label="Breadcrumb">
+      <a href="/">Home</a> / {page.name}
+    </nav>
+    <h1>{page.name}</h1>
+    {page.sections.map(([title, body], index) => (
+      <section>
+        <h2>{title}</h2>
+        <p>{body}</p>
+        {page.path === '/workflows/' && (
+          <div class="related">
+            {tasks[index]!.map((id) => (
+              <a href={byId(id).path}>{byId(id).name}</a>
+            ))}
+          </div>
+        )}
+      </section>
+    ))}
+  </main>
+  <Footer />
+</Site>

@@ -5,7 +5,7 @@ import console from 'node:console';
 export async function pdfChecks(page) {
   const el = (id) => page.locator('#pdf-' + id);
   await page.locator('[data-id="T07"] .details').click();
-  assert.match(page.url(), /#images-pdf$/);
+  assert.match(page.url(), /\/tools\/images-to-pdf\/$/);
   const images = await page.evaluate(() =>
     [true, false].map((wide) => {
       const c = globalThis.document.createElement('canvas');

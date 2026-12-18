@@ -1,16 +1,18 @@
 ---
 import Icon from './Icon.astro';
 import '../styles/age.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
 ---
 
-<section id="age" class="wrap text-desk" aria-labelledby="age-title" hidden>
+<section id="age" class="wrap text-desk" aria-labelledby="age-title" hidden={!active}>
   <div class="trail">
-    <a href="#tools">All Tools</a> / Calculators
+    <a href="/tools/">All Tools</a> / Calculators
   </div>
   <div class="text-head">
-    <h1 id="age-title" tabindex="-1">
+    <Heading class="page-title" id="age-title" tabindex="-1">
       Age Calculator
-    </h1>
+    </Heading>
     <span class="local">
       <Icon name="shield" /> On this device
     </span>

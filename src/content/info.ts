@@ -1,0 +1,112 @@
+import type { Page } from './search';
+export const infoPages: (Page & { sections: string[][] })[] = [
+  {
+    path: '/about/',
+    name: 'About Sarkari247',
+    title: 'About Sarkari247 – Independent Online Tools',
+    description:
+      'Learn how Sarkari247 combines image, PDF, text and calculator tools, how to check your results and what the service can and cannot do.',
+    sections: [
+      [
+        'An independent tools website',
+        'Sarkari247 helps people prepare files, edit text and calculate dates. It is independently operated and has no affiliation with a government department. We do not take applications, publish official decisions or certify documents.',
+      ],
+      [
+        'Why the tools work together',
+        'A form may specify both a photo shape and a file size. You can crop the photo, resize it and compress it in the same workspace. A final check lets you compare the result with the rules you entered.',
+      ],
+      [
+        'How to check a result',
+        'Use the current instructions from the organisation receiving your file. Open your download, check readability and keep the original until you are finished. For dates, check whether the last day counts and which cut-off date applies.',
+      ],
+    ],
+  },
+  {
+    path: '/privacy/',
+    name: 'Privacy',
+    title: 'Privacy – Files, Browser Storage and Shared Mode',
+    description:
+      'See how Sarkari247 processes files and text on your device, which preferences stay in your browser and what to clear on a shared computer.',
+    sections: [
+      [
+        'Files and text',
+        'The tools process files, pasted text, dates and numbers in the browser. We do not send these inputs to a conversion server or place them in page URLs. Sharing a tool link opens the tool without your inputs.',
+      ],
+      [
+        'Website requests',
+        'Cloudflare delivers the site and receives ordinary web request information such as your IP address, requested path and browser information. The site does not load third-party advertising or analytics scripts.',
+      ],
+      [
+        'Preferences and shared computers',
+        'This browser can remember your theme and favourite tools in local storage. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
+      ],
+      [
+        'Downloads and clipboard',
+        'Closing or clearing the workspace does not remove files already downloaded or content copied to the system clipboard. Clear those separately on a shared device.',
+      ],
+    ],
+  },
+  {
+    path: '/terms/',
+    name: 'Terms of use',
+    title: 'Terms of Use – File Processing and Calculator Limits',
+    description:
+      'Read the conditions for using the free tools, including file permissions, result verification, browser limits and responsibility for downloads.',
+    sections: [
+      [
+        'Using the tools',
+        'Use these tools only for lawful tasks and with material you have permission to process. You remain responsible for what you submit to another service.',
+      ],
+      [
+        'Keep the original',
+        'Save a backup before editing. Compression may reduce detail, transparency may change and metadata may be removed. An interrupted session can discard work that you have not downloaded.',
+      ],
+      [
+        'Results and availability',
+        'The tools are provided free of charge. Results depend on the browser, input and selected settings. Check every result before relying on it. A successful check does not guarantee acceptance by any organisation.',
+      ],
+    ],
+  },
+  {
+    path: '/accessibility/',
+    name: 'Accessibility',
+    title: 'Accessibility – Keyboard Navigation and Tool Controls',
+    description:
+      'Use Sarkari247 with a keyboard, change the colour theme, edit crop values without dragging and find alternatives to file drag and drop.',
+    sections: [
+      [
+        'Find a tool with a keyboard',
+        'On the homepage use Ctrl+K or Command+K to focus search. Enter a task and press Enter to focus the first result. Use Tab and Shift+Tab to move between controls. Escape closes menus.',
+      ],
+      [
+        'Choose files and adjust images',
+        'Use Choose a file instead of dragging a file. For cropping, enter pixel values in the fields. Focus the rotation slider and use the arrow keys for small changes.',
+      ],
+      [
+        'Reading and display',
+        'Use the theme control in the header to switch between light and dark colours. Browser zoom can enlarge the interface. The guides are readable without JavaScript, but interactive tools require it.',
+      ],
+    ],
+  },
+  {
+    path: '/workflows/',
+    name: 'Tool workflows',
+    title: 'Prepare Photos, Signatures and Text for Online Forms',
+    description:
+      'Follow three practical workflows to size a photo, prepare a readable signature or shorten pasted text before submitting an online form.',
+    sections: [
+      [
+        'Prepare an application photo',
+        'Start with the required width and height. For a 300 × 400 photo, crop to 3:4 first. Resize to 300 × 400, then compress to the specified KB limit. Check the downloaded file against the form rules.',
+      ],
+      [
+        'Keep a signature readable',
+        'Crop empty margins without cutting through the strokes. Straighten the baseline and review the corners. If the form requires JPEG, choose a white background. Inspect thin lines at the final size before submitting.',
+      ],
+      [
+        'Fit text into a character limit',
+        'Count your draft first so you can see how far over the limit it is. Clean extra spaces and blank lines. Compare the new character count with the original and undo if formatting changed the meaning.',
+      ],
+    ],
+  },
+];

@@ -1,19 +1,21 @@
 ---
 import Icon from './Icon.astro';
 import '../styles/photo-pdf.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
 ---
 
-<section id="images-pdf" hidden aria-labelledby="pdf-title">
+<section id="images-pdf" hidden={!active} aria-labelledby="pdf-title">
   <div class="desk">
     <aside>
       <h2>Workspace</h2>
-      <a class="desk-tab" href="#resize">
+      <a class="desk-tab" href="/tools/image-resizer/">
         <Icon name="resize" /> Image Resizer
       </a>
-      <a class="desk-tab" href="#compress">
+      <a class="desk-tab" href="/tools/image-compressor/">
         <Icon name="compress" /> Image Compressor
       </a>
-      <a class="desk-tab" href="#check">
+      <a class="desk-tab" href="/tools/document-requirement-checker/">
         <Icon name="shield" /> Requirement Checker
       </a>
       <button data-share>
@@ -21,10 +23,10 @@ import '../styles/photo-pdf.css';
       </button>
     </aside>
     <div class="desk-main">
-      <a href="#tools">All Tools</a> <span class="separator">/</span> PDF
-      <h1 id="pdf-title" tabindex="-1">
+      <a href="/tools/">All Tools</a> <span class="separator">/</span> PDF
+      <Heading class="page-title" id="pdf-title" tabindex="-1">
         Images to PDF
-      </h1>
+      </Heading>
       <p class="local">
         <Icon name="shield" /> Created on this device
       </p>

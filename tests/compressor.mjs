@@ -13,7 +13,7 @@ export async function compressorChecks(page) {
     );
   await page.setViewportSize({ width: 1320, height: 920 });
   await page.locator('[data-id="T01"] .details').click();
-  await page.getByRole('heading', { name: 'Image Compressor' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'Image Compressor' }).waitFor();
   const png = await page.evaluate(() => {
     const canvas = globalThis.document.createElement('canvas');
     canvas.width = 720;

@@ -1,15 +1,17 @@
 ---
 import Icon from './Icon.astro';
+const { active = false, title = '' } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
 ---
 
-<section id="text" class="wrap text-desk" aria-labelledby="text-title" hidden>
+<section id="text" class="wrap text-desk" aria-labelledby="text-title" hidden={!active}>
   <div class="trail">
-    <a href="#tools">All Tools</a> / <a href="#workspace">Workspace</a> / Text
+    <a href="/tools/">All Tools</a> / <a href="#workspace">Workspace</a> / Text
   </div>
   <div class="text-head">
-    <h1 id="text-title" tabindex="-1">
-      Clean & count text
-    </h1>
+    <Heading class="page-title" id="text-title" tabindex="-1">
+      {active ? title : 'Clean & count text'}
+    </Heading>
     <span class="local">
       <Icon name="shield" /> On this device
     </span>
@@ -72,7 +74,7 @@ import Icon from './Icon.astro';
   </div>
   <p id="text-hint" class="notice">
     Cleanup trims spaces on each line, collapses spaces and tabs, and keeps at most one blank line
-    between paragraphs. Editing the result starts a new undo history. This preview accepts up to
+    between paragraphs. Editing the result starts a new undo history. The editor accepts up to
     100,000 UTF-16 units.
   </p>
 </section>

@@ -1,3 +1,5 @@
+import { address, currentView, updatePage } from './search-page';
+import { viewFor } from '../content/search';
 import { attachAge } from './age';
 import { attachDifference } from './date-difference';
 import { attachUnits } from './units';
@@ -45,7 +47,7 @@ function render() {
   cards.forEach((card, i) => {
     const favorite = favorites.has(card.dataset['id']!);
     const group = card.dataset['group'];
-    const name = card.querySelector('strong')!.textContent;
+    const name = card.dataset['name']!;
     const isCategory =
       category === 'All' ||
       category === group ||
@@ -149,7 +151,8 @@ document.addEventListener('keydown', (event) => {
 });
 function current(path: string) {
   for (const a of all('.bottom a')) {
-    if (a.getAttribute('href') === path) a.setAttribute('aria-current', 'page');
+    if (a.getAttribute('href') === (path === '#tools' ? '/tools/' : path))
+      a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
 }
@@ -165,7 +168,7 @@ function changePage(path: string) {
     path === '#check';
   if (desk) files.mode(path);
   else one<HTMLInputElement>('#picker').accept = '';
-  const text = path === '#text';
+  const text = path === '#text' || path === '#count';
   const pdf = path === '#images-pdf';
   one('#images-pdf').hidden = !pdf;
   const age = path === '#age';
@@ -178,6 +181,7 @@ function changePage(path: string) {
   home.hidden = desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
+  updatePage(path);
   current(path);
   if (home.hidden) {
     window.scrollTo(0, 0);
@@ -209,26 +213,45 @@ function changePage(path: string) {
   } else window.scrollTo(0, 0);
 }
 function navigate(path: string) {
-  const target = path || '/';
-  if (location.hash !== path) history.pushState({ shared }, '', target);
-  changePage(target);
+  const view = path || '/';
+  const target = address(view);
+  if (location.pathname + location.hash !== target) history.pushState({ shared }, '', target);
+  changePage(view);
 }
-window.addEventListener('popstate', () => changePage(location.hash || '/'));
-for (const a of all('a[href^="#"]:not(.skip), .brand,[data-home]')) {
-  a.onclick = (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const path = a.getAttribute('href')!;
-    navigate(path === '/' ? '' : path);
-  };
+function restorePage() {
+  const view = currentView();
+  if (
+    location.hash &&
+    view === location.hash &&
+    address(view) !== location.pathname + location.hash
+  )
+    history.replaceState({ shared }, '', address(view));
+  changePage(view);
 }
+window.addEventListener('popstate', restorePage);
+document.addEventListener('click', (event) => {
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !(event.target instanceof Element)
+  )
+    return;
+  const link = event.target.closest('a:not(.skip):not([download])');
+  const href = link?.getAttribute('href');
+  if (!href || (!href.startsWith('#') && href !== '/' && !href.startsWith('/tools/'))) return;
+  event.preventDefault();
+  navigate(href.startsWith('#') ? href : viewFor(href));
+});
 function openSearch() {
   navigate('');
   search.focus();
   search.select();
 }
 one('[data-search]').onclick = openSearch;
-expand.onclick = () => navigate('#tools');
+
 all('[data-category]').forEach(
   (btn) =>
     (btn.onclick = () => {
@@ -240,7 +263,10 @@ all('[data-filter]').forEach(
   (btn) =>
     (btn.onclick = () => {
       const filter = btn.dataset['filter']!;
-      if (mode === 'favorites') history.replaceState({ shared }, '', '#tools');
+      if (mode === 'favorites') {
+        history.replaceState({ shared }, '', '/tools/');
+        updatePage('#tools');
+      }
       setCategory(filter);
       current('#tools');
       if (btn.closest('#more')) one('[data-opens="more"]').focus();
@@ -256,7 +282,8 @@ all('[data-view]').forEach(
 search.oninput = () => {
   if (mode === 'favorites') {
     mode = 'all';
-    history.replaceState({ shared }, '', '#tools');
+    history.replaceState({ shared }, '', '/tools/');
+    updatePage('#tools');
   }
   category = 'All';
   render();
@@ -308,30 +335,6 @@ dialog.onclick = (event) => {
       dialog.close();
   }
 };
-all('[data-info]').forEach(
-  (button) =>
-    (button.onclick = () =>
-      info(
-        'Local preview',
-        'Explore Sarkari247',
-        'Compress images, clean and count text or check a file size in Workspace. PDF editing is still in development. Shared mode hides your personal favorites and clears work between customers.',
-        [],
-        true,
-      )),
-);
-const pilotRoutes = new Map([
-  ['T01', '#compress'],
-  ['T02', '#resize'],
-  ['T03', '#crop'],
-  ['T04', '#convert'],
-  ['T07', '#images-pdf'],
-  ['T09', '#text'],
-  ['T10', '#text'],
-  ['T11', '#check'],
-  ['T13', '#age'],
-  ['T14', '#date-difference'],
-  ['T15', '#unit-converter'],
-]);
 for (const card of cards) {
   const id = card.dataset['id']!;
   card.querySelector<HTMLElement>('.favorite')!.onclick = () => {
@@ -345,14 +348,11 @@ for (const card of cards) {
         ?.focus();
   };
   card.querySelector<HTMLElement>('.details')!.onclick = () => {
-    if (card.dataset['status'] === 'pilot') {
-      navigate(pilotRoutes.get(id)!);
-      return;
-    }
+    if (card.dataset['status'] === 'pilot') return;
     const file = ['Image', 'PDF', 'Documents'].includes(card.dataset['group']!);
     info(
       'Planned tool',
-      card.querySelector('strong')!.textContent,
+      card.dataset['name']!,
       card.querySelector('.caption')!.textContent +
         ' This tool is still in development.' +
         (file ? ' You can already check the original file size in Workspace.' : ''),
@@ -385,7 +385,7 @@ all('.flow').forEach(
         return;
       }
       const steps = btn.dataset['steps']!.split(',').map(
-        (id) => one('.card[data-id="' + id + '"] strong').textContent,
+        (id) => one('.card[data-id="' + id + '"]').dataset['name']!,
       );
       info(
         'Planned workflow',
@@ -448,4 +448,4 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) clearSession(sharedMode());
 });
-changePage(location.hash || '/');
+restorePage();

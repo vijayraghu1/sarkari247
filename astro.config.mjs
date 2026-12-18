@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import { readFile, writeFile } from 'node:fs/promises';
 
 export default defineConfig({
+  site: 'https://sarkari247.com',
   integrations: [
     {
       name: 'decoder-notices',

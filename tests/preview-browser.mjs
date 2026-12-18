@@ -39,7 +39,7 @@ try {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const path = url.pathname.slice(1) || 'index.html';
+    const path = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');
     if (url.origin !== origin || request.method() !== 'GET' || url.search || !assets.has(path)) {
       blocked.push(url.href);
       return route.abort();
@@ -66,6 +66,37 @@ try {
       [],
     );
   };
+  await page.setViewportSize({ width: 360, height: 800 });
+  const urls = [...readFileSync('dist/sitemap.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (m) => m[1],
+  );
+  for (const url of urls) {
+    const path = new URL(url).pathname;
+    await page.goto(origin + path);
+    await fit();
+    assert.equal(await page.locator('h1:visible').count(), 1, path);
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), url);
+    if (path.startsWith('/tools/') && path !== '/tools/') {
+      assert(await page.locator('#guide').isVisible());
+      assert.equal(
+        await page.locator('h1').innerText(),
+        await page.locator('#guide-name').innerText(),
+        path,
+      );
+    }
+  }
+  await page.goto(origin + '/#compress');
+  await page.locator('#workspace-heading').waitFor();
+  assert.equal(page.url(), origin + '/tools/image-compressor/');
+  await page.locator('#guide .related a').first().click();
+  assert.equal(page.url(), origin + '/tools/image-resizer/');
+  await page.goBack();
+  await page.getByRole('heading', { level: 1, name: 'Image Compressor' }).waitFor();
+  console.log(
+    'Checked direct entry for',
+    urls.length,
+    'pages, old hash routes, related links and history.',
+  );
   for (const width of [1536, 390, 320, 768, 800, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
     await page.goto(origin);
@@ -98,9 +129,9 @@ try {
   await checkerChecks(page);
   await pdfChecks(page);
   await ageChecks(page);
-  await click('[href="#tools"]:visible');
+  await click('[href="/tools/"]:visible');
   await click('[data-id="T14"] .details');
-  assert.match(page.url(), /#date-difference$/);
+  assert.match(page.url(), /\/tools\/date-difference-calculator\/$/);
   const diff = (name) => page.locator('#diff-' + name);
   await diff('start').fill('2024-03-11');
   await diff('end').fill('2024-03-08');
@@ -127,9 +158,9 @@ try {
   assert(await diff('title').isVisible());
   await click('.brand');
   console.log('Date difference, swap, inclusive counting, reset and direct entry passed.');
-  await click('[href="#tools"]:visible');
+  await click('[href="/tools/"]:visible');
   await click('[data-id="T15"] .details');
-  assert.match(page.url(), /#unit-converter$/);
+  assert.match(page.url(), /\/tools\/unit-converter\/$/);
   const unit = (id) => page.locator('#unit-' + id);
   assert.equal(await unit('result').innerText(), '2.54 cm');
   await unit('swap').click();
@@ -172,7 +203,7 @@ try {
   assert.equal(await visible(), 0);
   await click('.brand');
   await click('.flow');
-  assert.match(page.url(), /#crop$/);
+  assert.match(page.url(), /\/tools\/image-cropper-rotator\/$/);
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 1024 });
   await page.goto(origin);

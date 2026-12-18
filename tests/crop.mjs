@@ -109,7 +109,7 @@ export async function cropChecks(page) {
   await el('compress-button').click();
   await el('send-crop').click();
   await el('photo').waitFor();
-  assert.match(page.url(), /#resize$/);
+  assert.match(page.url(), /\/tools\/image-resizer\/$/);
   assert.equal(await el('resize-width').inputValue(), '400');
   await el('undo-resize').click();
   await area.waitFor();

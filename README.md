@@ -1,6 +1,6 @@
 # Sarkari247
 
-Local preview of a free, English-language, browser-first tools site. Try Universal Unit Converter at `/#unit-converter`, Date Difference Calculator at `/#date-difference`, Age Calculator at `/#age`, Images to PDF at `/#images-pdf`, Document Requirement Checker at `/#check`, Image Format Converter at `/#convert`, Image Cropper & Rotator at `/#crop`, Image Resizer at `/#resize`, Image Compressor at `/#compress`, Clean & count text at `/#text` or the file size check at `/#workspace`. Eleven of 18 catalog tools and three of five workflows have working pilots. See the [product plan](planning/11-master-blueprint.md) and [M3 verification](docs/m3-results.md).
+English-language browser-first tools site. Public tool pages are listed at [/tools/](https://sarkari247.com/tools/). Eleven of 18 catalog tools and three of five workflows have working pilots. See the [product plan](planning/11-master-blueprint.md) and [M3 verification](docs/m3-results.md).
 
 ## Local checks
 
@@ -24,6 +24,6 @@ On a fresh machine with the pinned Node already installed, skip the local PATH l
 
 ## Boundaries
 
-Cloudflare builds pushes to `main` with `npm run verify` and publishes `dist/` with `npx wrangler deploy` using `wrangler.jsonc`. Both custom domains share one static Worker. Keep planning documents, the reference artwork, sources, local runtimes, keys and user files outside this directory. The public preview requests noindex until the indexing review. Anyone with the URL can access it.
+Cloudflare builds pushes to `main` with `npm run verify` and publishes `dist/` with `npx wrangler deploy` using `wrangler.jsonc`. Both custom domains share one static Worker. Keep planning documents, the reference artwork, sources, local runtimes, keys and user files outside this directory. Indexable pages are listed in sitemap.xml. Only publish guides for working tools. Keep personal data out of paths, metadata and structured data.
 
 Read the [engineering decisions](docs/decisions.md) and the [release gates](planning/10-roadmap-release.md) before changing the build or publishing.

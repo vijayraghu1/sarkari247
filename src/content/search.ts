@@ -1,0 +1,256 @@
+export const base = 'https://sarkari247.com';
+export type Page = { path: string; title: string; description: string; name: string };
+export type Guide = Page & {
+  id: string;
+  view: string;
+  steps: string[];
+  example: string;
+  limit: string;
+  related: string[];
+};
+export const home: Page = {
+  path: '/',
+  name: 'Sarkari247',
+  title: 'Free Online Image, PDF, Text & Calculator Tools',
+  description:
+    'Compress and resize photos, make a PDF from images, clean text or calculate dates. Use free tools in your browser without signing up or uploading files.',
+};
+export const directory: Page = {
+  path: '/tools/',
+  name: 'All Tools',
+  title: 'All Free Tools for Photos, Documents, Text & Numbers',
+  description:
+    'Find a tool by task, file type or category. Compare photo editors, PDF creation, document checks, text tools and calculators that run on your device.',
+};
+function tool(
+  id: string,
+  view: string,
+  slug: string,
+  name: string,
+  title: string,
+  description: string,
+  steps: string[],
+  example: string,
+  limit: string,
+  related: string[],
+): Guide {
+  return {
+    id,
+    view: '#' + view,
+    path: '/tools/' + slug + '/',
+    name,
+    title,
+    description,
+    steps,
+    example,
+    limit,
+    related,
+  };
+}
+export const guides = [
+  tool(
+    'T01',
+    'compress',
+    'image-compressor',
+    'Image Compressor',
+    'Image Compressor – Reduce Photo Size in KB or MB',
+    'Compress a photo to a maximum size such as 20 KB, 50 KB or 100 KB. Compare the original and final file sizes and save a JPEG or WebP on your device.',
+    [
+      'Choose one image and enter the maximum file size in KB or MB.',
+      'Open Format & quality to choose JPEG or WebP. Use JPEG for a form that requires JPG.',
+      'Select Compress image. Check the preview and final size before downloading.',
+    ],
+    'For a 50 KB upload limit, enter 50 and select KB. A result of 48.6 KB fits because the limit is a ceiling. The tool does not add padding to reach 50 KB.',
+    'Compression keeps the pixel dimensions. If a detailed photo cannot fit into 20 KB, resize it first if the form allows smaller dimensions. JPEG replaces transparency with white.',
+    ['T02', 'T11', 'T04'],
+  ),
+  tool(
+    'T02',
+    'resize',
+    'image-resizer',
+    'Image Resizer',
+    'Image Resizer – Change Photo Width & Height in Pixels',
+    'Resize a photo to exact pixel dimensions or scale it by percentage. Lock the aspect ratio to avoid distortion and check the final width and height.',
+    [
+      'Choose the image and check its original dimensions.',
+      'Keep the aspect ratio locked and enter a width, or pick a percentage of the original.',
+      'Resize the image, review the dimensions and download it or continue to compression.',
+    ],
+    'An 800 × 600 photo at 50% becomes 400 × 300. For a 300 × 300 square, crop to 1:1 before resizing so the subject keeps its proportions.',
+    'The linked side rounds to a whole pixel. Unlocking the ratio allows two exact dimensions but may stretch the picture. Pixel dimensions alone do not determine the file size.',
+    ['T03', 'T01', 'T11'],
+  ),
+  tool(
+    'T03',
+    'crop',
+    'image-cropper-rotator',
+    'Image Cropper & Rotator',
+    'Crop & Rotate Images Online – Custom Angles and Ratios',
+    'Crop a photo to a square, portrait or custom frame. Straighten a tilted scan with the rotation slider or turn it 90 degrees, then save a new image.',
+    [
+      'Choose a photo and rotate it before setting the final crop.',
+      'Drag the rotation scale or focus it and use the arrow keys. Select a ratio or edit the pixel fields.',
+      'Check the corners, apply the crop and rotation, then download or resize the result.',
+    ],
+    'For a 3:4 portrait, frame the face with space above the head, then resize the cropped photo to 300 × 400 pixels. A square crop would cut off more of the portrait.',
+    'A tilted image may leave empty corners. Move the crop inward to exclude them. Reset restores the starting frame if you trim too much.',
+    ['T02', 'T01', 'T07'],
+  ),
+  tool(
+    'T04',
+    'convert',
+    'image-format-converter',
+    'Image Format Converter',
+    'Image Format Converter – Convert to JPG, PNG or WebP',
+    'Convert HEIC, JPG, PNG, WebP and other supported images in your browser. Choose the JPEG background colour or keep transparency with PNG.',
+    [
+      'Choose an image and wait for the preview.',
+      'Select JPEG, PNG or WebP. For JPEG, pick the colour that should replace transparent areas.',
+      'Convert the image and check the result at the edges before saving.',
+    ],
+    'For a transparent signature on a form that requires JPG, choose JPEG and a white background. To reuse a transparent logo on different colours, choose PNG.',
+    'Changing the filename extension does not convert a file. Only one displayed frame or page is saved. Animated files lose motion and metadata may be removed.',
+    ['T01', 'T03', 'T11'],
+  ),
+  tool(
+    'T07',
+    'images-pdf',
+    'images-to-pdf',
+    'Images to PDF',
+    'Images to PDF – Combine JPG, PNG and Photos into One PDF',
+    'Turn up to 20 photos into one PDF on your device. Reorder the pages, choose A4 or US Letter, set margins and preview how each image fits.',
+    [
+      'Add your images and place the pages in reading order.',
+      'Choose A4 or US Letter. Match each image for mixed orientations or fix the orientation for the whole document.',
+      'Set the margins, choose how images fit and select Create PDF. Review the downloaded pages.',
+    ],
+    'For three scans with handwritten notes near the edges, choose Fit entire image and 5 mm margins. Fill and crop edges may remove those notes.',
+    'Each page uses one still image converted to JPEG on white. Each input is limited to 12 MB and 12 megapixels. Combined JPEG data must fit within 50 MB. This tool does not recognise text or merge existing PDFs.',
+    ['T03', 'T01', 'T11'],
+  ),
+  tool(
+    'T09',
+    'count',
+    'word-character-counter',
+    'Word & Character Counter',
+    'Word and Character Counter – Count Text Including Spaces',
+    'Count words, characters including spaces and Unicode code points without changing your draft. See how joined emoji affect character limits.',
+    [
+      'Paste or type your draft in the editor.',
+      'Choose Count only to leave spacing and line breaks intact.',
+      'Read the Current column and compare it with the limit specified by your form.',
+    ],
+    'The text “red blue” has two words and eight characters including the space. A joined family emoji can appear as one character while containing several Unicode code points.',
+    'Word counts use English segmentation in your browser. A form may measure UTF-16 units or bytes instead of visible characters. Check which measure it specifies.',
+    ['T10', 'T11'],
+  ),
+  tool(
+    'T10',
+    'text',
+    'text-cleaner',
+    'Text Cleaner',
+    'Text Cleaner – Remove Extra Spaces, Tabs & Blank Lines',
+    'Clean pasted text by trimming lines, collapsing repeated spaces and reducing blank lines. Compare counts before and after cleanup and undo changes.',
+    [
+      'Paste the original text or try the sample.',
+      'Select Clean & count to trim each line and collapse runs of spaces and tabs.',
+      'Review the paragraphs and before-and-after counts. Copy the text or undo the cleanup before editing further.',
+    ],
+    '“New   Delhi” becomes “New Delhi”. Three empty lines between two paragraphs become one empty line, so the paragraphs remain separate.',
+    'Spacing can be meaningful in source code, poetry or tables. Use Count only if you need to preserve indentation. Editing the cleaned result starts a new undo history.',
+    ['T09', 'T07'],
+  ),
+  tool(
+    'T11',
+    'check',
+    'document-requirement-checker',
+    'Document Requirement Checker',
+    'Check File Size, Photo Dimensions & Document Format',
+    'Check an image or PDF against the file size and format required by a form. Enter exact photo dimensions and find out which requirements need attention.',
+    [
+      'Read the current instructions on the form you are using.',
+      'Choose the file and enter only the rules that apply, such as a size cap, format or pixel dimensions.',
+      'Inspect each result. Fix any mismatch and check the final downloaded file again.',
+    ],
+    'If a form asks for a JPEG at 300 × 400 pixels under 50 KB, a 45 KB JPEG at 600 × 800 meets the size limit but still needs resizing.',
+    'An unknown result needs manual review. For PDFs only the file signature and file size are checked. The tool cannot verify the contents, authenticity or acceptance of a document.',
+    ['T02', 'T01', 'T04'],
+  ),
+  tool(
+    'T13',
+    'age',
+    'age-calculator',
+    'Age Calculator',
+    'Age Calculator – Age on a Specific Date or Today',
+    'Calculate completed years, months and days from a date of birth. Check age on a cut-off date, total elapsed days and the next birthday.',
+    [
+      'Enter the date of birth.',
+      'Choose Today or enter the cut-off date published for your application.',
+      'Select Calculate age and read the completed years, months and days.',
+    ],
+    'Someone born on 15 July 2000 is 24 years old on 14 July 2025 and turns 25 the next day. Using today instead of a cut-off date could change the answer.',
+    'If the birth day does not occur in a month, the last day is used. A 29 February birthday falls on 28 February in a non-leap year here. Check the relevant rules before relying on a result for eligibility.',
+    ['T14', 'T15'],
+  ),
+  tool(
+    'T14',
+    'date-difference',
+    'date-difference-calculator',
+    'Date Difference Calculator',
+    'Days Between Dates – Date Difference Calculator',
+    'Count days, full weeks, weekdays and weekend days between two dates. Switch between elapsed time and counting both start and end dates.',
+    [
+      'Enter the start and end dates. Swap them if the later date comes first.',
+      'Select Include end date if the last date also counts.',
+      'Calculate days and review the weeks, remaining days and weekday split.',
+    ],
+    'From 28 February to 1 March 2024 there are two elapsed days because it is a leap year. Counting both dates gives three calendar days.',
+    'Monday through Friday are weekdays, including public holidays. The count uses calendar dates, so daylight saving changes do not add or subtract a day.',
+    ['T13', 'T15'],
+  ),
+  tool(
+    'T15',
+    'unit-converter',
+    'unit-converter',
+    'Universal Unit Converter',
+    'Unit Converter – Length, Weight, Temperature & More',
+    'Convert 75 units in 12 categories, including inches to centimetres, kg to pounds and Celsius to Fahrenheit. Compare equivalent values as you type.',
+    [
+      'Choose length, mass, temperature, area, volume, speed, time, data storage, pressure, energy, power or frequency.',
+      'Enter a number using a decimal point. Select the input and output units.',
+      'Copy the result or compare the other units. Swap units reverses the direction while keeping the input number.',
+    ],
+    'One inch equals 2.54 cm. For a file limit, 1 MB equals 1,000 KB, while 1 MiB equals 1,024 KiB. Use the same convention as the upload form.',
+    'The displayed result is rounded to 12 significant digits. Temperature conversions include an offset, so 0 °C equals 32 °F. Values below absolute zero are rejected.',
+    ['T14', 'T11'],
+  ),
+];
+export function byId(id: string) {
+  return guides.find((g) => g.id === id)!;
+}
+export function pageFor(view: string): Page {
+  return guides.find((g) => g.view === view) ?? (view === '#tools' ? directory : home);
+}
+export function viewFor(path: string) {
+  return guides.find((g) => g.path === path)?.view ?? (path === directory.path ? '#tools' : '/');
+}
+export function schema(page: Page) {
+  const url = base + page.path;
+  if (page.path === '/')
+    return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Sarkari247', url };
+  const items = [
+    home,
+    ...(page.path.startsWith('/tools/') && page.path !== directory.path ? [directory] : []),
+    page,
+  ];
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.name,
+      item: base + item.path,
+    })),
+  };
+}

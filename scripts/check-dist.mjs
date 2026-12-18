@@ -16,6 +16,10 @@ const assets = files
   .sort();
 for (const required of [
   'index.html',
+  'sitemap.xml',
+  'robots.txt',
+  'social.png',
+  'tools/index.html',
   '404.html',
   '_headers',
   'mark.svg',
@@ -27,24 +31,65 @@ for (const required of [
 ]) {
   assert(assets.includes(required), 'Missing ' + required);
 }
+const base = 'https://sarkari247.com';
+const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+const canonicalPages = assets
+  .filter((p) => p.endsWith('index.html'))
+  .map((p) => base + '/' + p.slice(0, -10));
+assert.deepEqual(urls.sort(), canonicalPages.sort());
+const robots = readFileSync('dist/robots.txt', 'utf8');
+assert(robots.includes('Sitemap: ' + base + '/sitemap.xml') && !/Disallow:/i.test(robots));
+const titles = new Set(),
+  descriptions = new Set(),
+  links = new Set();
 for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:index\.html|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|woff2))$/,
+    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
   if (path.endsWith('.html')) {
     const html = data.toString();
     assert.match(html, /<html lang="en"/);
-    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, path);
+    if (path === '404.html') {
+      assert(html.includes('content="noindex, follow"'));
+      assert(!html.includes('rel="canonical"'));
+    } else {
+      const url = base + '/' + path.slice(0, -10);
+      assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1);
+      assert(
+        html.includes('rel="canonical" href="' + url + '"') &&
+          html.includes('property="og:url" content="' + url + '"'),
+      );
+      assert(!/noindex|nofollow|localhost|127\.0\.0\.1/i.test(html), path);
+      const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+      const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+      assert(title && !titles.has(title) && description && !descriptions.has(description), path);
+      titles.add(title);
+      descriptions.add(description);
+      const schema = JSON.parse(
+        html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1] ?? 'null',
+      );
+      assert.equal(schema['@type'], path === 'index.html' ? 'WebSite' : 'BreadcrumbList');
+      assert.equal(schema.url ?? schema.itemListElement.at(-1).item, url);
+      if (/^tools\/[^/]+\//.test(path))
+        assert(
+          html.includes('id="guide-heading">How to use ') && html.includes('id="guide-example">'),
+        );
+    }
     assert.doesNotMatch(html, /<(?:iframe|form|object|embed)\b/i);
     for (const [tag] of html.matchAll(/<script\b[^>]*>/gi))
-      assert.match(tag, / src="\/(?:theme\.js|_astro\/[\w.-]+\.js)"/);
+      if (tag !== '<script type="application/ld+json">')
+        assert.match(tag, / src="\/(?:theme\.js|_astro\/[\w.-]+\.js)"/);
     for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      if (url.startsWith('/')) links.add(base + url);
       assert(
-        url === '/' ||
+        canonicalPages.includes(base + url) ||
+          (url.startsWith(base + '/') && canonicalPages.includes(url)) ||
           [
             '#main',
             '#tools',
@@ -76,13 +121,32 @@ for (const path of assets) {
   if (path.includes('decode.worker-')) {
     assert(data.byteLength < 25000000);
     console.log('On-demand image decoder (gzip)', gzipSync(data).byteLength);
-  } else if (!['404.html', 'inter-license.txt', 'decoder-license.txt', '_headers'].includes(path)) {
+  } else if (path.endsWith('.html')) {
+    totals.html = Math.max(totals.html, gzipSync(data).byteLength);
+  } else if (
+    ![
+      'robots.txt',
+      'sitemap.xml',
+      'social.png',
+      '404.html',
+      'inter-license.txt',
+      'decoder-license.txt',
+      '_headers',
+    ].includes(path)
+  ) {
     totals[path.split('.').at(-1)] += path.endsWith('.woff2')
       ? data.byteLength
       : gzipSync(data).byteLength;
   }
 }
 const headers = readFileSync('dist/_headers', 'utf8');
+for (const url of urls) assert(links.has(url), 'Unlinked page ' + url);
+assert(!/noindex|nofollow/i.test(headers));
+console.log(
+  'Validated canonical URLs, sitemap, internal links and metadata for',
+  urls.length,
+  'pages',
+);
 assert(headers.includes("default-src 'none'") && headers.includes("frame-ancestors 'none'"));
 assert(
   headers.includes("script-src 'self' 'wasm-unsafe-eval';") &&
@@ -97,7 +161,7 @@ console.log(totals);
 const bytes = Object.values(totals).reduce((sum, size) => sum + size, 0);
 assert(bytes <= 300000, 'Homepage exceeds 300 KB');
 console.log(
-  'Static output verified. Estimated home transfer',
+  'Static output verified. Estimated transfer budget with largest page',
   bytes,
   'bytes. SHA-256',
   digest.digest('hex'),

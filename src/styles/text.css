@@ -23,7 +23,7 @@
 .text-head {
   margin: 1.8rem 0;
 }
-.text-head h1 {
+.text-head .page-title {
   font-size: clamp(1.85rem, 3.5vw, 3rem);
   outline: none;
 }
