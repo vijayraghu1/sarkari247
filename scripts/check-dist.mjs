@@ -16,6 +16,7 @@ const assets = files
   .sort();
 for (const required of [
   'index.html',
+  'sitemap-index.xml',
   'sitemap.xml',
   'robots.txt',
   'social.png',
@@ -32,6 +33,8 @@ for (const required of [
   assert(assets.includes(required), 'Missing ' + required);
 }
 const base = 'https://sarkari247.com';
+const sitemapIndex = readFileSync('dist/sitemap-index.xml', 'utf8');
+assert(sitemapIndex.includes('<sitemap><loc>' + base + '/sitemap.xml</loc></sitemap>'));
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
 const canonicalPages = assets
@@ -47,7 +50,7 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|woff2))$/,
+    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
@@ -126,6 +129,7 @@ for (const path of assets) {
   } else if (
     ![
       'robots.txt',
+      'sitemap-index.xml',
       'sitemap.xml',
       'social.png',
       '404.html',
