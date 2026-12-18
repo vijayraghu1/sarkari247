@@ -1,0 +1,78 @@
+---
+import Icon from './Icon.astro';
+---
+
+<section id="text" class="wrap text-desk" aria-labelledby="text-title" hidden>
+  <div class="trail">
+    <a href="#tools">All Tools</a> / <a href="#workspace">Workspace</a> / Text
+  </div>
+  <div class="text-head">
+    <h1 id="text-title" tabindex="-1">
+      Clean & count text
+    </h1>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="text-panels">
+    <div class="editor">
+      <div class="editor-head">
+        <label for="draft">Your text</label>
+        <button id="example" class="link">
+          Try a sample
+        </button>
+      </div>
+      <textarea
+        id="draft"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="Paste or type text here…"
+        aria-describedby="text-hint"
+      ></textarea>
+      <div class="edit-actions">
+        <button class="primary" id="clean">
+          Clean & count
+        </button>
+        <button id="count">Count only</button>
+        <button id="undo">Undo cleanup</button>
+        <button id="copy-text">Copy text</button>
+        <button id="cancel" hidden>
+          Cancel
+        </button>
+        <button id="empty-text">Clear text</button>
+      </div>
+      <p id="job-message" role="status"></p>
+    </div>
+    <div class="metrics">
+      <h2>Text counts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col">Before</th>
+            <th scope="col">Current</th>
+          </tr>
+        </thead>
+        <tbody>
+          {['Words', 'Characters', 'Code points'].map((name) => (
+            <tr>
+              <th scope="row">{name}</th>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Characters include spaces and count joined emoji as one. Words are segments containing
+        letters or numbers, using the browser’s English word boundaries.
+      </p>
+    </div>
+  </div>
+  <p id="text-hint" class="notice">
+    Cleanup trims spaces on each line, collapses spaces and tabs, and keeps at most one blank line
+    between paragraphs. Editing the result starts a new undo history. This preview accepts up to
+    100,000 UTF-16 units.
+  </p>
+</section>

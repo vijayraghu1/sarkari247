@@ -1,0 +1,434 @@
+import { attachAge } from './age';
+import { attachPhotoPdf } from './photo-pdf';
+import { matches, storedIds } from './logic';
+import { attachWorkspace } from './workspace';
+import { attachTextDesk } from './text-desk';
+import { attachShared, sharedMode } from './shared';
+let shared = sharedMode();
+const one = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const all = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
+const search = one<HTMLInputElement>('#search');
+const cards = all('.card');
+const heading = one('#heading');
+const expand = one('#expand');
+const home = one('#home');
+const nav = one('#navigation');
+const burger = one('.hamburger');
+const dialog = one<HTMLDialogElement>('#about');
+const favoriteIds = cards.map((c) => c.dataset['id']!);
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const save = (key: string, val: string) => {
+  try {
+    localStorage.setItem(key, val);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const favorites = new Set(shared ? [] : storedIds(read('s247.favorites'), favoriteIds));
+const pressed = (el: HTMLElement, state: boolean) => el.setAttribute('aria-pressed', String(state));
+let category = 'All',
+  mode: 'featured' | 'all' | 'favorites' = 'featured';
+let remembered = true;
+function render() {
+  const q = search.value.trim();
+  let count = 0;
+  cards.forEach((card, i) => {
+    const favorite = favorites.has(card.dataset['id']!);
+    const group = card.dataset['group'];
+    const name = card.querySelector('strong')!.textContent;
+    const isCategory =
+      category === 'All' ||
+      category === group ||
+      (category === 'Converters' && card.dataset['converter'] === 'yes');
+    const shown =
+      isCategory &&
+      (mode !== 'favorites' || favorite) &&
+      (mode !== 'featured' || Boolean(q) || i < 8) &&
+      matches(
+        q,
+        [name, card.querySelector('.caption')!.textContent, group, card.dataset['aliases']].join(
+          ' ',
+        ),
+      );
+    pressed(card.querySelector('.favorite')!, favorite);
+    card.hidden = !shown;
+    if (shown) count++;
+  });
+  all('[data-filter]').forEach((el) => pressed(el, category === el.dataset['filter']));
+  const more = one('[data-opens="more"]');
+  more.classList.toggle(
+    'active',
+    !all('.filters > .pill[data-filter]').some(
+      (el) => el.dataset['filter'] === category && el.offsetWidth > 0,
+    ),
+  );
+  const personal = mode === 'favorites';
+  heading.textContent = q
+    ? 'Search results (' + count + ')'
+    : personal
+      ? 'My Space'
+      : category !== 'All'
+        ? category + (category === 'Converters' ? '' : ' Tools')
+        : mode === 'all'
+          ? 'All Tools'
+          : 'Featured Tools';
+  one('#personal').hidden = !personal;
+  one('#personal').textContent = shared
+    ? 'Favorites disappear when you clear this shared session.'
+    : remembered
+      ? 'Starred tools are saved in this browser. Select a star again to remove it.'
+      : 'Favorites are available for this tab only.';
+  expand.hidden = mode === 'all' && category === 'All' && !q;
+  one('.empty').hidden = count !== 0;
+  one('.empty p').textContent = personal
+    ? 'No favorites yet. Star a tool to save it here.'
+    : 'No matching tools. Try a different search or category.';
+}
+function setCategory(value: string) {
+  category = value;
+  mode = 'all';
+  search.value = '';
+  render();
+}
+function closeMenus() {
+  for (const button of all('[data-opens]')) {
+    button.setAttribute('aria-expanded', 'false');
+    one('#' + button.dataset['opens']).hidden = true;
+  }
+}
+function mobileMenu(show: boolean) {
+  nav.classList.toggle('open', show);
+  burger.setAttribute('aria-expanded', String(show));
+}
+burger.onclick = () => {
+  closeMenus();
+  mobileMenu(!nav.classList.contains('open'));
+  if (nav.classList.contains('open')) one('#navigation button').focus();
+};
+all('[data-opens]').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      const target = one('#' + btn.dataset['opens']);
+      const show = target.hidden;
+      closeMenus();
+      target.hidden = !show;
+      btn.setAttribute('aria-expanded', String(show));
+    }),
+);
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return;
+  if (!event.target.closest('[data-opens]')) closeMenus();
+  if (!event.target.closest('.hamburger,[data-opens],#directory')) mobileMenu(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (document.querySelector('dialog[open]')) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openSearch();
+  }
+  if (event.key === 'Escape') {
+    const active = document.querySelector<HTMLElement>('[data-opens][aria-expanded=true]');
+    if (active) {
+      closeMenus();
+      active.focus();
+    } else if (nav.classList.contains('open')) {
+      mobileMenu(false);
+      burger.focus();
+    }
+  }
+});
+function current(path: string) {
+  for (const a of all('.bottom a')) {
+    if (a.getAttribute('href') === path) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+}
+function changePage(path: string) {
+  closeMenus();
+  mobileMenu(false);
+  const desk =
+    path === '#workspace' ||
+    path === '#compress' ||
+    path === '#resize' ||
+    path === '#crop' ||
+    path === '#convert' ||
+    path === '#check';
+  if (desk) files.mode(path);
+  else one<HTMLInputElement>('#picker').accept = '';
+  const text = path === '#text';
+  const pdf = path === '#images-pdf';
+  one('#images-pdf').hidden = !pdf;
+  const age = path === '#age';
+  one('#age').hidden = !age;
+  if (age) ageDesk.show();
+  home.hidden = desk || text || pdf || age;
+  one('#workspace').hidden = !desk;
+  one('#text').hidden = !text;
+  current(path);
+  if (desk || text || pdf || age) {
+    window.scrollTo(0, 0);
+    one(
+      age ? '#age-title' : pdf ? '#pdf-title' : text ? '#text-title' : '#workspace-heading',
+    ).focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  search.value = '';
+  category = 'All';
+  mode = path === '#favorites' ? 'favorites' : path === '#tools' ? 'all' : 'featured';
+  render();
+  if (path === '#tools' || path === '#favorites') one('#tools').scrollIntoView();
+  else if (path === '#workflows') {
+    showFlows(true);
+    one('#workflows').scrollIntoView();
+  } else window.scrollTo(0, 0);
+}
+function navigate(path: string) {
+  const target = path || '/';
+  if (location.hash !== path) history.pushState({ shared }, '', target);
+  changePage(target);
+}
+window.addEventListener('popstate', () => changePage(location.hash || '/'));
+for (const a of all('a[href^="#"]:not(.skip), .brand,[data-home]')) {
+  a.onclick = (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const path = a.getAttribute('href')!;
+    navigate(path === '/' ? '' : path);
+  };
+}
+function openSearch() {
+  navigate('');
+  search.focus();
+  search.select();
+}
+one('[data-search]').onclick = openSearch;
+expand.onclick = () => navigate('#tools');
+all('[data-category]').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      navigate('#tools');
+      setCategory(btn.dataset['category']!);
+    }),
+);
+all('[data-filter]').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      const filter = btn.dataset['filter']!;
+      if (mode === 'favorites') history.replaceState({ shared }, '', '#tools');
+      setCategory(filter);
+      current('#tools');
+      if (btn.closest('#more')) one('[data-opens="more"]').focus();
+    }),
+);
+all('[data-view]').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      one('#cards').classList.toggle('list', btn.dataset['view'] === 'list');
+      all('[data-view]').forEach((el) => pressed(el, el === btn));
+    }),
+);
+search.oninput = () => {
+  if (mode === 'favorites') {
+    mode = 'all';
+    history.replaceState({ shared }, '', '#tools');
+  }
+  category = 'All';
+  render();
+};
+search.onkeydown = (event) => {
+  if (event.key === 'Enter') {
+    one('#tools').scrollIntoView();
+    document
+      .querySelector<HTMLElement>('.card:not([hidden]) .details, .empty:not([hidden]) button')
+      ?.focus();
+  }
+};
+const theme = one('#theme');
+pressed(theme, document.documentElement.dataset['theme'] === 'dark');
+theme.onclick = () => {
+  const dark = document.documentElement.dataset['theme'] !== 'dark';
+  document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
+  pressed(theme, dark);
+  if (!shared) save('s247.theme', dark ? 'dark' : 'light');
+};
+function info(tag: string, title: string, description: string, steps: string[] = [], file = false) {
+  one('#tag').textContent = tag;
+  one('#dialog-title').textContent = title;
+  one('#message').textContent = description;
+  one('#steps').replaceChildren(
+    ...steps.map((step) => {
+      const li = document.createElement('li');
+      li.textContent = step;
+      return li;
+    }),
+  );
+  one('#action').textContent = file ? 'Open file size check' : 'Browse all tools';
+  one('#action').onclick = () => {
+    dialog.close();
+    navigate(file ? '#workspace' : '#tools');
+  };
+  dialog.showModal();
+}
+one('.dismiss').onclick = () => dialog.close();
+dialog.onclick = (event) => {
+  if (event.target === dialog) {
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    )
+      dialog.close();
+  }
+};
+all('[data-info]').forEach(
+  (button) =>
+    (button.onclick = () =>
+      info(
+        'Local preview',
+        'Explore Sarkari247',
+        'Compress images, clean and count text or check a file size in Workspace. PDF editing is still in development. Shared mode hides your personal favorites and clears work between customers.',
+        [],
+        true,
+      )),
+);
+for (const card of cards) {
+  const id = card.dataset['id']!;
+  card.querySelector<HTMLElement>('.favorite')!.onclick = () => {
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    remembered = !shared && save('s247.favorites', JSON.stringify([...favorites]));
+    render();
+    if (card.hidden)
+      document
+        .querySelector<HTMLElement>('.card:not([hidden]) .favorite, .empty:not([hidden]) button')
+        ?.focus();
+  };
+  card.querySelector<HTMLElement>('.details')!.onclick = () => {
+    if (card.dataset['status'] === 'pilot') {
+      navigate(
+        id === 'T13'
+          ? '#age'
+          : id === 'T07'
+            ? '#images-pdf'
+            : id === 'T01'
+              ? '#compress'
+              : id === 'T02'
+                ? '#resize'
+                : id === 'T03'
+                  ? '#crop'
+                  : id === 'T04'
+                    ? '#convert'
+                    : id === 'T11'
+                      ? '#check'
+                      : '#text',
+      );
+      return;
+    }
+    const file = ['Image', 'PDF', 'Documents'].includes(card.dataset['group']!);
+    info(
+      'Planned tool',
+      card.querySelector('strong')!.textContent,
+      card.querySelector('.caption')!.textContent +
+        ' This tool is still in development.' +
+        (file ? ' You can already check the original file size in Workspace.' : ''),
+      [],
+      file,
+    );
+  };
+}
+function showFlows(show: boolean) {
+  all('.flow').forEach((el, i) => (el.hidden = i >= 3 && !show));
+  const toggle = one('#workflow-toggle');
+  toggle.textContent = show ? 'Show less' : 'View all';
+  toggle.setAttribute('aria-expanded', String(show));
+}
+one('#workflow-toggle').onclick = () =>
+  showFlows(one('#workflow-toggle').getAttribute('aria-expanded') !== 'true');
+all('.flow').forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      if (btn.dataset['steps'] === 'T07,T08') {
+        navigate('#images-pdf');
+        return;
+      }
+      if (btn.dataset['steps']?.startsWith('T03,') && btn.dataset['steps'].endsWith(',T11')) {
+        navigate('#crop');
+        return;
+      }
+      if (btn.dataset['steps'] === 'T10,T09') {
+        navigate('#text');
+        return;
+      }
+      const steps = btn.dataset['steps']!.split(',').map(
+        (id) => one('.card[data-id="' + id + '"] strong').textContent,
+      );
+      info(
+        'Planned workflow',
+        btn.textContent.trim(),
+        'These steps will work together once the tools are available.',
+        steps,
+        btn.dataset['steps']!.includes('T11'),
+      );
+    }),
+);
+const ageDesk = attachAge();
+const editor = attachTextDesk();
+const files = attachWorkspace(navigate, (text) => {
+  if (editor.hasWork() && !window.confirm('Replace the current text and its undo history?')) return;
+  editor.load(text);
+  navigate('#text');
+});
+const photoPdf = attachPhotoPdf();
+one('#send-pdf').onclick = () => {
+  const file = files.result();
+  if (file) {
+    navigate('#images-pdf');
+    void photoPdf.add([file]);
+  }
+};
+function clearSession(enabled: boolean) {
+  ageDesk.reset();
+  photoPdf.reset();
+  shared = enabled;
+  files.reset();
+  editor.reset();
+  dialog.close();
+  search.value = '';
+  favorites.clear();
+  if (!enabled) for (const id of storedIds(read('s247.favorites'), favoriteIds)) favorites.add(id);
+  remembered = !enabled;
+  const dark = !shared && read('s247.theme') === 'dark';
+  document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
+  pressed(theme, dark);
+  one('#cards').classList.remove('list');
+  all('[data-view]').forEach((btn) => pressed(btn, btn.dataset['view'] === 'grid'));
+  showFlows(false);
+  history.replaceState({ shared }, '', '/');
+  changePage('/');
+  one('.brand').focus({ preventScroll: true });
+}
+attachShared(clearSession);
+window.addEventListener('pagehide', () => {
+  editor.reset();
+  search.value = '';
+  if (shared) {
+    favorites.clear();
+    render();
+  }
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) clearSession(sharedMode());
+});
+changePage(location.hash || '/');

@@ -1,0 +1,261 @@
+---
+import Age from '../components/Age.astro';
+import Site from '../layouts/Site.astro';
+import Brand from '../components/Brand.astro';
+import Icon from '../components/Icon.astro';
+import PhotoPdf from '../components/PhotoPdf.astro';
+import Workspace from '../components/Workspace.astro';
+import TextDesk from '../components/TextDesk.astro';
+import Shared from '../components/Shared.astro';
+import { tools } from '../core/registry';
+import { catalog, workflows, mainFilters, otherFilters, converters } from '../content/launch';
+---
+
+<Site title="Free tools that work together">
+  <a class="skip" href="#main">
+    Skip to content
+  </a>
+  <header class="mast">
+    <div class="wrap bar">
+      <Brand />
+      <nav aria-label="Main" id="navigation">
+        <div class="popover">
+          <button data-opens="directory" aria-expanded="false" aria-controls="directory">
+            <Icon name="grid" />
+            All Tools
+            <Icon name="down" />
+          </button>
+          <div class="menu" id="directory" hidden>
+            {['All', ...mainFilters.slice(1), ...otherFilters].map((filter) => (
+              <button data-category={filter}>{filter === 'All' ? 'All tools' : filter}</button>
+            ))}
+          </div>
+        </div>
+        <a href="#workspace">
+          <Icon name="folder" />
+          Workspace
+        </a>
+        <a href="#workflows">
+          <Icon name="flow" />
+          Workflows
+        </a>
+        <a href="#favorites">
+          <Icon name="user" />
+          My Space
+        </a>
+        <button data-share class="mobile-info">
+          <Icon name="shield" />
+          Shared mode
+        </button>
+      </nav>
+      <div class="actions">
+        <button id="theme" aria-label="Toggle dark mode" aria-pressed="false">
+          <Icon name="moon" />
+          <Icon name="sun" />
+        </button>
+        <button data-share>
+          <Icon name="shield" />
+          Shared mode
+        </button>
+        <button
+          class="hamburger"
+          aria-expanded="false"
+          aria-controls="navigation"
+          aria-label="Main menu"
+        >
+          <Icon name="menu" />
+          <Icon name="close" />
+        </button>
+      </div>
+    </div>
+  </header>
+  <Shared />
+  <main id="main">
+    <div id="home">
+      <section class="hero" aria-labelledby="headline">
+        <div class="stage">
+          <img class="illustration left" src="/toolbox.svg" width="260" height="235" alt="" />
+          <img class="illustration right" src="/calculator.svg" width="260" height="235" alt="" />
+          <h1 id="headline">
+            Free tools that <span>work together.</span>
+          </h1>
+          <p class="subtitle">Edit images, manage PDFs, calculate and convert files.</p>
+          <div class="searchbar">
+            <div class="field" role="search">
+              <Icon name="search" />
+              <input
+                type="search"
+                id="search"
+                aria-label="Search tools"
+                placeholder="What do you want to do?"
+                autocomplete="off"
+                spellcheck="false"
+                aria-controls="cards"
+                aria-keyshortcuts="Control+K Meta+K"
+              />
+              <kbd>Ctrl K</kbd>
+            </div>
+            <button class="primary" data-pick>
+              <Icon name="folder" />
+              Choose a file
+            </button>
+          </div>
+          <div class="trust">
+            <Icon name="shield" />
+            No sign-up required <i></i> Free to use
+          </div>
+        </div>
+      </section>
+      <section id="tools" class="wrap library" aria-labelledby="heading">
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Tool categories">
+            {mainFilters.map((filter) => (
+              <button
+                class="pill"
+                data-filter={filter}
+                aria-pressed={filter === 'All' ? 'true' : 'false'}
+              >
+                {filter}
+              </button>
+            ))}
+            <div class="popover">
+              <button class="pill" data-opens="more" aria-expanded="false" aria-controls="more">
+                More <Icon name="down" />
+              </button>
+              <div class="menu" id="more" hidden>
+                {[...mainFilters.slice(4), ...otherFilters].map((filter) => (
+                  <button data-filter={filter} aria-pressed="false">
+                    {filter}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div class="views" role="group" aria-label="Display">
+            <button aria-label="Grid view" aria-pressed="true" data-view="grid">
+              <Icon name="grid" />
+            </button>
+            <button aria-label="List view" aria-pressed="false" data-view="list">
+              <Icon name="list" />
+            </button>
+          </div>
+        </div>
+        <div class="section-title">
+          <h2 id="heading" aria-live="polite">
+            Featured Tools
+          </h2>
+          <button class="link" id="expand">
+            View all<span> tools</span>
+            <Icon name="arrow" />
+          </button>
+        </div>
+        <p class="notice" id="personal" hidden>
+          Favorites stay in this browser. Use the stars to remove them.
+        </p>
+        <div id="cards">
+          {catalog.map(([id, name, category, description, icon, color, aliases], index) => (
+            <article
+              class="card"
+              data-id={id}
+              data-status={tools.lookup(id).status}
+              data-group={category}
+              data-aliases={aliases}
+              data-converter={converters.includes(id) ? 'yes' : 'no'}
+              hidden={index >= 8}
+            >
+              <button
+                class="details"
+                aria-haspopup={tools.lookup(id).status === 'pilot' ? undefined : 'dialog'}
+              >
+                <span class:list={['tile', color]}>
+                  <Icon name={icon} />
+                </span>
+                <strong>
+                  {id === 'T09' ? 'Word Counter' : name}
+                  {tools.lookup(id).status === 'pilot' && <small class="pilot">Try</small>}
+                </strong>
+                <span class="caption">{description}</span>
+              </button>
+              <button class="favorite" aria-label={'Favorite ' + name} aria-pressed="false">
+                <Icon name="star" />
+              </button>
+            </article>
+          ))}
+        </div>
+        <div class="empty" hidden>
+          <p></p>
+          <button class="link" data-category="All">
+            Browse all tools <Icon name="arrow" />
+          </button>
+        </div>
+        <noscript>
+          This is a design preview. Enable JavaScript to search and explore planned tools.
+        </noscript>
+      </section>
+      <section id="workflows" class="wrap" aria-labelledby="workflow-heading">
+        <div class="section-title">
+          <h2 id="workflow-heading">Quick Workflows</h2>
+          <button id="workflow-toggle" class="link" aria-expanded="false">
+            View all <Icon name="arrow" />
+          </button>
+        </div>
+        <div class="flows">
+          {workflows.map(([title, icon, steps], idx) => (
+            <button
+              class="flow"
+              data-steps={steps.join(',')}
+              hidden={idx >= 3}
+              aria-haspopup={
+                steps.every((id) => tools.lookup(id).status === 'pilot') ? undefined : 'dialog'
+              }
+            >
+              <Icon name={icon} />
+              {title}
+              <Icon name="arrow" />
+            </button>
+          ))}
+        </div>
+      </section>
+      <footer class="wrap">
+        <span>Preview · Try Image Compressor, Text Cleaner and Word Counter.</span>
+        <button data-info>About this preview</button>
+      </footer>
+    </div>
+    <Workspace />
+    <PhotoPdf />
+    <Age />
+    <TextDesk />
+  </main>
+  <nav class="bottom" aria-label="Mobile">
+    <a href="/" data-home>
+      <Icon name="home" />
+      Home
+    </a>
+    <a href="#tools">
+      <Icon name="grid" />
+      Tools
+    </a>
+    <button data-search>
+      <Icon name="search" />
+      Search
+    </button>
+    <a href="#favorites">
+      <Icon name="user" />
+      My Space
+    </a>
+  </nav>
+  <input type="file" id="picker" hidden />
+  <dialog id="about" aria-labelledby="dialog-title">
+    <button class="dismiss" aria-label="Close" autofocus>
+      <Icon name="close" />
+    </button>
+    <span id="tag"></span>
+    <h2 id="dialog-title"></h2>
+    <p id="message"></p>
+    <ol id="steps"></ol>
+    <button class="primary" id="action"></button>
+  </dialog>
+  <script>
+    import '../ui/preview';
+  </script>
+</Site>

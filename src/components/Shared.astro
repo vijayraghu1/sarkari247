@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div id="shared-bar" role="region" aria-label="Shared session" hidden>
+  <div class="wrap">
+    <span>
+      <Icon name="shield" /> Shared mode
+    </span>
+    <button id="next-customer" class="primary">
+      Next customer
+    </button>
+    <button id="exit-shared">Exit</button>
+  </div>
+</div>
+<dialog aria-labelledby="mode-heading" id="session-dialog">
+  <h2 id="mode-heading"></h2>
+  <p id="mode-message"></p>
+  <p class="notice">
+    Only this tab is cleared. Other tabs, downloads and the system clipboard may still contain
+    private data.
+  </p>
+  <button id="mode-confirm" class="primary"></button>
+  <button id="mode-back" autofocus>
+    Cancel
+  </button>
+</dialog>

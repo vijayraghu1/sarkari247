@@ -1,0 +1,26 @@
+---
+import '../styles/base.css';
+import '../styles/responsive.css';
+import '../styles/workspace.css';
+import '../styles/text.css';
+import '../styles/shared.css';
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <title>{title} | Sarkari247</title>
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

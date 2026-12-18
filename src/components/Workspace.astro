@@ -1,0 +1,350 @@
+---
+import Icon from './Icon.astro';
+---
+
+<section id="workspace" hidden aria-labelledby="workspace-heading">
+  <div class="desk">
+    <aside>
+      <h2>Files</h2>
+      <div id="selection" hidden>
+        <Icon name="folder" />
+        <bdi id="filename"></bdi>
+      </div>
+      <button class="link" data-pick>
+        <Icon name="plus" />
+        <span id="add-label">Add file</span>
+      </button>
+      <a class="desk-tab" href="#compress">
+        <Icon name="compress" /> Image Compressor
+      </a>
+      <a class="desk-tab" href="#crop">
+        <Icon name="crop" /> Crop &amp; rotate
+      </a>
+      <a class="desk-tab" href="#resize">
+        <Icon name="resize" /> Image Resizer
+      </a>
+      <a class="desk-tab" href="#convert">
+        <Icon name="image" /> Format Converter
+      </a>
+      <a class="desk-tab" href="#images-pdf">
+        <Icon name="convert" /> Images to PDF
+      </a>
+      <a class="desk-tab" href="#check">
+        <Icon name="shield" /> Requirement Checker
+      </a>
+      <a class="desk-tab" href="#workspace">
+        <Icon name="shield" /> File size check
+      </a>
+      <a class="desk-tab" href="#text">
+        <Icon name="text" /> Clean & count text
+      </a>
+      <button data-share>
+        <Icon name="shield" />
+        Shared mode
+      </button>
+    </aside>
+    <div class="desk-main">
+      <a href="#tools">All Tools</a> <span class="separator">/</span> Workspace
+      <h1 id="workspace-heading" tabindex="-1">
+        File size check
+      </h1>
+      <p class="local">
+        <Icon name="shield" />
+        Checked on this device
+      </p>
+      <div class="panels">
+        <div class="file-panel">
+          <div id="drop">
+            <canvas
+              id="crop-canvas"
+              aria-label="Crop preview. Use the pixel fields to select a region."
+              hidden
+            ></canvas>
+            <img id="photo" alt="Original image" hidden />
+            <img id="compressed-photo" alt="Compressed image" hidden />
+            <div id="prompt">
+              <Icon name="folder" />
+              <p id="prompt-text">Drop a file here or choose one to check its size.</p>
+              <button data-pick class="primary">
+                Choose a file
+              </button>
+            </div>
+            <div id="metadata" hidden>
+              <Icon name="folder" />
+              <bdi></bdi>
+              <p id="missing-image">Size only · No image preview</p>
+              <button class="primary" data-pick id="try-other" hidden>
+                Choose another image
+              </button>
+            </div>
+          </div>
+          <div id="compare" hidden role="group" aria-label="Compare image">
+            <button id="show-original" aria-pressed="false">
+              Original
+            </button>
+            <button id="show-output" aria-pressed="true">
+              Result
+            </button>
+          </div>
+          <p id="source" hidden>
+            Original <strong></strong>
+            <span id="output-size"></span>
+          </p>
+          <p id="dimensions"></p>
+          <p id="result-dimensions" hidden></p>
+        </div>
+        <div class="settings">
+          <div id="check-settings" hidden>
+            <label for="check-max">Maximum file size</label>
+            <div class="units">
+              <input
+                type="number"
+                id="check-max"
+                min="0.001"
+                max="1000000"
+                step="any"
+                placeholder="Optional"
+                inputmode="decimal"
+              />
+              <select id="check-unit" aria-label="Requirement size unit">
+                <option value="1000">KB</option>
+                <option value="1000000">MB</option>
+              </select>
+            </div>
+            <label for="check-format">Required format</label>
+            <select id="check-format">
+              <option value="">Any format</option>
+              {['JPEG', 'PNG', 'WebP', 'PDF', 'GIF', 'BMP', 'HEIC', 'AVIF', 'TIFF', 'SVG'].map(
+                (name) => (
+                  <option value={name.toUpperCase()}>
+                    {name === 'JPEG' ? 'JPEG (.jpg, .jpeg)' : name}
+                  </option>
+                ),
+              )}
+            </select>
+            <div class="resize-fields">
+              <label>
+                Width (px)
+                <input
+                  id="check-width"
+                  type="number"
+                  min="1"
+                  inputmode="numeric"
+                  placeholder="Exact"
+                />
+              </label>
+              <label>
+                Height (px)
+                <input
+                  id="check-height"
+                  type="number"
+                  min="1"
+                  inputmode="numeric"
+                  placeholder="Exact"
+                />
+              </label>
+            </div>
+            <p>Leave unused rules blank. 1 KB = 1,000 bytes.</p>
+            <ul id="check-report"></ul>
+          </div>
+          <div id="convert-settings" hidden>
+            <label for="convert-format">Convert to</label>
+            <select id="convert-format">
+              <option value="image/jpeg">JPEG (.jpg)</option>
+              <option value="image/png">PNG (.png)</option>
+              <option value="image/webp">WebP (.webp)</option>
+            </select>
+            <p id="convert-note"></p>
+            <label id="fill-label">
+              JPEG background <input id="convert-fill" type="color" value="#ffffff" />
+            </label>
+            <div id="convert-lossy">
+              <label for="convert-quality">
+                Quality{' '}
+                <output id="convert-value" for="convert-quality">
+                  92%
+                </output>
+              </label>
+              <input id="convert-quality" type="range" min="10" max="100" value="92" />
+            </div>
+          </div>
+          <fieldset id="crop-settings" hidden disabled>
+            <legend>Crop &amp; rotate</legend>
+            <div class="angle-control">
+              <label for="crop-angle">Rotation</label>
+              <output id="angle-value" for="crop-angle">
+                0°
+              </output>
+              <input type="range" id="crop-angle" min="-180" max="180" step="0.1" value="0" />
+              <div class="angle-scale" aria-hidden="true">
+                <span>−180°</span>
+                <span>−90°</span>
+                <span>0°</span>
+                <span>90°</span>
+                <span>180°</span>
+              </div>
+            </div>
+            <div class="scales">
+              <button id="crop-left" data-turn="left" aria-label="Rotate left 90 degrees">
+                ↶ 90°
+              </button>
+              <button id="crop-right" data-turn="right" aria-label="Rotate right 90 degrees">
+                ↷ 90°
+              </button>
+              <button id="crop-reset">Reset</button>
+            </div>
+            <div class="scales" role="group" aria-label="Centered crop presets">
+              <button data-aspect="1">1:1</button>
+              <button data-aspect="0.75">3:4</button>
+              <button data-aspect="1.5">3:2</button>
+              <button data-aspect="1.7777777777777777">16:9</button>
+            </div>
+            <div class="resize-fields">
+              {['Left', 'Top', 'Width', 'Height'].map((label, index) => (
+                <label>
+                  {label} (px)
+                  <input
+                    id={'crop-' + label.toLowerCase() + '-px'}
+                    type="number"
+                    inputmode="numeric"
+                    min={index < 2 ? 0 : 1}
+                    max="8192"
+                  />
+                </label>
+              ))}
+            </div>
+            <p id="crop-hint" role="status"></p>
+          </fieldset>
+          <div id="resize-settings" hidden>
+            <div class="resize-fields">
+              <label>
+                Width (px)
+                <input id="resize-width" type="number" inputmode="numeric" min="1" max="8192" />
+              </label>
+              <label>
+                Height (px)
+                <input id="resize-height" type="number" inputmode="numeric" min="1" max="8192" />
+              </label>
+            </div>
+            <label class="lock">
+              <input id="ratio" type="checkbox" checked /> Keep aspect ratio
+            </label>
+            <div class="scales" aria-label="Scale from original" role="group">
+              <button data-scale="25">25%</button>
+              <button data-scale="50">50%</button>
+              <button data-scale="100">100%</button>
+            </div>
+            <p id="resize-tip"></p>
+          </div>
+          <div id="size-settings">
+            <label for="limit">Maximum file size</label>
+            <div class="units">
+              <input
+                type="number"
+                min="0.001"
+                max="1000000"
+                step="any"
+                id="limit"
+                value="20"
+                inputmode="decimal"
+              />
+              <select aria-label="Size unit" id="unit">
+                <option value="1000">KB</option>
+                <option value="1000000">MB</option>
+              </select>
+            </div>
+            <p id="limit-note"></p>
+          </div>
+          <div id="compress-settings" hidden>
+            <details id="encoding">
+              <summary>
+                Format &amp; quality <span id="settings-summary"></span>
+              </summary>
+              <div class="encoding-body">
+                <label for="image-format">Output format</label>
+                <select id="image-format">
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+                <label for="quality">
+                  Maximum quality{' '}
+                  <output id="quality-label" for="quality">
+                    92%
+                  </output>
+                </label>
+                <input type="range" id="quality" min="10" max="100" value="92" />
+                <p id="quality-tip">Quality may decrease to fit. Dimensions stay the same.</p>
+              </div>
+            </details>
+            <p id="background-note">JPEG replaces transparency with white.</p>
+            <button class="primary" id="compress-button" disabled>
+              Compress image
+            </button>
+            <button id="cancel-image" hidden>
+              Cancel
+            </button>
+          </div>
+          <p id="result" role="status"></p>
+          <a id="image-download" class="primary" hidden download>
+            Download
+          </a>
+          <button class="desk-tab" id="send-pdf" hidden>
+            <Icon name="convert" /> Add result to PDF
+          </button>
+          <button class="desk-tab" id="send-check" hidden>
+            <Icon name="shield" /> Check this result
+          </button>
+          <a id="checked-download" class="primary" hidden download>
+            Download checked file
+          </a>
+          <div id="check-fixes" hidden>
+            <a class="desk-tab" href="#resize">
+              Resize image
+            </a>
+            <a class="desk-tab" href="#convert">
+              Convert format
+            </a>
+          </div>
+          <button class="desk-tab" id="send-convert" hidden>
+            <Icon name="image" /> Convert this result
+          </button>
+          <button class="desk-tab" id="send-crop" hidden>
+            <Icon name="resize" /> Resize cropped image
+          </button>
+          <button class="desk-tab" id="send-resized" hidden>
+            <Icon name="compress" /> Compress this result
+          </button>
+          <button class="desk-tab" id="undo-resize" hidden>
+            Restore original image
+          </button>
+          <p id="webp-help" hidden>
+            If the download doesn’t start, select Result and use Save Image As on the preview, or
+            choose JPEG.
+          </p>
+          <a class="desk-tab" id="compress-link" href="#compress" hidden>
+            <Icon name="compress" /> Compress this image
+          </a>
+          <button id="read-text" hidden>
+            Open in Text Cleaner
+          </button>
+          <p id="import-status" role="status"></p>
+          <button id="clear" disabled>
+            Clear workspace
+          </button>
+        </div>
+      </div>
+      <p class="notice" id="check-notice" hidden>
+        Only the rules you enter are checked. PDF checks read the file signature and size only.
+        Results do not guarantee acceptance by a portal.
+      </p>
+      <p class="notice" id="file-notice">
+        Choose a plain UTF-8 .txt file to clean and count its text. Your original stays on this
+        device.
+      </p>
+      <p class="notice" id="image-notice" hidden>
+        JPEG, PNG, WebP, HEIC, AVIF, GIF, BMP, TIFF, ICO, PSD, simple SVG and more. Up to 12 MB and
+        12 megapixels. Only the displayed frame or page is saved. Metadata may be removed.
+      </p>
+    </div>
+  </div>
+</section>

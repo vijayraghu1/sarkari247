@@ -1,0 +1,269 @@
+import assert from 'node:assert/strict';
+import console from 'node:console';
+import { URL } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
+import { argv } from 'node:process';
+import { chromium, firefox } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+import { compressorChecks } from './compressor.mjs';
+import { resizeChecks } from './resizer.mjs';
+import { cropChecks } from './crop.mjs';
+import { converterChecks } from './converter.mjs';
+import { checkerChecks } from './checker.mjs';
+import { pdfChecks } from './photo-pdf.mjs';
+import { ageChecks } from './age.mjs';
+
+// Fulfil every request locally and apply the static headers to the test preview.
+const origin = 'https://preview.invalid';
+const headers = Object.fromEntries(
+  readFileSync('dist/_headers', 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => {
+      const i = line.indexOf(':');
+      return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+    }),
+);
+const assets = new Set(
+  readdirSync('dist', { recursive: true }).map((file) => file.replaceAll('\\', '/')),
+);
+const blocked = [];
+const browser = argv.includes('--chrome')
+  ? await chromium.launch({ channel: 'chrome' })
+  : await firefox.launch();
+try {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.slice(1) || 'index.html';
+    if (url.origin !== origin || request.method() !== 'GET' || url.search || !assets.has(path)) {
+      blocked.push(url.href);
+      return route.abort();
+    }
+    return route.fulfill({ headers, path: 'dist/' + path });
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const click = async (selector) => page.locator(selector).first().click();
+  const visible = async () => page.locator('.card:visible').count();
+  const fit = async () =>
+    assert(
+      await page.evaluate(
+        () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
+      ),
+    );
+  const accessibility = async () => {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    assert.deepEqual(
+      violations.map((v) => [v.id, v.nodes.slice(0, 3).map((node) => node.target)]),
+      [],
+    );
+  };
+  for (const width of [1536, 390, 320, 768, 800, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await page.goto(origin);
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => globalThis.document.fonts.ready);
+    assert.equal(await visible(), 8);
+    await fit();
+    if ([1536, 390].includes(width))
+      await page.screenshot({ path: 'test-results/home-' + width + '.png' });
+    await click('[data-filter="PDF"]');
+    assert.equal(await visible(), 4);
+    await click('#expand');
+    assert.equal(await visible(), 18);
+    await fit();
+    await click('[data-opens="more"]');
+    await click('#more [data-filter="Developer"]');
+    assert.equal(await visible(), 1);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('join pdf');
+    assert.equal(await visible(), 1);
+    await click('.card:visible .details');
+    assert.equal(await page.locator('#dialog-title').innerText(), 'Merge PDF');
+    await page.keyboard.press('Escape');
+    console.log('Preview passed at', width, 'px');
+  }
+  await page.goto(origin);
+  await click('#expand');
+  await cropChecks(page);
+  await converterChecks(page);
+  await checkerChecks(page);
+  await pdfChecks(page);
+  await ageChecks(page);
+  await resizeChecks(page);
+  await compressorChecks(page);
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await click('[data-view="list"]');
+  assert(await page.locator('#cards.list').isVisible());
+  await click('.favorite');
+  await click('#navigation [href="#favorites"]');
+  assert.equal(await visible(), 1);
+  await page.reload();
+  assert.equal(await visible(), 1);
+  await click('.card:visible .favorite');
+  assert.equal(await visible(), 0);
+  await click('.brand');
+  await click('.flow');
+  assert.match(page.url(), /#crop$/);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await page.goto(origin);
+  await accessibility();
+  await click('#theme');
+  await page.reload();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await page.screenshot({ path: 'test-results/dark.png' });
+  await accessibility();
+  await click('#theme');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await accessibility();
+  await click('.hamburger');
+  await click('#navigation [href="#workspace"]');
+  await fit();
+  await accessibility();
+  const pick = async (bytes) =>
+    page.locator('#picker').setInputFiles({
+      name: 'private-name.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.alloc(bytes),
+    });
+  await pick(20000);
+  assert.match(await page.locator('#result').innerText(), /Exactly/);
+  await pick(20001);
+  assert.match(await page.locator('#result').innerText(), /1 byte over/);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.screenshot({ path: 'test-results/workspace.png' });
+  await accessibility();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#unit').selectOption('1000000');
+  assert.match(await page.locator('#result').innerText(), /under/);
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  await page
+    .locator('#picker')
+    .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: png });
+  await page.locator('#photo').waitFor();
+  await click('#clear');
+  assert.equal(await page.locator('#filename').textContent(), '');
+  assert.equal(await page.locator('#photo').getAttribute('src'), null);
+  assert(!JSON.stringify(await context.storageState()).includes('private-name'));
+  await click('.bottom [data-search]');
+  assert(
+    await page.locator('#search').evaluate((input) => input === globalThis.document.activeElement),
+  );
+  await click('.flow[data-steps="T10,T09"]');
+  const draft = page.locator('#draft');
+  await draft.fill('  नमस्ते   दुनिया  👩‍💻');
+  await click('#clean');
+  await page.getByText(/Cleanup complete/).waitFor();
+  assert.equal(await draft.inputValue(), 'नमस्ते दुनिया 👩‍💻');
+  assert.equal(await page.locator('.metrics tbody tr:first-child td:last-child').innerText(), '2');
+  await fit();
+  await accessibility();
+  await page.setViewportSize({ width: 390, height: 1150 });
+  await page.screenshot({ path: 'test-results/text-mobile.png' });
+  await click('#undo');
+  assert.equal(await draft.inputValue(), '  नमस्ते   दुनिया  👩‍💻');
+  await click('#empty-text');
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await click('#navigation [href="#workspace"]');
+  const txt = async (value) =>
+    page.locator('#picker').setInputFiles({
+      name: 'local-test.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(value),
+    });
+  await txt('  Private   sample A');
+  await click('#read-text');
+  await draft.waitFor();
+  assert.equal(await draft.inputValue(), '  Private   sample A');
+  await page.evaluate(() => {
+    globalThis.document.querySelector('#clean').click();
+    globalThis.document.querySelector('#cancel').click();
+  });
+  await page.getByText(/Cancelled/).waitFor();
+  assert.equal(await draft.inputValue(), '  Private   sample A');
+  await click('#clean');
+  await page.getByText(/Cleanup complete/).waitFor();
+  await fit();
+  await accessibility();
+  await click('.brand');
+  await click('.favorite');
+  await click('.actions [data-share]');
+  await click('#mode-confirm');
+  assert.equal(await draft.inputValue(), '');
+  assert.equal(await page.locator('#filename').textContent(), '');
+  assert.equal(await page.locator('.favorite[aria-pressed=true]').count(), 0);
+  await page.reload();
+  await page.locator('#shared-bar').waitFor();
+  await click('.favorite');
+  await click('#theme');
+  await click('[data-filter="Text"]');
+  await click('[data-id="T10"] .details');
+  await click('#example');
+  await click('#clean');
+  await page.getByText(/Cleanup complete/).waitFor();
+  await page.screenshot({ path: 'test-results/text-desktop.png' });
+  await accessibility();
+  const second = await context.newPage();
+  await second.goto(origin + '/#text');
+  await second.locator('#draft').fill('separate tab');
+  await click('#next-customer');
+  await click('#mode-confirm');
+  assert.equal(await second.locator('#draft').inputValue(), 'separate tab');
+  await second.close();
+  await page.goBack();
+  assert.equal(await draft.inputValue(), '');
+  assert.equal(await page.locator('.favorite[aria-pressed=true]').count(), 0);
+  assert.equal(await page.locator('#theme').getAttribute('aria-pressed'), 'false');
+  await page.clock.install();
+  await page.reload();
+  await click('[data-id="T09"] .details');
+  await draft.fill('temporary customer B');
+  await click('#count');
+  await page.getByText('Counts updated.').waitFor();
+  await page.clock.fastForward(541000);
+  await page.getByText('Still working?').waitFor();
+  await click('#mode-confirm');
+  assert.equal(await draft.inputValue(), 'temporary customer B');
+  await page.clock.fastForward(601000);
+  assert.equal(await draft.inputValue(), '');
+  assert.equal(await page.locator('#shared-bar').isVisible(), true);
+  await click('#exit-shared');
+  await click('#mode-confirm');
+  assert.equal(await page.locator('.favorite[aria-pressed=true]').count(), 1);
+  await click('.favorite');
+  assert(!JSON.stringify(await context.storageState()).includes('Private'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      get() {
+        throw new Error('Blocked');
+      },
+    });
+  });
+  await page.reload();
+  await click('.favorite');
+  await click('.bottom [href="#favorites"]');
+  assert.equal(await visible(), 1);
+  assert.match(await page.locator('#personal').innerText(), /tab only/);
+  await page.goto(origin + '/404.html');
+  await page.getByRole('link', { name: 'Back to home' }).click();
+  await page.locator('#cards').waitFor();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(blocked, []);
+  console.log(
+    'Search, filters, favorites, theme, file size, accessibility, navigation and network checks passed.',
+  );
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,85 @@
+---
+import Icon from './Icon.astro';
+import '../styles/age.css';
+---
+
+<section id="age" class="wrap text-desk" aria-labelledby="age-title" hidden>
+  <div class="trail">
+    <a href="#tools">All Tools</a> / Calculators
+  </div>
+  <div class="text-head">
+    <h1 id="age-title" tabindex="-1">
+      Age Calculator
+    </h1>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="age-grid">
+    <div class="age-inputs">
+      <label for="age-birth">Date of birth</label>
+      <input
+        type="date"
+        id="age-birth"
+        min="0001-01-01"
+        max="9999-12-31"
+        autocomplete="off"
+        required
+      />
+      <div class="age-row">
+        <label for="age-date">Calculate age on</label>
+        <button class="link" id="age-today">
+          Today
+        </button>
+      </div>
+      <input
+        type="date"
+        id="age-date"
+        min="0001-01-01"
+        max="9999-12-31"
+        autocomplete="off"
+        required
+      />
+      <p id="age-error" role="alert" hidden></p>
+      <div class="age-actions">
+        <button class="primary" id="age-go">
+          Calculate age
+        </button>
+        <button id="age-reset">Reset</button>
+      </div>
+    </div>
+    <div class="age-card" aria-live="polite" aria-atomic="true">
+      <h2>
+        <Icon name="calendar" /> <span id="age-heading">Age on selected date</span>
+      </h2>
+      <div class="age-numbers">
+        {['Years', 'Months', 'Days'].map((label) => (
+          <div>
+            <strong id={'age-' + label.toLowerCase()}>–</strong>
+            {label}
+          </div>
+        ))}
+      </div>
+      <p id="age-empty">Enter your birth date to see your age and next birthday.</p>
+      <div id="age-details" hidden>
+        <div id="age-total"></div>
+        <div class="age-row">
+          <strong>Next birthday</strong>
+          <span id="age-left"></span>
+        </div>
+        <progress
+          id="age-progress"
+          aria-label="Time since last birthday"
+          max="365"
+          value="0"
+        ></progress>
+        <p id="age-next"></p>
+      </div>
+    </div>
+  </div>
+  <p class="notice">
+    Age is measured in completed calendar years, months and days. If the birth day is missing from a
+    month, we use its last day. A 29 February birthday falls on 28 February in non-leap years for
+    this calculation.
+  </p>
+</section>

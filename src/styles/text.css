@@ -1,0 +1,141 @@
+.text-desk {
+  max-width: 72rem;
+  padding-block: 2rem 4rem;
+}
+.trail {
+  color: var(--text);
+  word-spacing: 0.3rem;
+}
+.trail a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  word-spacing: normal;
+}
+.text-head,
+.editor-head,
+.edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.text-head {
+  margin: 1.8rem 0;
+}
+.text-head h1 {
+  font-size: clamp(1.85rem, 3.5vw, 3rem);
+  outline: none;
+}
+.text-head .local {
+  margin: 0;
+}
+.text-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+.editor-head label,
+.metrics h2 {
+  font-weight: 730;
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+.editor-head {
+  height: 3rem;
+}
+.editor-head .link {
+  font-size: 1rem;
+}
+#draft {
+  color: inherit;
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 1.1rem;
+  width: 100%;
+  min-height: 16rem;
+  font: inherit;
+  line-height: 1.65;
+  resize: vertical;
+  border-radius: 1rem;
+}
+#draft::placeholder {
+  color: var(--text);
+}
+.edit-actions {
+  justify-content: flex-start;
+  gap: 0.6rem;
+  margin: 1rem 0 0.5rem;
+}
+.edit-actions button:not(.primary),
+#read-text {
+  border: 1px solid var(--line);
+  border-radius: 0.65em;
+  padding: 0.5rem 0.8rem;
+}
+.edit-actions button:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+#job-message,
+.metrics p {
+  font-size: 0.93rem;
+}
+.metrics {
+  background: var(--ice);
+  padding: 1.5rem;
+  border-radius: 1rem;
+}
+.metrics table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+.metrics td,
+.metrics th {
+  text-align: right;
+  padding: 0.88rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.metrics th:first-child {
+  text-align: left;
+  font-weight: 560;
+}
+.metrics thead th {
+  color: var(--text);
+  font-weight: 530;
+  font-size: 0.88rem;
+}
+.metrics tbody td:last-child {
+  font-weight: 760;
+  color: var(--blue);
+}
+#read-text {
+  color: var(--blue);
+  margin-top: 1rem;
+  width: 100%;
+}
+@media (max-width: 50rem) {
+  .text-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .text-desk {
+    padding-top: 1.2rem;
+  }
+  .text-head {
+    margin: 1.2rem 0 0.75rem;
+  }
+  #draft {
+    min-height: 10rem;
+  }
+  .metrics {
+    padding: 1rem;
+  }
+  .edit-actions {
+    font-size: 0.92rem;
+  }
+}

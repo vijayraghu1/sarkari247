@@ -1,0 +1,342 @@
+@media (max-width: 72rem) {
+  .wrap {
+    width: 94%;
+  }
+  .toolbar {
+    font-size: 0.91rem;
+  }
+  .pill {
+    padding-inline: 1em;
+  }
+  .views button {
+    min-width: 3.4em;
+  }
+  #navigation {
+    gap: 2vw;
+  }
+  .actions {
+    gap: 0.5rem;
+  }
+  .details {
+    padding: 0.8em;
+  }
+  .searchbar {
+    width: 61%;
+  }
+  .left {
+    left: 1%;
+  }
+  .right {
+    right: 1%;
+  }
+  .field kbd {
+    display: none;
+  }
+}
+@media (max-width: 60rem) {
+  .bar {
+    font-size: 0.92rem;
+  }
+  .brand {
+    font-size: 1.4rem;
+  }
+  .actions [data-share] {
+    display: none;
+  }
+  .actions {
+    margin-left: auto;
+  }
+  #navigation {
+    margin-left: auto;
+    gap: 2.4vw;
+  }
+  .searchbar {
+    width: 63%;
+    font-size: 0.92rem;
+  }
+  .hero h1 {
+    font-size: 3.92vw;
+  }
+  .field {
+    gap: 0.4em;
+    padding-inline: 0.25em;
+  }
+  .searchbar .primary {
+    min-width: 0;
+    margin-left: 0.8em;
+    padding-inline: 0.85em;
+  }
+  .searchbar .primary:before {
+    left: -0.6em;
+  }
+  .toolbar .filters {
+    gap: 0.44em;
+  }
+  .pill {
+    min-width: 4em;
+    padding-inline: 0.85em;
+  }
+  #cards:not(.list) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .flow {
+    gap: 0.7em;
+    padding: 0.8em;
+  }
+  .details {
+    font-size: 1.06rem;
+  }
+}
+@media (min-width: 48.01rem) {
+  #more button:nth-child(-n + 2) {
+    display: none;
+  }
+}
+@media (max-width: 48rem) {
+  :root {
+    scroll-padding-bottom: 5.5rem;
+  }
+  body {
+    padding-bottom: calc(4.3rem + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    width: 93.2%;
+  }
+  .bar {
+    height: clamp(3.2rem, 11.6vw, 4rem);
+  }
+  .brand {
+    font-size: clamp(1.32rem, 6vw, 1.8rem);
+  }
+  .brand img {
+    width: 1.3em;
+  }
+  .hamburger,
+  .mobile-info {
+    display: flex !important;
+  }
+  .actions {
+    gap: 0;
+  }
+  .hamburger {
+    margin-right: -0.5rem;
+  }
+  #navigation {
+    position: absolute;
+    top: 100%;
+    right: 3.4%;
+    padding: 1rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    box-shadow: var(--shadow);
+    display: none;
+    max-height: 75dvh;
+    overflow: auto;
+    min-width: 14rem;
+  }
+  #navigation.open {
+    display: grid;
+    gap: 0.3rem;
+  }
+  #navigation a,
+  .mobile-info,
+  #navigation .popover > button {
+    justify-content: start;
+    gap: 0.8em;
+    font-size: 1rem;
+    padding-inline: 0.5rem;
+  }
+  #navigation a .icon,
+  #navigation .popover > button .i-grid {
+    display: block;
+  }
+  #directory {
+    position: static;
+    box-shadow: none;
+    max-height: 35vh;
+  }
+  .hero {
+    padding: clamp(1.7rem, 7vw, 2.7rem) 0 clamp(1.15rem, 4.5vw, 2rem);
+  }
+  .hero:before,
+  .subtitle,
+  .searchbar .primary:before,
+  .views,
+  .filters > .pill:nth-child(n + 5),
+  #expand span {
+    display: none;
+  }
+  .hero h1 {
+    font-size: clamp(1.36rem, 6.62vw, 2.7rem);
+    line-height: 1.12;
+  }
+  .hero h1 span {
+    display: block;
+  }
+  .stage {
+    max-width: 41rem;
+  }
+  .illustration {
+    width: 18.5%;
+    top: 0;
+    transform: translateY(-7%);
+  }
+  .left {
+    left: 3.4%;
+  }
+  .right {
+    right: 3.4%;
+  }
+  .searchbar {
+    display: grid;
+    width: 92%;
+    gap: 0.85em;
+    font-size: clamp(0.96rem, 3.75vw, 1.15rem);
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    border: 0;
+    margin-top: 1.25em;
+  }
+  .field {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 0.78em;
+    padding: 0 0.9em;
+    gap: 0.7em;
+    box-shadow: 0 4px 9px #1252bc17;
+    height: 3em;
+  }
+  .searchbar .primary {
+    margin: 0;
+    font-size: 1em;
+    min-height: 2.8em;
+  }
+  .searchbar:focus-within {
+    box-shadow: none;
+  }
+  .field:focus-within {
+    outline: 2px solid var(--blue);
+  }
+  .trust {
+    font-size: clamp(0.8rem, 3.35vw, 1rem);
+    margin-top: 0.88em;
+    gap: 0.38em;
+  }
+  .trust i {
+    margin-inline: 0.65em;
+  }
+  .library {
+    padding-top: 1rem;
+  }
+  .filters {
+    width: 100%;
+    justify-content: space-between;
+    font-size: clamp(0.8rem, 3.22vw, 1.02rem);
+  }
+  .pill {
+    min-width: 0;
+    padding-inline: 1.14em;
+    min-height: 2.55em;
+  }
+  .filters > .pill {
+    flex: 1;
+  }
+  .filters .menu {
+    left: auto;
+    right: 0;
+  }
+  .section-title {
+    margin: 0.95rem 0 0.75rem;
+  }
+  .section-title h2 {
+    font-size: clamp(1.21rem, 5.35vw, 1.65rem);
+  }
+  .link {
+    font-size: clamp(0.9rem, 3.65vw, 1.06rem);
+    min-height: 2em;
+  }
+  #cards:not(.list) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.65vw;
+  }
+  .details {
+    font-size: clamp(0.84rem, 3.56vw, 1.12rem);
+    padding: 0.62em 0.7em 0.74em;
+    gap: 0.2em;
+  }
+  .tile {
+    height: 2.7em;
+    width: 3.5em;
+  }
+  .favorite {
+    top: -0.3rem;
+    right: -0.24rem;
+    font-size: 0.8rem;
+  }
+  .favorite .icon {
+    stroke-width: 1.65;
+  }
+  .caption {
+    font-size: 0.89em;
+  }
+  .flows {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+  .flow {
+    min-height: 3.5rem;
+    padding: 0 1rem;
+  }
+  .bottom {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 4;
+  }
+  .bottom a,
+  .bottom button {
+    color: var(--ink);
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25em;
+    font-size: 0.84rem;
+    font-weight: 540;
+    min-height: 48px;
+  }
+  .bottom .icon {
+    width: 1.75em;
+    height: 1.75em;
+  }
+  .bottom [aria-current='page'] {
+    color: var(--blue);
+  }
+  footer {
+    padding-top: 2rem;
+    font-size: 0.83rem;
+  }
+}
+@media (max-width: 24rem) {
+  .pill {
+    padding-inline: 0.64em;
+  }
+  .details {
+    font-size: 0.82rem;
+  }
+  .section-title h2 {
+    font-size: 1.16rem;
+  }
+  .section-title .link {
+    font-size: 0.8rem;
+  }
+  .tile:has(.i-convert) {
+    width: 4.35em;
+  }
+}

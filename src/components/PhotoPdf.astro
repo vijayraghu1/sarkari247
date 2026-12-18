@@ -1,0 +1,87 @@
+---
+import Icon from './Icon.astro';
+import '../styles/photo-pdf.css';
+---
+
+<section id="images-pdf" hidden aria-labelledby="pdf-title">
+  <div class="desk">
+    <aside>
+      <h2>Workspace</h2>
+      <a class="desk-tab" href="#resize">
+        <Icon name="resize" /> Image Resizer
+      </a>
+      <a class="desk-tab" href="#compress">
+        <Icon name="compress" /> Image Compressor
+      </a>
+      <a class="desk-tab" href="#check">
+        <Icon name="shield" /> Requirement Checker
+      </a>
+      <button data-share>
+        <Icon name="shield" /> Shared mode
+      </button>
+    </aside>
+    <div class="desk-main">
+      <a href="#tools">All Tools</a> <span class="separator">/</span> PDF
+      <h1 id="pdf-title" tabindex="-1">
+        Images to PDF
+      </h1>
+      <p class="local">
+        <Icon name="shield" /> Created on this device
+      </p>
+      <div class="panels">
+        <div>
+          <div id="pdf-drop">
+            <Icon name="image" />
+            <strong>Drop images here</strong>
+            <button class="primary" id="pdf-add">
+              Choose images
+            </button>
+            <input type="file" multiple hidden id="pdf-picker" />
+          </div>
+          <ol id="pdf-pages" aria-label="Page order"></ol>
+        </div>
+        <div class="settings">
+          <div id="pdf-layout">
+            <label for="pdf-paper">Page size</label>
+            <select id="pdf-paper">
+              <option value="a4">A4</option>
+              <option value="letter">US Letter</option>
+            </select>
+            <label for="pdf-direction">Orientation</label>
+            <select id="pdf-direction">
+              <option value="auto">Match each image</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+            <label for="pdf-margin">Margins</label>
+            <select id="pdf-margin">
+              <option value="0">None</option>
+              <option value="5">5 mm</option>
+              <option value="10" selected>
+                10 mm
+              </option>
+              <option value="20">20 mm</option>
+            </select>
+            <label for="pdf-fit">Image placement</label>
+            <select id="pdf-fit">
+              <option value="contain">Fit entire image</option>
+              <option value="cover">Fill and crop edges</option>
+            </select>
+          </div>
+          <p role="status" id="pdf-status"></p>
+          <button class="primary" id="pdf-create" disabled>
+            Create PDF
+          </button>
+          <a class="primary" id="pdf-download" download="images.pdf" hidden>
+            Download PDF
+          </a>
+          <button id="pdf-clear">Clear pages</button>
+        </div>
+      </div>
+      <p class="notice">
+        Up to 20 images, 12 MB and 12 megapixels each. One still image per page. Images are
+        converted to JPEG with a white background. The combined JPEG limit is 50 MB.
+      </p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,110 @@
+#age {
+  max-width: 65rem;
+}
+.age-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 1.4rem;
+}
+.age-inputs,
+.age-card {
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 1.3rem;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.age-card {
+  background: var(--ice);
+  border-color: transparent;
+}
+.age-card h2,
+.age-row,
+.age-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.age-row {
+  justify-content: space-between;
+}
+.age-inputs label,
+.age-card h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.age-inputs input {
+  display: block;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0.75rem;
+  min-height: 3.2rem;
+  border-radius: 0.7rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0.6rem 0 1.2rem;
+  font: inherit;
+}
+.age-actions button {
+  min-height: 3rem;
+}
+#age-go {
+  flex: 1;
+}
+#age-reset {
+  padding: 0.6rem 1rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+}
+#age-error {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+.age-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  margin: 1.7rem 0;
+  gap: 0.5rem;
+}
+.age-numbers strong {
+  display: block;
+  color: var(--blue);
+  font-size: clamp(1.55rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+.age-numbers div + div {
+  border-left: 1px solid var(--line);
+}
+#age-total,
+#age-empty {
+  text-align: center;
+  color: var(--text);
+  line-height: 1.5;
+}
+#age-details .age-row {
+  margin: 1.25rem 0 0.5rem;
+}
+#age-progress {
+  display: block;
+  width: 100%;
+  height: 0.65rem;
+  accent-color: var(--blue);
+}
+#age-next {
+  margin-top: 0.5rem;
+  color: var(--text);
+}
+@media (max-width: 48rem) {
+  .age-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #age .text-head {
+    margin: 1rem 0;
+  }
+  .age-numbers {
+    margin: 1rem 0;
+  }
+}

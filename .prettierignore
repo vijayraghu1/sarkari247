@@ -1,0 +1,8 @@
+planning/
+node_modules/
+.local-runtime/
+dist/
+.astro/
+package-lock.json
+coverage/
+*.svg

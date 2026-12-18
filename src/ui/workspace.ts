@@ -1,0 +1,632 @@
+import { requirementDesk } from './requirements';
+import { pdfSignature } from '../core/requirements';
+import { cropEditor } from './crop';
+import { byteLimit, fileSize } from './logic';
+import { Session, fileArtifact } from '../core/session';
+import { checkText, maxBytes } from '../core/text';
+import { ToolError, problem } from '../core/errors';
+
+import { inspectImage, oriented, proportional, resizeTarget, type Options } from '../core/image';
+import { runImage } from './image-job';
+import { prepareImage } from './import-image';
+import { imageAccept, inputFormat } from '../core/inputs';
+
+export async function canPreview(file: File) {
+  try {
+    await inspectImage(file, file.name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function readText(file: File, signal: AbortSignal): Promise<string> {
+  if (file.size > maxBytes) throw new ToolError('oversized');
+  if (!/\.txt$/i.test(file.name) || (file.type && file.type !== 'text/plain'))
+    throw new ToolError('unreadable');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    const cancel = () => reader.abort();
+    signal.addEventListener('abort', cancel, { once: true });
+    reader.onloadend = () => signal.removeEventListener('abort', cancel);
+    reader.onerror = reader.onabort = () => reject(new ToolError('unreadable'));
+    reader.onload = () => {
+      try {
+        if (!(reader.result instanceof ArrayBuffer)) throw new ToolError('unreadable');
+        const value = new TextDecoder('utf-8', { fatal: true }).decode(reader.result);
+        checkText(value);
+        resolve(value);
+      } catch (error) {
+        reject(error instanceof ToolError ? error : new ToolError('unreadable'));
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+export function attachWorkspace(open: (path: string) => void, transfer: (value: string) => void) {
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const filePicker = get<HTMLInputElement>('picker'),
+    limit = get<HTMLInputElement>('limit'),
+    unit = get<HTMLSelectElement>('unit');
+  const photo = get<HTMLImageElement>('photo'),
+    result = get('result'),
+    clear = get<HTMLButtonElement>('clear'),
+    drop = get('drop');
+  const metadata = get('metadata');
+  const session = new Session<ReturnType<typeof fileArtifact>>();
+  const read = get<HTMLButtonElement>('read-text'),
+    note = get('import-status');
+  read.onclick = async () => {
+    const ticket = revision;
+    read.disabled = true;
+    note.textContent = 'Reading text…';
+    try {
+      const value = await session.run((input, signal) => readText(input.value, signal));
+      if (ticket !== revision) return;
+      note.textContent = '';
+      transfer(value);
+    } catch (error) {
+      if (ticket === revision) note.textContent = problem(error);
+    } finally {
+      if (ticket === revision) read.disabled = false;
+    }
+  };
+
+  const output = get<HTMLImageElement>('compressed-photo'),
+    download = get<HTMLAnchorElement>('image-download');
+  const submit = get<HTMLButtonElement>('compress-button'),
+    cancel = get<HTMLButtonElement>('cancel-image');
+  const quality = get<HTMLInputElement>('quality'),
+    codec = get<HTMLSelectElement>('image-format');
+  const format = (bytes: number) =>
+    bytes.toLocaleString('en-US') + ' ' + (bytes === 1 ? 'byte' : 'bytes');
+  const convertFormat = get<HTMLSelectElement>('convert-format'),
+    fill = get<HTMLInputElement>('convert-fill'),
+    convertQuality = get<HTMLInputElement>('convert-quality');
+  const checker = requirementDesk(check);
+  const checkedDownload = get<HTMLAnchorElement>('checked-download');
+  let detected = '',
+    generated: File | undefined;
+  let converting = false;
+  let revision = 0,
+    job = 0,
+    busy = false,
+    compressor = false,
+    objectUrl = '',
+    outputUrl = '',
+    error = '';
+  const cap = () => byteLimit(limit.valueAsNumber, Number(unit.value));
+  const original = () => session.original?.value;
+  let prepared: File | undefined;
+  const crop = cropEditor(photo, invalidate);
+  let route = '#workspace',
+    cropping = false,
+    restoreRoute = '#resize';
+  let resizing = false,
+    resized: File | undefined,
+    previous: File | undefined;
+  const width = get<HTMLInputElement>('resize-width'),
+    height = get<HTMLInputElement>('resize-height'),
+    lock = get<HTMLInputElement>('ratio');
+  const scales = document.querySelectorAll<HTMLButtonElement>('[data-scale]');
+  function scale(percent: number) {
+    width.value = prepared ? String(proportional(percent, 100, photo.naturalWidth)) : '';
+    height.value = prepared ? String(proportional(percent, 100, photo.naturalHeight)) : '';
+  }
+  function sync(byWidth: boolean) {
+    if (prepared && lock.checked) {
+      const value = (byWidth ? width : height).valueAsNumber;
+      (byWidth ? height : width).value =
+        value > 0
+          ? String(
+              byWidth
+                ? proportional(value, photo.naturalWidth, photo.naturalHeight)
+                : proportional(value, photo.naturalHeight, photo.naturalWidth),
+            )
+          : '';
+    }
+    invalidate();
+  }
+  width.oninput = lock.onchange = () => sync(true);
+  height.oninput = () => sync(false);
+  for (const button of scales)
+    button.onclick = () => {
+      scale(Number(button.dataset['scale']));
+      invalidate();
+    };
+  function message(text: string, bad = false) {
+    result.dataset['error'] = String(bad);
+    result.textContent = text;
+  }
+  function check() {
+    const max = cap(),
+      file = original();
+    get('limit-note').textContent =
+      max === null ? 'Enter a limit from 0.001 to 1,000,000.' : format(max) + ' maximum';
+    get('quality-label').textContent = quality.value + '%';
+    get('settings-summary').textContent =
+      (codec.value === 'image/jpeg' ? 'JPEG' : 'WebP') + ' · ≤ ' + quality.value + '%';
+    get('background-note').hidden = converting || codec.value !== 'image/jpeg';
+    get('fill-label').hidden = convertFormat.value !== 'image/jpeg';
+    get('convert-lossy').hidden = convertFormat.value === 'image/png';
+    get('convert-value').textContent = convertQuality.value + '%';
+    get('convert-note').textContent =
+      convertFormat.value === 'image/jpeg'
+        ? 'Transparent areas will use the selected background.'
+        : convertFormat.value === 'image/png'
+          ? 'Lossless output keeps transparency. File size may increase.'
+          : 'Keeps transparency where WebP encoding is supported.';
+    get('send-convert').hidden = converting || !resized;
+    submit.hidden = busy || !!outputUrl;
+    cancel.hidden = !busy;
+    submit.disabled =
+      !file || !prepared || (!resizing && !cropping && !converting && max === null) || busy;
+    get('send-resized').hidden = !resized;
+    get('send-crop').hidden = !cropping || !resized;
+    if (cropping && !crop.check(!!prepared)) submit.disabled = true;
+    get('undo-resize').hidden = !previous;
+    if (resizing) {
+      width.disabled = height.disabled = lock.disabled = !prepared;
+      for (const button of scales) button.disabled = !prepared;
+      let tip = lock.checked
+        ? 'The other side rounds to the nearest pixel.'
+        : 'Changing proportions can stretch your image.';
+      if (prepared) {
+        try {
+          const size = resizeTarget(width.valueAsNumber, height.valueAsNumber);
+          if (size.width > photo.naturalWidth || size.height > photo.naturalHeight)
+            tip += ' Enlarging may soften details.';
+        } catch {
+          submit.disabled = true;
+          tip = 'Enter whole numbers from 1 to 8,192. Stay within 12 megapixels.';
+        }
+      }
+      get('resize-tip').textContent = tip;
+    }
+    get('compress-link').hidden = compressor || !prepared;
+    get('send-pdf').hidden = get('send-check').hidden = !generated;
+    const checking = route === '#check';
+    get('check-fixes').hidden = !checking || !prepared;
+    checkedDownload.hidden = !checking || !previous || !prepared;
+    if (checkedDownload.hasAttribute('href')) {
+      URL.revokeObjectURL(checkedDownload.href);
+      checkedDownload.removeAttribute('href');
+    }
+    if (!checkedDownload.hidden && file) {
+      checkedDownload.href = URL.createObjectURL(file);
+      checkedDownload.download = file.name;
+    }
+    get('compare').hidden = download.hidden = !compressor || !outputUrl;
+    get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
+    if (checking) {
+      const report = checker.render(
+        file
+          ? {
+              bytes: file.size,
+              format: detected,
+              width: prepared ? photo.naturalWidth : 0,
+              height: prepared ? photo.naturalHeight : 0,
+            }
+          : undefined,
+      );
+      message(report.text, report.bad);
+      return;
+    }
+    if (compressor) {
+      if (!outputUrl && !busy) message(error, !!error);
+      return;
+    }
+    if (!file || max === null) {
+      message('');
+      return;
+    }
+    const size = file.size;
+    message(
+      size > max
+        ? format(size - max) + ' over the limit'
+        : size === max
+          ? 'Exactly at the limit'
+          : format(max - size) + ' under the limit',
+      size > max,
+    );
+  }
+  function compare(show: boolean) {
+    const after = show && !!outputUrl;
+    photo.hidden = !prepared || after || cropping;
+    crop.show(cropping && !!prepared && !after);
+    const edited = resizing || cropping;
+    output.hidden = !after;
+    get('dimensions').hidden = after && edited;
+    get('result-dimensions').hidden = !after || !edited;
+    get('result-dimensions').textContent =
+      after && edited ? output.naturalWidth + ' × ' + output.naturalHeight + ' px' : '';
+    get('show-original').setAttribute('aria-pressed', String(!after));
+    get('show-output').setAttribute('aria-pressed', String(after));
+  }
+  get('show-original').onclick = () => compare(false);
+  get('show-output').onclick = () => compare(true);
+  function invalidate() {
+    resized = undefined;
+    generated = undefined;
+    job++;
+    if (busy) session.cancel();
+    busy = false;
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = '';
+    output.removeAttribute('src');
+    download.removeAttribute('href');
+    get('output-size').textContent = '';
+    compare(false);
+    check();
+  }
+  function release() {
+    prepared = undefined;
+    detected = '';
+    checker.render();
+    previous = undefined;
+    lock.checked = true;
+    scale(100);
+    revision++;
+    session.reset();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = '';
+    photo.removeAttribute('src');
+    crop.reset();
+    error = '';
+    get('dimensions').textContent = '';
+    invalidate();
+  }
+  function mode(path: string) {
+    const checking = path === '#check';
+    const image = path !== '#workspace' && !checking,
+      resize = path === '#resize';
+    const switched = route !== path;
+    if (route === '#check' && prepared && switched) {
+      const r = checker.rules();
+      if (path === '#compress' && byteLimit(Number(r.maximum), r.unit) !== null) {
+        limit.value = r.maximum;
+        unit.value = String(r.unit);
+      }
+      if (path === '#convert' && ['JPEG', 'PNG', 'WEBP'].includes(r.format))
+        convertFormat.value = 'image/' + r.format.toLowerCase();
+      if (path === '#resize' && (r.width || r.height)) {
+        lock.checked = !(r.width && r.height);
+        if (r.width) width.value = r.width;
+        if (r.height) height.value = r.height;
+        sync(!!r.width);
+      }
+    }
+    route = path;
+    get('check-settings').hidden = get('check-notice').hidden = !checking;
+    cropping = path === '#crop';
+    converting = path === '#convert';
+    get('convert-settings').hidden = !converting;
+    get('encoding').hidden = converting;
+    drop.classList.toggle('converting', converting);
+    get('crop-settings').hidden = !cropping;
+    if (switched) invalidate();
+    compressor = image;
+    resizing = resize;
+    get('resize-settings').hidden = !resize;
+    get('size-settings').hidden = resize || cropping || converting || checking;
+    get('quality-tip').textContent =
+      resize || cropping
+        ? 'Quality may decrease to keep the output within 12 MB.'
+        : 'Quality may decrease to fit. Dimensions stay the same.';
+    submit.textContent = converting
+      ? 'Convert image'
+      : cropping
+        ? 'Apply crop & rotation'
+        : resize
+          ? 'Resize image'
+          : 'Compress image';
+    output.alt = converting
+      ? 'Converted image'
+      : cropping
+        ? 'Cropped image'
+        : resize
+          ? 'Resized image'
+          : 'Compressed image';
+    get('workspace-heading').textContent = checking
+      ? 'Document Requirement Checker'
+      : converting
+        ? 'Image Format Converter'
+        : cropping
+          ? 'Image Cropper & Rotator'
+          : resize
+            ? 'Image Resizer'
+            : image
+              ? 'Image Compressor'
+              : 'File size check';
+    get('compress-settings').hidden = get('image-notice').hidden = !image;
+    get('file-notice').hidden = image || checking;
+    get('prompt-text').textContent = checking
+      ? 'Drop an image or PDF to check your requirements.'
+      : image
+        ? 'Drop an image here, including HEIC, GIF or TIFF.'
+        : 'Drop a file here or choose one to check its size.';
+    get('missing-image').textContent = image
+      ? 'No preview available'
+      : 'Size only · No image preview';
+    get('try-other').hidden = !image;
+    read.hidden = checking || image || !original()?.name.toLowerCase().endsWith('.txt');
+    filePicker.accept = image ? imageAccept : '';
+    check();
+  }
+  function paint() {
+    const file = original(),
+      name = file?.name ?? '';
+    note.textContent = '';
+    read.disabled = false;
+    get('filename').textContent = name;
+    metadata.querySelector('bdi')!.textContent = name;
+    get('source').querySelector('strong')!.textContent = file ? fileSize(file.size) : '';
+    clear.disabled = !file;
+    get('source').hidden = get('selection').hidden = metadata.hidden = !file;
+    get('prompt').hidden = !!file;
+    get('add-label').textContent = file ? 'Replace file' : 'Add file';
+    mode(route);
+  }
+  async function inspect(file: File, restore?: File, destination?: string) {
+    const home = get('workspace').hidden;
+    const next =
+      destination ?? (home ? (inputFormat(file.name) ? '#compress' : '#workspace') : route);
+    if (restore && !previous) restoreRoute = route;
+    release();
+    previous = restore;
+    session.start(fileArtifact(file));
+    const version = revision;
+    paint();
+    open(next);
+    try {
+      if (await pdfSignature(file)) {
+        if (version !== revision) return;
+        detected = 'PDF';
+        error = 'Choose an image to use this tool.';
+        check();
+        return;
+      }
+      if (version !== revision) return;
+      const source = await session.run((input, signal) =>
+        prepareImage(input.value, signal, () => {
+          if (version === revision)
+            get('dimensions').textContent = 'Loading the local image decoder…';
+        }),
+      );
+      const header = source.header;
+      if (version !== revision) return;
+      const url = URL.createObjectURL(source.file);
+      objectUrl = url;
+      photo.src = url;
+      await photo.decode().catch(() => {
+        throw new ToolError('decode');
+      });
+      if (version !== revision) return;
+      if (!oriented(header, photo.naturalWidth, photo.naturalHeight)) throw new ToolError('image');
+      prepared = source.file;
+      detected = source.kind;
+      crop.reset();
+      scale(100);
+      get('dimensions').textContent =
+        photo.naturalWidth +
+        ' × ' +
+        photo.naturalHeight +
+        ' px' +
+        (source.still ? ' · Only the displayed still image will be saved.' : '');
+      compare(false);
+      metadata.hidden = true;
+      check();
+    } catch (reason) {
+      if (version !== revision) return;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = '';
+      photo.removeAttribute('src');
+      photo.hidden = true;
+      get('dimensions').textContent = '';
+      error = reason instanceof ToolError ? problem(reason) : problem(new ToolError('image'));
+      check();
+    }
+  }
+  async function compress() {
+    const file = original(),
+      max = converting ? 50_000_000 : resizing || cropping ? 12_000_000 : cap();
+    const source = prepared;
+    if (!file || !source || !objectUrl || busy || max === null) return;
+    invalidate();
+    const ticket = job;
+    busy = true;
+    check();
+    message(
+      converting
+        ? 'Converting and checking the result…'
+        : cropping
+          ? 'Cropping and checking the result…'
+          : resizing
+            ? 'Resizing and checking the result…'
+            : 'Compressing and checking the result…',
+    );
+    const params: Options = converting
+      ? {
+          cap: max,
+          format:
+            convertFormat.value === 'image/png'
+              ? 'image/png'
+              : convertFormat.value === 'image/webp'
+                ? 'image/webp'
+                : 'image/jpeg',
+          quality: convertQuality.valueAsNumber,
+          conversionBackground: fill.value,
+        }
+      : {
+          cap: max,
+          format: codec.value === 'image/jpeg' ? 'image/jpeg' : 'image/webp',
+          quality: quality.valueAsNumber,
+        };
+    try {
+      const target = cropping
+        ? crop.read()
+        : resizing
+          ? resizeTarget(width.valueAsNumber, height.valueAsNumber)
+          : undefined;
+      const out = await session.run((_, signal) => runImage(source, params, signal, target));
+      if (ticket !== job) return;
+      const ext =
+        params.format === 'image/jpeg' ? 'jpg' : params.format === 'image/png' ? 'png' : 'webp';
+      const name =
+        (converting
+          ? 'converted'
+          : target
+            ? (cropping ? 'cropped-' : 'resized-') + target.width + 'x' + target.height
+            : 'compressed') +
+        '.' +
+        ext;
+      const header = await inspectImage(out.blob, name, converting);
+      if (ticket !== job) return;
+      if (
+        header.width !== (target?.width ?? photo.naturalWidth) ||
+        header.height !== (target?.height ?? photo.naturalHeight) ||
+        header.width !== out.width ||
+        header.height !== out.height
+      )
+        throw new ToolError('failed');
+      const url = URL.createObjectURL(out.blob);
+      output.src = url;
+      try {
+        await output.decode();
+      } catch {
+        URL.revokeObjectURL(url);
+        throw new ToolError('failed');
+      }
+      if (ticket !== job) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      if (output.naturalWidth !== header.width || output.naturalHeight !== header.height) {
+        URL.revokeObjectURL(url);
+        throw new ToolError('failed');
+      }
+      outputUrl = url;
+      if (out.blob.size <= 12_000_000) {
+        generated = new File([out.blob], name, { type: params.format });
+        if (target || converting) resized = generated;
+      }
+      download.href = url;
+      download.download = name;
+      download.textContent = 'Download ' + ext.toUpperCase();
+      get('output-size').textContent = ' → Result ' + fileSize(out.blob.size);
+      const percent = Math.round((Math.abs(file.size - out.blob.size) / file.size) * 100);
+      const delta =
+        out.blob.size >= file.size
+          ? 'No size saving. Your original already fits.'
+          : percent + '% smaller.';
+      busy = false;
+      compare(true);
+      check();
+      if (converting) {
+        message(
+          'Converted to ' +
+            ext.toUpperCase() +
+            ' · ' +
+            header.width +
+            ' × ' +
+            header.height +
+            ' px.' +
+            (!resized ? ' Above the 12 MB limit for other tools.' : ''),
+        );
+        return;
+      }
+      if (target) {
+        message(
+          (cropping ? 'Cropped to ' : 'Resized to ') +
+            header.width +
+            ' × ' +
+            header.height +
+            ' px · Quality ' +
+            out.quality +
+            '%.',
+        );
+        return;
+      }
+      message(
+        'Within limit · Dimensions unchanged · Quality ' + out.quality + '%. ' + delta,
+        out.blob.size >= file.size,
+      );
+    } catch (reason) {
+      if (ticket !== job) return;
+      busy = false;
+      check();
+      message(problem(reason), true);
+    }
+  }
+  function reset() {
+    checker.reset();
+    release();
+    drop.classList.remove('dragging');
+    limit.value = '20';
+    unit.value = '1000';
+    quality.value = '92';
+    convertQuality.value = '92';
+    convertFormat.value = 'image/jpeg';
+    fill.value = '#ffffff';
+    codec.value = 'image/jpeg';
+    get<HTMLDetailsElement>('encoding').open = false;
+    filePicker.value = '';
+    paint();
+  }
+  submit.onclick = () => void compress();
+  get('send-check').onclick = () => {
+    if (generated) {
+      if (route === '#compress') checker.setMaximum(limit.value, unit.value);
+      void inspect(generated, previous ?? original(), '#check');
+    }
+  };
+  get('send-convert').onclick = () => {
+    if (resized) void inspect(resized, previous ?? original(), '#convert');
+  };
+  get('send-resized').onclick = () => {
+    if (resized) void inspect(resized, previous ?? original(), '#compress');
+  };
+  get('send-crop').onclick = () => {
+    if (resized && cropping) void inspect(resized, previous ?? original(), '#resize');
+  };
+  get('undo-resize').onclick = () => {
+    if (previous) void inspect(previous, undefined, restoreRoute);
+  };
+  cancel.onclick = () => {
+    invalidate();
+    message(
+      (converting ? 'Conversion' : cropping ? 'Crop' : resizing ? 'Resize' : 'Compression') +
+        ' cancelled. Your original is unchanged.',
+    );
+    submit.focus();
+  };
+  clear.onclick = () => {
+    reset();
+    get('workspace-heading').focus();
+  };
+  window.addEventListener('pagehide', reset);
+  convertFormat.onchange = fill.oninput = convertQuality.oninput = invalidate;
+  limit.oninput = unit.onchange = quality.oninput = codec.onchange = invalidate;
+  document
+    .querySelectorAll<HTMLElement>('[data-pick]')
+    .forEach((el) => (el.onclick = () => filePicker.click()));
+  filePicker.onchange = () => {
+    const file = filePicker.files?.[0];
+    filePicker.value = '';
+    if (file) void inspect(file);
+  };
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => e.preventDefault());
+  drop.ondragover = () => drop.classList.add('dragging');
+  drop.ondragleave = () => drop.classList.remove('dragging');
+  drop.ondrop = (e) => {
+    drop.classList.remove('dragging');
+    const files = e.dataTransfer?.files;
+    if (files?.length === 1 && files[0]) void inspect(files[0]);
+    else {
+      result.dataset['error'] = 'true';
+      result.textContent = 'Choose one file at a time.';
+    }
+  };
+  reset();
+  return { reset, mode, result: () => generated };
+}

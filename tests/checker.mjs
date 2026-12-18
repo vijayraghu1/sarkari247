@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
+export async function checkerChecks(page) {
+  const el = (id) => page.locator('#' + id);
+  await el('expand').click();
+  await page.locator('[data-id="T11"] .details').click();
+  assert.match(page.url(), /#check$/);
+  const data = await page.evaluate(() => {
+    const canvas = globalThis.document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#439bc4';
+    ctx.fillRect(0, 0, 300, 400);
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('Sample photo', 50, 210);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await el('picker').setInputFiles({
+    name: 'photo.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(data, 'base64'),
+  });
+  await el('photo').waitFor();
+  await el('check-max').fill('20');
+  await el('check-width').fill('300');
+  await el('check-height').fill('400');
+  await el('check-format').selectOption('JPEG');
+  assert.match(await el('check-report').innerText(), /PNG/);
+  assert.match(await el('result').textContent(), /3 of 4/);
+  await el('compress-link').click();
+  await el('compress-button').click();
+  await el('send-check').click();
+  await el('photo').waitFor();
+  assert.match(await el('result').textContent(), /4 of 4/);
+  assert(await el('checked-download').isVisible());
+  for (const width of [1320, 390, 320]) {
+    await page.setViewportSize({ width, height: 960 });
+    assert(
+      await page.evaluate(
+        () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
+      ),
+    );
+    if (width !== 320)
+      await page.screenshot({ path: 'test-results/check-' + width + '.png', fullPage: true });
+  }
+  await el('check-width').fill('150');
+  await el('check-height').fill('200');
+  await page.locator('#check-fixes [href="#resize"]').click();
+  assert.equal(await el('resize-width').inputValue(), '150');
+  await el('compress-button').click();
+  await el('send-check').click();
+  await el('photo').waitFor();
+  assert.match(await el('result').textContent(), /4 of 4/);
+  await el('picker').setInputFiles('tests/pdf-pilot/locked.pdf');
+  await page.getByText('Format · PDF signature', { exact: false }).waitFor();
+  assert.equal(await page.locator('#check-report [data-status=Unknown]').count(), 2);
+  await el('clear').click();
+  assert.equal(await el('check-max').inputValue(), '');
+  await page.locator('.brand').click();
+  console.log('Checker format, dimensions, PDF signature, handoff and clear passed.');
+}
