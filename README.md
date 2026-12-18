@@ -24,6 +24,6 @@ On a fresh machine with the pinned Node already installed, skip the local PATH l
 
 ## Boundaries
 
-Only generated files under `dist/` are candidates for future deployment. Keep planning documents, the reference artwork, sources, local runtimes, keys and user files outside this directory. There is no deploy script or remote integration. The build is marked noindex. This is an indexing preference, not access control.
+Cloudflare builds pushes to `main` with `npm run verify` and publishes `dist/` with `npx wrangler deploy` using `wrangler.jsonc`. Both custom domains share one static Worker. Keep planning documents, the reference artwork, sources, local runtimes, keys and user files outside this directory. The public preview requests noindex until the indexing review. Anyone with the URL can access it.
 
 Read the [engineering decisions](docs/decisions.md) and the [release gates](planning/10-roadmap-release.md) before changing the build or publishing.

@@ -19,6 +19,7 @@ const origin = 'https://preview.invalid';
 const headers = Object.fromEntries(
   readFileSync('dist/_headers', 'utf8')
     .trim()
+    .split(/\r?\n\r?\n/)[0]
     .split(/\r?\n/)
     .slice(1)
     .map((line) => {
