@@ -116,6 +116,7 @@ for (const path of assets) {
             '#images-pdf',
             '#age',
             '#date-difference',
+            '#json',
             '#percentage',
             '#unit-converter',
           ].includes(url) ||

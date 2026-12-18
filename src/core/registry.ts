@@ -52,6 +52,7 @@ export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolI
       'T13',
       'T14',
       'T15',
+      'T17',
     ].includes(id)
       ? 'pilot'
       : 'planned',

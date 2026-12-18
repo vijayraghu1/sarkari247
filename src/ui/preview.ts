@@ -2,6 +2,7 @@ import { address, currentView, updatePage } from './search-page';
 import { viewFor } from '../content/search';
 import { attachAge } from './age';
 import { attachDifference } from './date-difference';
+import { attachJson } from './json';
 import { attachPercentage } from './percentage';
 import { attachUnits } from './units';
 import { attachPhotoPdf } from './photo-pdf';
@@ -181,7 +182,9 @@ function changePage(path: string, directEntry = false) {
   one('#unit-converter').hidden = !units;
   const percent = path === '#percentage';
   one('#percentage').hidden = !percent;
-  home.hidden = percent || desk || text || pdf || age || difference || units;
+  const json = path === '#json';
+  one('#json').hidden = !json;
+  home.hidden = json || percent || desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   updatePage(path);
@@ -189,19 +192,21 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      percent
-        ? '#pct-title'
-        : units
-          ? '#unit-title'
-          : difference
-            ? '#diff-title'
-            : age
-              ? '#age-title'
-              : pdf
-                ? '#pdf-title'
-                : text
-                  ? '#text-title'
-                  : '#workspace-heading',
+      json
+        ? '#json-title'
+        : percent
+          ? '#pct-title'
+          : units
+            ? '#unit-title'
+            : difference
+              ? '#diff-title'
+              : age
+                ? '#age-title'
+                : pdf
+                  ? '#pdf-title'
+                  : text
+                    ? '#text-title'
+                    : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -408,6 +413,7 @@ all('.flow').forEach(
 );
 const ageDesk = attachAge();
 const differenceDesk = attachDifference();
+const jsonDesk = attachJson();
 const percentDesk = attachPercentage();
 const unitDesk = attachUnits();
 const editor = attachTextDesk();
@@ -427,6 +433,7 @@ one('#send-pdf').onclick = () => {
 function resetSession(enabled: boolean) {
   ageDesk.reset();
   differenceDesk.reset();
+  jsonDesk.reset();
   percentDesk.reset();
   unitDesk.reset();
   photoPdf.reset();

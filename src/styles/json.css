@@ -1,0 +1,61 @@
+.json-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.json-grid textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: clamp(15rem, 35vh, 26rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    1rem/1.55 Consolas,
+    monospace;
+  tab-size: 4;
+  overflow-wrap: anywhere;
+}
+.json-grid textarea::placeholder,
+#json-size {
+  color: var(--text);
+}
+#json-output {
+  background: var(--ice);
+}
+.json-grid select {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.45rem;
+  background: var(--paper);
+  min-height: 44px;
+}
+.json-grid .age-row {
+  margin-top: 0.5rem;
+}
+.json-grid .edit-actions {
+  margin-top: 0.65rem;
+}
+#json-status {
+  color: var(--accent);
+  font-weight: 600;
+}
+#json-status.issue {
+  color: var(--warn);
+}
+@media (max-width: 50rem) {
+  .json-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .json-grid textarea {
+    min-height: 12rem;
+  }
+  .json-grid .age-row {
+    gap: 0.45rem;
+    font-size: 0.92rem;
+  }
+}

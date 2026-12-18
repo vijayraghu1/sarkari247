@@ -179,6 +179,49 @@ try {
   await click('.brand');
   console.log('Date difference, swap, inclusive counting, reset and direct entry passed.');
   await click('[href="/tools/"]:visible');
+  await click('[data-id="T17"] .details');
+  assert.equal(page.url(), origin + '/tools/json-formatter-validator/');
+  const json = (id) => page.locator('#json-' + id);
+  await json('example').click();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await fit();
+  await page.screenshot({ path: 'test-results/json-desktop.png' });
+  assert.match(await json('output').inputValue(), /9007199254740993/);
+  await json('indent').selectOption('tab');
+  assert.match(await json('output').inputValue(), /\n\t"id"/);
+  await json('input').fill('{\n"x":1,}');
+  assert(await json('save').isDisabled());
+  await json('validate').click();
+  assert.match(await json('status').innerText(), /Line 2, column 7/);
+  await json('locate').click();
+  assert.equal(
+    await json('input').evaluate((el) => 'selectionStart' in el && el.selectionStart),
+    8,
+  );
+  await json('clear').click();
+  const payload = '{"k": 1,"\\u006b": 2}';
+  await json('file').setInputFiles({
+    name: 'example.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(payload),
+  });
+  await json('locate').waitFor();
+  assert.match(await json('status').innerText(), /Duplicate key/);
+  await json('minify').click();
+  assert.equal(await json('output').inputValue(), payload.replaceAll(' ', ''));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await fit();
+  await accessibility();
+  await page.screenshot({ path: 'test-results/json-mobile.png' });
+  if (argv.includes('--chrome')) {
+    const [download] = await Promise.all([page.waitForEvent('download'), json('save').click()]);
+    assert.equal(readFileSync(await download.path(), 'utf8'), payload.replaceAll(' ', ''));
+  }
+  await json('clear').click();
+  await page.reload();
+  await json('title').waitFor();
+  assert.equal(await json('input').inputValue(), '');
+  await click('[href="/tools/"]:visible');
   await click('[data-id="T12"] .details');
   const pct = (id) => page.locator('#pct-' + id);
   assert.equal(page.url(), origin + '/tools/percentage-calculator/');

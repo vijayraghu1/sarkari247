@@ -128,7 +128,7 @@ export const catalog = [
     'Check and format JSON.',
     'code',
     'blue',
-    'syntax beautify indent',
+    'syntax beautify indent minify pretty print lint parser compress duplicate keys',
   ],
   [
     'T18',

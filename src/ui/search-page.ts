@@ -50,7 +50,7 @@ export function updatePage(view: string) {
     const counting = view === '#count';
     get('#count').classList.toggle('primary', counting);
     get('#clean').classList.toggle('primary', !counting);
-    get('.edit-actions').prepend(get(counting ? '#count' : '#clean'));
+    get('#text .edit-actions').prepend(get(counting ? '#count' : '#clean'));
   }
   get('#guide-name').textContent = guide.name;
   get('#guide-heading').textContent = 'How to use ' + guide.name;

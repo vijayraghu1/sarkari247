@@ -1,0 +1,91 @@
+---
+import Icon from './Icon.astro';
+import '../styles/json.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+---
+
+<section class="wrap text-desk" id="json" aria-labelledby="json-title" hidden={!active}>
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / Developer
+  </div>
+  <div class="text-head">
+    <Heading class="page-title" id="json-title" tabindex="-1">
+      JSON Formatter &amp; Validator
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="json-grid">
+    <div>
+      <div class="editor-head">
+        <label for="json-input">Input JSON</label>
+        <button class="link" id="json-open">
+          <Icon name="folder" /> Open file
+        </button>
+        <input type="file" id="json-file" accept=".json,application/json,.txt" hidden />
+      </div>
+      <textarea
+        id="json-input"
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+        aria-describedby="json-note json-status"
+        placeholder="Paste JSON here or open a file…"
+      ></textarea>
+      <div class="age-row">
+        <button class="link" id="json-example">
+          Try a sample
+        </button>
+        <label>
+          Indent{' '}
+          <select id="json-indent">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tab</option>
+          </select>
+        </label>
+        <button class="link" id="json-clear">
+          Clear
+        </button>
+      </div>
+      <div class="edit-actions">
+        <button class="primary" id="json-format">
+          Format
+        </button>
+        <button id="json-validate">Validate</button>
+        <button id="json-minify">Minify</button>
+      </div>
+      <p id="json-status" role="status"></p>
+      <button class="link" id="json-locate" hidden>
+        Go to issue
+      </button>
+    </div>
+    <div>
+      <div class="editor-head">
+        <label for="json-output">Output</label>
+        <span id="json-size"></span>
+      </div>
+      <textarea
+        id="json-output"
+        readonly
+        spellcheck="false"
+        placeholder="Formatted or minified JSON appears here."
+      ></textarea>
+      <div class="edit-actions">
+        <button disabled id="json-copy">
+          <Icon name="copy" /> Copy
+        </button>
+        <button disabled id="json-save">
+          Download JSON
+        </button>
+      </div>
+      <p role="status" id="json-feedback"></p>
+    </div>
+  </div>
+  <p id="json-note" class="notice">
+    Up to 500 KB of UTF-8 JSON and 100 levels of nesting. Your original input stays separate from
+    the output.
+  </p>
+</section>
