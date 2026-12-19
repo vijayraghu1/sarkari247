@@ -109,7 +109,7 @@ export async function editingChecks(page, origin, fit, accessibility) {
   assert(await el('run').isDisabled());
   await ink('redo').click();
   for (const [i, tool] of ['highlight', 'box', 'ellipse', 'pen', 'sign'].entries()) {
-    await ink('tool').selectOption(tool);
+    await page.locator('[data-ink="' + tool + '"]').click();
     await ink('layer').scrollIntoViewIfNeeded();
     const rect = await ink('layer').boundingBox();
     await page.mouse.move(rect.x + 22, rect.y + 90 + i * 28);
@@ -124,7 +124,23 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await ink('page').selectOption('2');
   await ink('layer').waitFor();
   assert.match(await ink('info').innerText(), /6 marks/);
-  await ink('panel').screenshot({ path: 'test-results/ink.png' });
+  await page.screenshot({ path: 'test-results/ink-mobile.png' });
+  await ink('toggle').click();
+  await click('View page 1');
+  await ink('layer').waitFor();
+  await ink('forward').click();
+  await ink('layer').waitFor();
+  assert.match(await ink('info').innerText(), /6 marks/);
+  await page.setViewportSize({ width: 1366, height: 860 });
+  await ink('thumbs').locator('img').first().waitFor();
+  await ink('zoom').selectOption('fit');
+  await fit();
+  await accessibility();
+  await page.screenshot({ path: 'test-results/ink.png' });
+  await ink('more').click();
+  await page.locator('[data-ink="hand"]').click();
+  await ink('less').click();
+  await page.setViewportSize({ width: 320, height: 860 });
   const annotated = await download();
   assert.deepEqual((await widths(annotated))[1], [301, 90]);
   await mode('layout');

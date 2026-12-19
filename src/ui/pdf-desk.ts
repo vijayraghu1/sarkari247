@@ -96,9 +96,16 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     if (mode === 'annotate') btn('run').disabled = !pages.some((p) => p.ink?.length);
   }
   const ink = attachInk(inkChanged);
-  document.getElementById('ink-save')!.onclick = () => {
-    btn('run').scrollIntoView({ block: 'center' });
-    btn('run').focus();
+  document.getElementById('ink-exit')!.onclick = () => {
+    if (
+      pages.some((p) => p.ink?.length) &&
+      !window.confirm(
+        'Close this document and discard the current workspace? Download your edits first.',
+      )
+    )
+      return;
+    reset();
+    btn('add').focus();
   };
   function record() {
     history.push({ files: [...files], pages: pages.map((p) => ({ ...p })) });
@@ -127,7 +134,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function render() {
     refresh();
-    ink(mode === 'annotate', files, pages);
+    const editor = mode === 'annotate';
+    get('desk').classList.toggle('editor-mode', editor);
+    get('desk').classList.toggle('reading', editor && !!pages.length);
+    get('prompt').textContent = editor ? 'Open a PDF to start editing' : 'Drop PDF files here';
+    ink(editor, files, pages);
     if (mode !== 'annotate' && pages.some((p) => p.ink?.length))
       note(
         'Draft marks are only included in PDF Editor exports. Save there and choose Continue with this PDF.',
@@ -140,7 +151,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       !pages.length ||
       (mode === 'annotate' && !pages.some((p) => p.ink?.length)) ||
       (mode === 'merge' && new Set(pages.map((p) => p.file)).size < 2);
-    btn('add').textContent = files.length ? 'Add PDFs' : 'Choose PDFs';
+    btn('add').textContent = editor ? 'Open PDF' : files.length ? 'Add PDFs' : 'Choose PDFs';
     get('files').replaceChildren(
       ...files.map((file, i) => {
         const row = document.createElement('li'),
@@ -339,7 +350,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     select.value = mode;
     const [, title, , label] = pdfModes[mode];
     get('title').textContent = title;
-    btn('run').textContent = label;
+    btn('run').textContent = mode === 'annotate' ? 'Save PDF' : label;
     get('help').textContent = hints[mode];
     get('separate-wrap').hidden = mode !== 'split';
     get('range-wrap').hidden = !['split', 'pdfImages', 'pdfText', 'layout'].includes(mode);

@@ -1,5 +1,6 @@
 ---
 import { pdfModes, type PdfMode } from '../core/pdf-pages';
+import PdfReader from './PdfReader.astro';
 import Icon from './Icon.astro';
 import '../styles/pdf-desk.css';
 const { view } = Astro.props;
@@ -23,79 +24,17 @@ const Heading = mode ? 'h1' : 'h2';
     <div>
       <div id="pages-drop">
         <Icon name="folder" />
-        <strong>Drop PDF files here</strong>
+        <strong id="pages-prompt">Drop PDF files here</strong>
+        <p class="reader-intro">
+          Add text, highlight, draw and sign. Your PDF stays on this device.
+        </p>
         <button class="primary" id="pages-add">
           Choose PDFs
         </button>
         <input id="pages-picker" type="file" multiple accept=".pdf,application/pdf" hidden />
       </div>
       <ol id="pages-files"></ol>
-      <section id="ink-panel" aria-label="Mark up pages" hidden>
-        <div class="print-fields">
-          <label>
-            Page<select id="ink-page"></select>
-          </label>
-          <label>
-            Tool
-            <select id="ink-tool">
-              <option value="text">Text</option>
-              <option value="highlight">Highlight</option>
-              <option value="pen">Pen</option>
-              <option value="box">Rectangle</option>
-              <option value="ellipse">Ellipse</option>
-              <option value="sign">Signature</option>
-            </select>
-          </label>
-        </div>
-        <label id="ink-label">
-          English text
-          <input
-            id="ink-text"
-            type="text"
-            autocomplete="off"
-            maxlength="120"
-            placeholder="Type a note"
-          />
-        </label>
-        <div class="ink-row">
-          <label>
-            Colour <input type="color" id="ink-color" value="#1745db" />
-          </label>
-          <label id="ink-weight">
-            Size{' '}
-            <select id="ink-size">
-              <option value="0.6">Small</option>
-              <option value="1" selected>
-                Medium
-              </option>
-              <option value="1.6">Large</option>
-              <option value="2.4">Extra large</option>
-            </select>
-          </label>
-          <button class="link" id="ink-undo">
-            Undo mark
-          </button>
-          <button class="link" id="ink-redo">
-            Redo
-          </button>
-        </div>
-        <p id="ink-info" role="status"></p>
-        <div id="ink-stage" hidden>
-          <img id="ink-base" alt="Selected PDF page" />
-          <canvas
-            id="ink-layer"
-            tabindex="0"
-            aria-label="Draw on the page. Arrow keys move the cursor. Enter starts or finishes a mark. Escape cancels."
-          ></canvas>
-        </div>
-        <p>
-          Marks are saved as page content. A drawn signature is visual only. Do not use marks for
-          redaction.
-        </p>
-        <button class="link" id="ink-save">
-          Go to save
-        </button>
-      </section>
+      <PdfReader />
       <div id="pages-comparison" hidden tabindex="-1">
         <h2 id="pages-caption">Preview</h2>
         <div class="print-fields">
@@ -124,8 +63,12 @@ const Heading = mode ? 'h1' : 'h2';
       <ol id="pages-grid" aria-label="Page order"></ol>
     </div>
     <div class="age-inputs">
+      <div class="reader-name">
+        <b>PDF</b>
+        <bdi id="ink-name"></bdi>
+      </div>
       <label for="pages-mode">PDF tool</label>
-      <select id="pages-mode">
+      <select id="pages-mode" aria-label="PDF tool">
         {Object.entries(pdfModes).map(([key, opt]) => (
           <option value={key} selected={key === mode}>
             {opt[1]}
@@ -256,6 +199,9 @@ const Heading = mode ? 'h1' : 'h2';
       </a>
       <button class="link" id="pages-next" hidden>
         Use result
+      </button>
+      <button id="ink-exit" aria-label="Close editor" title="Close editor">
+        <Icon name="close" />
       </button>
       <button class="link" id="pages-clear">
         Clear workspace

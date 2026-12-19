@@ -3,7 +3,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import type { Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
-type Action = 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
+type Action = 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
 export async function renderPdf(
   files: File[],
   pages: Sheet[],
@@ -51,16 +51,21 @@ export async function renderPdf(
           const rotation = (p.rotate + ref.turn + 360) % 360;
           const { width, height } = p.getViewport({ scale: 1, rotation });
           const max =
-            action === 'compare'
-              ? 800
-              : action === 'preview'
-                ? 180
-                : action === 'compressPdf'
-                  ? quality < 0.6
-                    ? 1200
-                    : 1800
-                  : 2800;
-          const scale = Math.min(max / Math.max(width, height), action === 'pdfImages' ? 2.5 : 2);
+            action === 'reader'
+              ? 2200
+              : action === 'compare'
+                ? 800
+                : action === 'preview'
+                  ? 180
+                  : action === 'compressPdf'
+                    ? quality < 0.6
+                      ? 1200
+                      : 1800
+                    : 2800;
+          const scale = Math.min(
+            max / Math.max(width, height),
+            action === 'reader' ? 8 : action === 'pdfImages' ? 2.5 : 2,
+          );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(viewport.width));

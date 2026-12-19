@@ -15,6 +15,8 @@ Only selected pages change. Crop distances follow the visible edges after rotati
 
 ## PDF Editor & Annotation
 
+Opening a PDF switches to a full-window reader. Use the page picker, arrows, Page Up / Page Down in the document viewport or the thumbnail list to navigate. Fit width and Fit page respond to viewport changes. Pan moves a zoomed page. The canvas supports arrow keys, Enter and Escape. Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo marks when the reader has focus. Mobile layouts collapse the thumbnails and use an icon toolbar.
+
 Marks belong to individual page entries. Each stores normalized coordinates and the rotation at drawing time. The export worker draws static vectors and Helvetica text relative to the visible page bounds. Text entry supports printable ASCII. Existing source text stays in the page streams. A freehand signature has no certificate or identity verification. Marks do not erase underlying data.
 
 Use Save edited PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.

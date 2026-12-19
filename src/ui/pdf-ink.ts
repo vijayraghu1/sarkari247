@@ -7,7 +7,7 @@ export function attachInk(changed: () => void) {
     ctx = layer.getContext('2d')!;
   const base = get<HTMLImageElement>('base'),
     page = get<HTMLSelectElement>('page'),
-    tool = input('tool'),
+    tool = { value: 'text' },
     color = input('color'),
     text = input('text');
   const undo = get<HTMLButtonElement>('undo'),
@@ -24,11 +24,13 @@ export function attachInk(changed: () => void) {
   function hint() {
     if (!active) return;
     const help =
-      tool.value === 'text'
-        ? 'Enter text, then tap where its baseline should start.'
-        : tool.value === 'sign'
-          ? 'Draw your signature using one or more strokes.'
-          : 'Drag on the page to add a mark.';
+      tool.value === 'hand'
+        ? 'Drag to pan.'
+        : tool.value === 'text'
+          ? 'Enter text, then tap where its baseline should start.'
+          : tool.value === 'sign'
+            ? 'Draw your signature. Visual only, without a certificate.'
+            : 'Drag on the page to add a mark.';
     info(help + ' Page ' + (page.selectedIndex + 1) + ' · ' + (active.ink?.length ?? 0) + ' marks');
   }
   function paint() {
@@ -97,6 +99,126 @@ export function attachInk(changed: () => void) {
       ctx.strokeRect(x - 8, y - 8, 16, 16);
     }
   }
+  const view = get('view'),
+    zoom = get<HTMLSelectElement>('zoom'),
+    thumbs = get('thumbs'),
+    narrow = matchMedia('(max-width:900px)');
+  const btn = (id: string) => get<HTMLButtonElement>(id);
+  let naturalWidth = 0,
+    pan: { x: number; y: number } | undefined;
+  let previews: AbortController | undefined;
+  function fit() {
+    if (!active || !view.clientWidth) return;
+    const width = view.clientWidth - parseFloat(getComputedStyle(view).paddingLeft) * 2;
+    const height = view.clientHeight - parseFloat(getComputedStyle(view).paddingTop) * 2;
+    const w =
+      zoom.value === 'fit'
+        ? Math.min(width, (height * layer.width) / layer.height)
+        : zoom.value === 'width'
+          ? width
+          : (naturalWidth * Number(zoom.value)) / 100;
+    get('stage').style.width = Math.max(1, w) + 'px';
+    const percent = (w / naturalWidth) * 100;
+    btn('less').disabled = percent <= 5;
+    btn('more').disabled = percent >= 800;
+  }
+  new ResizeObserver(fit).observe(view);
+  zoom.onchange = fit;
+  function scale(up: boolean) {
+    const ratio = (get('stage').getBoundingClientRect().width / naturalWidth) * 100;
+    if (!active) return;
+    const values = Array.from(zoom.options, (option) => Number(option.value)).filter(
+      Number.isFinite,
+    );
+    const step = up
+      ? values.find((n) => n > ratio + 0.1)
+      : values.reverse().find((n) => n < ratio - 0.1);
+    if (!step) return;
+    zoom.value = String(step);
+    fit();
+  }
+  btn('less').onclick = () => scale(false);
+  btn('more').onclick = () => scale(true);
+  function toggle(open: boolean) {
+    thumbs.hidden = !open;
+    btn('toggle').setAttribute('aria-expanded', String(open));
+    if (open) void thumbnails();
+  }
+  narrow.onchange = () => toggle(!narrow.matches);
+  btn('toggle').onclick = () => toggle(!!thumbs.hidden);
+  function jump(i: number) {
+    if (i < 0 || i >= sheets.length) return;
+    page.selectedIndex = i;
+    if (narrow.matches) toggle(false);
+    void load();
+  }
+  btn('prev').onclick = () => jump(page.selectedIndex - 1);
+  btn('forward').onclick = () => jump(page.selectedIndex + 1);
+  function selectPage() {
+    const i = page.selectedIndex;
+    btn('prev').disabled = i <= 0;
+    btn('forward').disabled = i >= sheets.length - 1;
+    get('total').textContent = '/ ' + sheets.length;
+    get('name').textContent = files[sheets[i]!.file]!.name;
+    for (const button of thumbs.querySelectorAll('button')) button.removeAttribute('aria-current');
+    const current = thumbs.children[i];
+    current?.setAttribute('aria-current', 'page');
+    if (!thumbs.hidden) current?.scrollIntoView({ block: 'nearest' });
+  }
+  async function thumbnails() {
+    if (previews || !sheets.length) return;
+    previews = new AbortController();
+    const { signal } = previews;
+    try {
+      const engine = await import('./pdf-render');
+      signal.throwIfAborted();
+      const result = await engine.renderPdf(files, sheets, 'preview', signal, () => {});
+      signal.throwIfAborted();
+      result.images.forEach(({ blob }, i) => {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = URL.createObjectURL(blob);
+        thumbs.children[i]?.prepend(image);
+      });
+    } catch {
+      if (!signal.aborted) thumbs.title = 'Previews unavailable. Choose a page number.';
+    }
+  }
+  function preparePages() {
+    previews?.abort();
+    previews = undefined;
+    thumbs.querySelectorAll('img').forEach((img) => URL.revokeObjectURL(img.src));
+    thumbs.title = '';
+    thumbs.replaceChildren(
+      ...sheets.map((_, i) => {
+        const button = document.createElement('button');
+        button.textContent = String(i + 1);
+        button.setAttribute('aria-label', 'View page ' + (i + 1));
+        button.onclick = () => jump(i);
+        return button;
+      }),
+    );
+    if (!sheets.length) {
+      get('name').textContent = '';
+      zoom.value = 'width';
+    }
+    toggle(!narrow.matches);
+  }
+  get('panel').onkeydown = (e) => {
+    if (e.target === text || !(e.ctrlKey || e.metaKey)) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      e.preventDefault();
+      if (!active) return;
+      (key === 'y' || e.shiftKey ? redo : undo).click();
+    }
+  };
+  view.onkeydown = (e) => {
+    if (e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault();
+      jump(page.selectedIndex + (e.key === 'PageDown' ? 1 : -1));
+    }
+  };
   function close() {
     controller?.abort();
     active = draft = undefined;
@@ -110,6 +232,7 @@ export function attachInk(changed: () => void) {
   }
   async function load() {
     close();
+    selectPage();
     const sheet = sheets[page.selectedIndex];
     if (!sheet) return;
     controller = new AbortController();
@@ -118,7 +241,7 @@ export function attachInk(changed: () => void) {
     try {
       const engine = await import('./pdf-render');
       signal.throwIfAborted();
-      const result = await engine.renderPdf(files, [sheet], 'compare', signal, () => {}, 0.95);
+      const result = await engine.renderPdf(files, [sheet], 'reader', signal, () => {}, 0.95);
       signal.throwIfAborted();
       base.src = URL.createObjectURL(result.images[0]!.blob);
       await base.decode();
@@ -127,6 +250,9 @@ export function attachInk(changed: () => void) {
       layer.height = base.naturalHeight;
       active = sheet;
       get('stage').hidden = false;
+      naturalWidth = (result.images[0]!.width * 96) / 72;
+      fit();
+      view.scrollTo(0, 0);
       paint();
       hint();
     } catch {
@@ -140,6 +266,7 @@ export function attachInk(changed: () => void) {
     get('panel').hidden = !sheets.length;
     const i = Math.max(0, Math.min(page.selectedIndex, sheets.length - 1));
     page.replaceChildren(...sheets.map((_, n) => new Option(String(n + 1), String(n + 1))));
+    preparePages();
     if (sheets.length) {
       page.selectedIndex = i;
       void load();
@@ -149,16 +276,27 @@ export function attachInk(changed: () => void) {
       info('');
     }
   }
-  page.onchange = () => void load();
-  tool.onchange = () => {
-    get('label').hidden = tool.value !== 'text';
-    get('weight').hidden = tool.value === 'highlight';
-    color.value =
-      tool.value === 'highlight' ? '#ffdb00' : tool.value === 'sign' ? '#101828' : '#1745db';
-    draft = undefined;
-    paint();
-    hint();
+  page.onchange = () => {
+    void load();
+    if (narrow.matches) toggle(false);
   };
+  for (const button of get('tools').querySelectorAll<HTMLButtonElement>('button')) {
+    button.onclick = () => {
+      tool.value = button.dataset.ink!;
+      for (const option of get('tools').querySelectorAll('button'))
+        option.setAttribute('aria-pressed', String(option === button));
+      layer.classList.toggle('pan', tool.value === 'hand');
+      get('properties').hidden = tool.value === 'hand';
+      get('label').hidden = tool.value !== 'text';
+      get('weight').hidden = tool.value === 'highlight';
+      color.value =
+        tool.value === 'highlight' ? '#ffdb00' : tool.value === 'sign' ? '#101828' : '#1745db';
+      draft = undefined;
+      paint();
+      hint();
+      if (tool.value === 'text') text.focus();
+    };
+  }
   function commit(marks: Ink[]) {
     if (!active) return;
     active.ink = marks;
@@ -176,7 +314,7 @@ export function attachInk(changed: () => void) {
     if (active && removed.length) commit([...(active.ink ?? []), removed.pop()!]);
   };
   function start() {
-    if (!active) return;
+    if (!active || tool.value === 'hand') return;
     if (tool.value === 'text' && (!text.value.trim() || /[^ -~]/.test(text.value))) {
       info('Type a note using English letters, numbers or basic punctuation.');
       return;
@@ -254,14 +392,25 @@ export function attachInk(changed: () => void) {
     if (!e.isPrimary || e.button !== 0) return;
     keyboard = false;
     layer.setPointerCapture(e.pointerId);
+    if (tool.value === 'hand') {
+      pan = { x: e.clientX + view.scrollLeft, y: e.clientY + view.scrollTop };
+      return;
+    }
     point(e);
     start();
   };
   layer.onpointermove = (e) => {
+    if (pan && layer.hasPointerCapture(e.pointerId)) {
+      view.scrollTo(pan.x - e.clientX, pan.y - e.clientY);
+      return;
+    }
     if (draft && layer.hasPointerCapture(e.pointerId)) {
       point(e);
       move();
     }
+  };
+  layer.onlostpointercapture = () => {
+    pan = undefined;
   };
   layer.onpointerup = (e) => {
     if (draft && layer.hasPointerCapture(e.pointerId)) {
