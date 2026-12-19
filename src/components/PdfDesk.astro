@@ -30,6 +30,72 @@ const Heading = mode ? 'h1' : 'h2';
         <input id="pages-picker" type="file" multiple accept=".pdf,application/pdf" hidden />
       </div>
       <ol id="pages-files"></ol>
+      <section id="ink-panel" aria-label="Mark up pages" hidden>
+        <div class="print-fields">
+          <label>
+            Page<select id="ink-page"></select>
+          </label>
+          <label>
+            Tool
+            <select id="ink-tool">
+              <option value="text">Text</option>
+              <option value="highlight">Highlight</option>
+              <option value="pen">Pen</option>
+              <option value="box">Rectangle</option>
+              <option value="ellipse">Ellipse</option>
+              <option value="sign">Signature</option>
+            </select>
+          </label>
+        </div>
+        <label id="ink-label">
+          English text
+          <input
+            id="ink-text"
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            placeholder="Type a note"
+          />
+        </label>
+        <div class="ink-row">
+          <label>
+            Colour <input type="color" id="ink-color" value="#1745db" />
+          </label>
+          <label id="ink-weight">
+            Size{' '}
+            <select id="ink-size">
+              <option value="0.6">Small</option>
+              <option value="1" selected>
+                Medium
+              </option>
+              <option value="1.6">Large</option>
+              <option value="2.4">Extra large</option>
+            </select>
+          </label>
+          <button class="link" id="ink-undo">
+            Undo mark
+          </button>
+          <button class="link" id="ink-redo">
+            Redo
+          </button>
+        </div>
+        <p id="ink-info" role="status"></p>
+        <div id="ink-stage" hidden>
+          <img id="ink-base" alt="Selected PDF page" />
+          <canvas
+            id="ink-layer"
+            tabindex="0"
+            aria-label="Draw on the page. Arrow keys move the cursor. Enter starts or finishes a mark. Escape cancels."
+          ></canvas>
+        </div>
+        <p>
+          Marks are saved as page content. A drawn signature is visual only. Do not use marks for
+          redaction.
+        </p>
+        <button class="link" id="ink-save">
+          Go to save
+        </button>
+      </section>
       <div id="pages-comparison" hidden tabindex="-1">
         <h2 id="pages-caption">Preview</h2>
         <div class="print-fields">

@@ -1,5 +1,6 @@
 import type { PrintSettings } from './pdf-layout';
 export const pdfModes = {
+  annotate: ['T24', 'PDF Editor & Annotation', 'pdf-editor', 'Save edited PDF'],
   layout: ['T23', 'PDF Crop, Resize & Margins', 'crop-resize-pdf', 'Apply & preview'],
   merge: ['T05', 'Merge PDF', 'merge-pdf', 'Merge files'],
   split: ['T06', 'Split & Extract PDF', 'split-extract-pdf', 'Extract pages'],
@@ -10,7 +11,15 @@ export const pdfModes = {
   stamp: ['T22', 'PDF Watermark & Page Numbers', 'pdf-watermark-page-numbers', 'Apply to PDF'],
 } as const;
 export type PdfMode = keyof typeof pdfModes;
-export type Sheet = { file: number; index: number; turn: number };
+export type Ink = {
+  tool: string;
+  color: string;
+  size: number;
+  text: string;
+  turn: number;
+  points: { x: number; y: number }[];
+};
+export type Sheet = { file: number; index: number; turn: number; ink?: Ink[] };
 export function pageNumbers(input: string, count: number) {
   const pages: number[] = [];
   if (!input.trim()) return Array.from({ length: count }, (_, i) => i);

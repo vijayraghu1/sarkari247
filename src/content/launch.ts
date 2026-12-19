@@ -168,6 +168,15 @@ export const catalog = [
     'numbering stamp draft',
   ],
   [
+    'T24',
+    'PDF Editor & Annotation',
+    'PDF',
+    'Add text, draw and highlight.',
+    'text',
+    'red',
+    'sign signature pen rectangle circle annotate markup notes shapes',
+  ],
+  [
     'T23',
     'PDF Crop, Resize & Margins',
     'PDF',

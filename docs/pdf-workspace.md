@@ -13,6 +13,12 @@ The first sequence covers all four PDF tools in the launch blueprint plus scan c
 
 Only selected pages change. Crop distances follow the visible edges after rotation. Fit adds the requested margins around the trimmed area. Fixed paper sizes center the content with proportional scaling and at least the requested margin. The comparison shows the first selected page before and after export. Clipping keeps original text and graphics in the file, so cropped material can be recovered. Never use this tool to remove sensitive information.
 
+## PDF Editor & Annotation
+
+Marks belong to individual page entries. Each stores normalized coordinates and the rotation at drawing time. The export worker draws static vectors and Helvetica text relative to the visible page bounds. Text entry supports printable ASCII. Existing source text stays in the page streams. A freehand signature has no certificate or identity verification. Marks do not erase underlying data.
+
+Use Save edited PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.
+
 ## Regression checks
 
 Run npm run verify and both browser suites. The fixtures cover malformed files, encrypted input, external annotations, forms, attachments, signature markers, ranges and duplicate-page independence. Browser tests download and reopen synthetic files, inspect order and rotation, re-read a watermark, check ZIP entries, JPG and PNG, and exercise the mobile layout. Desktop viewports do not establish low-memory phone or Safari support.
@@ -21,6 +27,6 @@ Run npm run verify and both browser suites. The fixtures cover malformed files, 
 
 1. Evaluate multi-page print layouts with mixed orientations and independent pixel checks.
 2. Local OCR for scanned documents, including Hindi and English. Measure language data transfer and real-device memory before release.
-3. Form filling, drawing and signing with a separate document compatibility review. Keep visual signatures distinct from certificate signing.
+3. Form filling with a separate document compatibility review. Keep visual signatures distinct from certificate signing.
 4. Password protection and opening with a supplied password. Require independent compatibility and encryption checks.
 5. Evaluate office conversion, comparison, metadata removal and repair on representative documents. Only offer conversions with a verified output and clearly stated limitations.

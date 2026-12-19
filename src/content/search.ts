@@ -158,7 +158,7 @@ export const guides = [
     ],
     'Move the final page to the front and rotate a sideways scan once for a 90° turn.',
     'Removing a page does not securely redact a file. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
-    ['T05', 'T06', 'T23', 'T22'],
+    ['T05', 'T06', 'T23', 'T24'],
   ),
   tool(
     'T19',
@@ -207,6 +207,22 @@ export const guides = [
     'Select 2-4 to skip the cover and extract three pages of a report.',
     'This tool does not perform OCR. Columns and tables may read out of order. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
     ['T10', 'T09', 'T06'],
+  ),
+  tool(
+    'T24',
+    'annotate',
+    'pdf-editor',
+    'PDF Editor & Annotation',
+    'Free PDF Editor – Add Text, Highlight & Draw',
+    'Write notes, highlight lines, draw shapes and add a handwritten signature to PDF pages locally. Save a new PDF without uploading your file.',
+    [
+      'Choose a static PDF and select a page in the editor.',
+      'Type a note and tap the page to place it, or drag to draw, highlight, outline a shape or sign. Undo removes the last mark on this page.',
+      'Choose Save edited PDF and download the copy. To use it in another tool, choose Continue with this PDF.',
+    ],
+    'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
+    'Marks become page content. Existing text cannot be rewritten or securely redacted. A drawn signature is a visual mark without certificate verification. Use up to 100 pages and 30 MB.',
+    ['T08', 'T23', 'T22', 'T05'],
   ),
   tool(
     'T23',

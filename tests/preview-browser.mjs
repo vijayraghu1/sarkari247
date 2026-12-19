@@ -129,9 +129,9 @@ try {
     if ([1536, 390].includes(width))
       await page.screenshot({ path: 'test-results/home-' + width + '.png' });
     await click('[data-filter="PDF"]');
-    assert.equal(await visible(), 9);
+    assert.equal(await visible(), 10);
     await click('#expand');
-    assert.equal(await visible(), 23);
+    assert.equal(await visible(), 24);
     await fit();
     await click('[data-opens="more"]');
     await click('#more [data-filter="Developer"]');

@@ -96,6 +96,37 @@ export async function editingChecks(page, origin, fit, accessibility) {
     await page.screenshot({ path: 'test-results/organizer-' + width + '.png', fullPage: true });
   }
   await accessibility();
+  await mode('annotate');
+  const ink = (id) => page.locator('#ink-' + id);
+  await ink('page').selectOption('2');
+  await ink('layer').waitFor();
+  await fit();
+  await accessibility();
+  await ink('text').fill('Approved');
+  await ink('layer').click({ position: { x: 28, y: 60 } });
+  assert(await el('run').isEnabled());
+  await ink('undo').click();
+  assert(await el('run').isDisabled());
+  await ink('redo').click();
+  for (const [i, tool] of ['highlight', 'box', 'ellipse', 'pen', 'sign'].entries()) {
+    await ink('tool').selectOption(tool);
+    await ink('layer').scrollIntoViewIfNeeded();
+    const rect = await ink('layer').boundingBox();
+    await page.mouse.move(rect.x + 22, rect.y + 90 + i * 28);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + 120, rect.y + 110 + i * 28, { steps: 6 });
+    await page.mouse.up();
+  }
+  assert.match(await ink('info').innerText(), /6 marks/);
+  await ink('page').selectOption('1');
+  await ink('layer').waitFor();
+  assert.match(await ink('info').innerText(), /0 marks/);
+  await ink('page').selectOption('2');
+  await ink('layer').waitFor();
+  assert.match(await ink('info').innerText(), /6 marks/);
+  await ink('panel').screenshot({ path: 'test-results/ink.png' });
+  const annotated = await download();
+  assert.deepEqual((await widths(annotated))[1], [301, 90]);
   await mode('layout');
   await el('range').fill('2');
   await el('paper').selectOption('a4');
@@ -181,6 +212,13 @@ export async function editingChecks(page, origin, fit, accessibility) {
   ]);
   await done();
   assert.match((await download()).toString(), /Test 301/);
+  await el('clear').click();
+  await el('picker').setInputFiles([
+    { name: 'marks.pdf', mimeType: 'application/pdf', buffer: annotated },
+  ]);
+  await done();
+  await el('range').fill('2');
+  assert.match((await download()).toString(), /Approved/);
   await el('clear').click();
   await el('picker').setInputFiles([
     { name: 'stamped.pdf', mimeType: 'application/pdf', buffer: stamped },

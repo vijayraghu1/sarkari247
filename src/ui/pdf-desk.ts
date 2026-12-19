@@ -1,8 +1,11 @@
 import { pageNumbers, pdfModes, type PdfJob, type PdfMode, type Sheet } from '../core/pdf-pages';
+import { attachInk } from './pdf-ink';
 import { maxText } from '../core/text';
 import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
 const hints: Record<PdfMode, string> = {
+  annotate:
+    'Add marks to static PDFs. Save and choose Continue with this PDF to carry marks into another tool.',
   layout:
     'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
   merge: 'Add at least two PDFs. Move files or pages into the order you want.',
@@ -88,6 +91,15 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         : '',
     );
   }
+  function inkChanged() {
+    refresh();
+    if (mode === 'annotate') btn('run').disabled = !pages.some((p) => p.ink?.length);
+  }
+  const ink = attachInk(inkChanged);
+  document.getElementById('ink-save')!.onclick = () => {
+    btn('run').scrollIntoView({ block: 'center' });
+    btn('run').focus();
+  };
   function record() {
     history.push({ files: [...files], pages: pages.map((p) => ({ ...p })) });
     if (history.length > 15) history.shift();
@@ -115,12 +127,19 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function render() {
     refresh();
+    ink(mode === 'annotate', files, pages);
+    if (mode !== 'annotate' && pages.some((p) => p.ink?.length))
+      note(
+        'Draft marks are only included in PDF Editor exports. Save there and choose Continue with this PDF.',
+      );
     get('actions').hidden = !pages.length;
     btn('preview').textContent =
       pages.length && pages.every((p) => thumbs.has(key(p))) ? 'Hide previews' : 'Show previews';
     btn('undo').disabled = !history.length;
     btn('run').disabled =
-      !pages.length || (mode === 'merge' && new Set(pages.map((p) => p.file)).size < 2);
+      !pages.length ||
+      (mode === 'annotate' && !pages.some((p) => p.ink?.length)) ||
+      (mode === 'merge' && new Set(pages.map((p) => p.file)).size < 2);
     btn('add').textContent = files.length ? 'Add PDFs' : 'Choose PDFs';
     get('files').replaceChildren(
       ...files.map((file, i) => {

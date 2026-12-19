@@ -12,6 +12,7 @@ import {
   rgb,
   StandardFonts,
 } from 'pdf-lib';
+import { paintInk } from './pdf-ink';
 import { applyLayout } from './pdf-layout';
 import { zipSync } from 'fflate';
 import type { PdfJob, Sheet } from './pdf-pages';
@@ -118,6 +119,7 @@ export async function writePages(job: PdfJob) {
   async function build(group: Sheet[]) {
     const out = await PDFDocument.create();
     const font = job.mode === 'stamp' ? await out.embedFont(StandardFonts.HelveticaBold) : null;
+    const inkFont = job.mode === 'annotate' ? await out.embedFont(StandardFonts.Helvetica) : null;
     if (images) {
       for (const image of images) {
         const page = out.addPage([image.width, image.height]);
@@ -141,6 +143,7 @@ export async function writePages(job: PdfJob) {
       for (const [i, ref] of group.entries()) {
         const page = out.addPage(positions.get(ref)!);
         page.setRotation(degrees((page.getRotation().angle + ref.turn + 360) % 360));
+        if (inkFont && ref.ink?.length) paintInk(page, ref, inkFont);
         if (job.mode === 'layout' && job.layout?.selected.includes(i))
           applyLayout(page, job.layout, i);
         if (font) {
