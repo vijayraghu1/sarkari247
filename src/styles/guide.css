@@ -90,8 +90,41 @@ a.details {
 #directory-title {
   font-size: clamp(2rem, 4vw, 3rem);
 }
-#site-summary {
-  margin-top: 1.3rem;
+.guide.category-nav {
+  padding-bottom: 0;
+}
+.guide.category-nav + .guide,
+#directory-summary {
+  padding-top: 0;
+}
+.category-nav .related a {
+  display: inline-flex;
+}
+.category-links {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1.6rem 0;
+}
+.category-links li {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin: 0;
+}
+.category-links a {
+  display: inline-block;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  margin-bottom: 0.35rem;
+}
+.category-links p {
+  font-size: 0.95rem;
+}
+.guide h1 + p {
+  margin-top: 0.8rem;
 }
 @media (max-width: 55rem) {
   .site-footer:has(+ .bottom) {

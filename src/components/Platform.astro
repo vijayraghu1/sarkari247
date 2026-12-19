@@ -1,4 +1,6 @@
 ---
+import { categories, categoryFor } from '../content/categories';
+import { toolHelp } from '../content/tool-help';
 import Footer from './Footer.astro';
 import { guides, pageFor, byId, featuredTools } from '../content/search';
 import Age from './Age.astro';
@@ -20,6 +22,7 @@ import { catalog, workflows, mainFilters, otherFilters, converters } from '../co
 const { view = '/' } = Astro.props;
 const page = pageFor(view);
 const guide = guides.find((g) => g.view === view);
+const group = guide && categoryFor(guide.id);
 const isDirectory = view === '#tools';
 const Heading = guide ? 'h2' : 'h1';
 const active = (...views: string[]) => views.includes(view);
@@ -105,7 +108,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
             </span>
           </Heading>
           <p class="subtitle" id="home-subtitle" hidden={isDirectory}>
-            Edit images, create PDFs, clean text and calculate dates.
+            Edit images and PDFs, clean text and calculate dates.
           </p>
           <p class="subtitle" id="directory-subtitle" hidden={!isDirectory}>
             Search by task or browse {guides.length} tools you can use now.
@@ -257,6 +260,14 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
           ))}
         </div>
       </section>
+      <nav class="wrap guide category-nav" aria-label="Browse by task">
+        <h2>Browse by task</h2>
+        <div class="related">
+          {categories.map((c) => (
+            <a href={c.path}>{c.name}</a>
+          ))}
+        </div>
+      </nav>
       <section class="wrap guide" id="site-summary" hidden={isDirectory}>
         <h2>Choose the right tool for an upload</h2>
         <p>
@@ -315,7 +326,10 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
     <article class="guide wrap" id="guide" hidden={!guide}>
       <nav aria-label="Breadcrumb">
         <a href="/">Home</a> / <a href="/tools/">All Tools</a> /{' '}
-        <span id="guide-name">{guide?.name}</span>
+        <a id="guide-category" href={group?.path}>
+          {group?.name}
+        </a>{' '}
+        / <span id="guide-name">{guide?.name}</span>
       </nav>
       <noscript>Enable JavaScript to run this tool on your device.</noscript>
       <h2 id="guide-heading">How to use {guide?.name}</h2>
@@ -328,6 +342,8 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
       <p id="guide-example">{guide?.example}</p>
       <h2>What to check</h2>
       <p id="guide-limit">{guide?.limit}</p>
+      <h2 id="guide-question">{guide && toolHelp[guide.id]![0]}</h2>
+      <p id="guide-answer">{guide && toolHelp[guide.id]![1]}</p>
       <h2>Related tools</h2>
       <div class="related">
         {guide?.related.map((id) => (

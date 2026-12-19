@@ -1,3 +1,4 @@
+import { categories, categoryFor } from './categories';
 export const base = 'https://sarkari247.com';
 export type Page = { path: string; title: string; description: string; name: string };
 export type Guide = Page & {
@@ -11,9 +12,9 @@ export type Guide = Page & {
 export const home: Page = {
   path: '/',
   name: 'Sarkari247',
-  title: 'Free Online Image, PDF, Text & Calculator Tools',
+  title: 'Free Online Tools for Images, PDFs, Text & Calculations',
   description:
-    'Compress and resize photos, make a PDF from images, clean text or calculate dates. Use free tools in your browser without signing up or uploading files.',
+    'Use Sarkari247 to compress photos, merge PDFs, read Hindi scans, count words and calculate age. Free browser tools with no sign-up or file uploads.',
 };
 export const directory: Page = {
   path: '/tools/',
@@ -118,7 +119,7 @@ export const guides = [
     'merge-pdf',
     'Merge PDF',
     'Merge PDF – Combine Files in Order',
-    'Combine PDF files in order in your browser. Choose two or more static PDF files. Your files stay on this device.',
+    'Merge up to 10 PDFs into one file. Preview pages, change their order and download the combined PDF directly in your browser.',
     [
       'Choose two or more static PDF files.',
       'Use arrows to order files, then check the page sequence with Show previews.',
@@ -134,7 +135,7 @@ export const guides = [
     'split-extract-pdf',
     'Split & Extract PDF',
     'Split PDF and Extract Page Ranges',
-    'Extract page ranges or split a PDF into separate files in your browser. Choose the document and check the page positions. Your files stay on this device.',
+    'Extract selected pages into one PDF or save separate pages in a ZIP file. Enter a range such as 2–5 or choose pages in a custom order.',
     [
       'Choose the document and check the page positions.',
       'Enter a range or a comma-separated list. Leave it blank to select every page.',
@@ -150,7 +151,7 @@ export const guides = [
     'pdf-page-organizer',
     'PDF Page Organizer',
     'PDF Page Organizer – Rotate, Reorder or Delete Pages',
-    'Reorder, rotate, duplicate and delete PDF pages in your browser. Choose a PDF and show previews to identify its pages. Your files stay on this device.',
+    'Preview PDF thumbnails, rotate sideways pages, reverse a scan or remove and duplicate individual pages. Save the new order as a separate PDF.',
     [
       'Choose a PDF and show previews to identify its pages.',
       'Move pages with the arrows, rotate clockwise, duplicate or remove. Use Undo to restore an edit.',
@@ -166,7 +167,7 @@ export const guides = [
     'compress-pdf',
     'Compress PDF',
     'Compress PDF – Reduce Scanned File Size',
-    'Reduce scanned PDF size using JPEG compression in your browser. Open a scanned document. Choose Balanced or Smaller file. Compression rasterises pages.',
+    'Shrink a scanned PDF with three JPEG quality settings. Compare the output size before downloading. Pages become images and lose selectable text.',
     [
       'Open a scanned document. Choose Balanced or Smaller file.',
       'Compress the PDF and compare the download size with the original.',
@@ -182,7 +183,7 @@ export const guides = [
     'pdf-to-images',
     'PDF to Images',
     'PDF to Images – Convert Pages to JPG or PNG',
-    'Convert PDF pages to JPG or PNG in your browser. Open a PDF and enter the pages you need. Your files stay on this device.',
+    'Save a PDF page as a JPG or PNG image. Select a range for a ZIP of individual images up to 2,800 pixels on the longer edge.',
     [
       'Open a PDF and enter the pages you need.',
       'Choose JPG for photographs or PNG for sharp text.',
@@ -198,7 +199,7 @@ export const guides = [
     'pdf-to-text',
     'PDF to Text',
     'PDF to Text – Extract Selectable Text',
-    'Extract selectable PDF text to a TXT file in your browser. Choose a document with selectable text. Your files stay on this device.',
+    'Extract selectable text from a PDF or a page range. Download plain text or open it in Text Cleaner. For scanned pages, use PDF OCR.',
     [
       'Choose a document with selectable text.',
       'Limit extraction to a range if needed.',
@@ -262,7 +263,7 @@ export const guides = [
     'pdf-watermark-page-numbers',
     'PDF Watermark & Page Numbers',
     'Add Watermarks and Page Numbers to PDF',
-    'Add a watermark or page numbers to a PDF in your browser. Choose the document and arrange the pages first. Your files stay on this device.',
+    'Stamp a centred text watermark, add page numbers or apply both. Reorder pages before numbering and save a new PDF on your device.',
     [
       'Choose the document and arrange the pages first.',
       'Enter a short watermark, enable page numbers or use both.',
@@ -430,15 +431,30 @@ export function viewFor(path: string) {
 }
 export function schema(page: Page) {
   const url = base + page.path;
+  const site = { '@id': base + '/#website' };
+  const common = {
+    '@context': 'https://schema.org',
+    name: page.name,
+    url,
+    description: page.description,
+    inLanguage: 'en',
+  };
   if (page.path === '/')
-    return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Sarkari247', url };
+    return {
+      ...common,
+      ...site,
+      '@type': 'WebSite',
+      alternateName: ['Sarkari 247', 'sarkari247.com'],
+    };
+  const guide = guides.find((g) => g.path === page.path);
+  const category = categories.find((c) => c.path === page.path);
   const items = [
     home,
-    ...(page.path.startsWith('/tools/') && page.path !== directory.path ? [directory] : []),
+    ...(guide || category ? [directory] : []),
+    ...(guide ? [categoryFor(guide.id)] : []),
     page,
   ];
-  return {
-    '@context': 'https://schema.org',
+  const breadcrumb = {
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
@@ -446,5 +462,27 @@ export function schema(page: Page) {
       name: item.name,
       item: base + item.path,
     })),
+  };
+  const entries = category?.ids.map(byId) ?? (page.path === directory.path ? guides : undefined);
+  return {
+    ...common,
+    '@type': entries ? 'CollectionPage' : page.path === '/about/' ? 'AboutPage' : 'WebPage',
+    isPartOf: site,
+    breadcrumb,
+    ...(entries
+      ? {
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: entries.length,
+            itemListOrder: 'https://schema.org/ItemListUnordered',
+            itemListElement: entries.map((item, i) => ({
+              '@type': 'ListItem',
+              name: item.name,
+              url: base + item.path,
+              position: i + 1,
+            })),
+          },
+        }
+      : {}),
   };
 }

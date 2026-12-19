@@ -1,3 +1,5 @@
+import { categoryFor } from '../content/categories';
+import { toolHelp } from '../content/tool-help';
 import { base, byId, guides, pageFor, schema, viewFor } from '../content/search';
 const get = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 export function address(view: string) {
@@ -52,6 +54,12 @@ export function updatePage(view: string) {
     get('#clean').classList.toggle('primary', !counting);
     get('#text .edit-actions').prepend(get(counting ? '#count' : '#clean'));
   }
+  const group = categoryFor(guide.id);
+  get('#guide-category').textContent = group.name;
+  get('#guide-category').setAttribute('href', group.path);
+  const [question, answer] = toolHelp[guide.id]!;
+  get('#guide-question').textContent = question;
+  get('#guide-answer').textContent = answer;
   get('#guide-name').textContent = guide.name;
   get('#guide-heading').textContent = 'How to use ' + guide.name;
   get('#guide-example').textContent = guide.example;

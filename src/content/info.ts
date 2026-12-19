@@ -9,7 +9,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
     sections: [
       [
         'An independent tools website',
-        'Sarkari247 helps people prepare files, edit text and calculate dates. It is independently operated and has no affiliation with a government department. We do not take applications, publish official decisions or certify documents.',
+        'Vijay Raghuwanshi built Sarkari247 to help people prepare files, edit text and calculate dates. It is independently operated and has no affiliation with a government department. We do not take applications, publish official decisions or certify documents.',
       ],
       [
         'Why the tools work together',
@@ -91,9 +91,9 @@ export const infoPages: (Page & { sections: string[][] })[] = [
   {
     path: '/workflows/',
     name: 'Tool workflows',
-    title: 'Prepare Photos, Signatures and Text for Online Forms',
+    title: 'Prepare Photos, PDFs, Signatures & Text for Online Forms',
     description:
-      'Follow three practical workflows to size a photo, prepare a readable signature or shorten pasted text before submitting an online form.',
+      'Prepare application photos and signatures, combine documents, convert photos to PDF and check text limits with five step-by-step workflows.',
     sections: [
       [
         'Prepare an application photo',
@@ -102,6 +102,14 @@ export const infoPages: (Page & { sections: string[][] })[] = [
       [
         'Keep a signature readable',
         'Crop empty margins without cutting through the strokes. Straighten the baseline and review the corners. If the form requires JPEG, choose a white background. Inspect thin lines at the final size before submitting.',
+      ],
+      [
+        'Combine a cover letter and certificates',
+        'Open Merge PDF and add the cover letter first. Select Show previews and check that each certificate is upright. Reorder pages in the organizer if needed. Add page numbers after the order is final, then open the downloaded copy to check that the last certificate is present.',
+      ],
+      [
+        'Turn phone photos into one PDF',
+        'Rotate photos so the text reads upright and crop out the surrounding desk. In Images to PDF, put the photos in reading order and select Fit entire image to keep all four corners. Inspect small print and stamps before submitting.',
       ],
       [
         'Fit text into a character limit',

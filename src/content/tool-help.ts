@@ -1,0 +1,95 @@
+// A common decision or recovery step for each live tool.
+export const toolHelp: Record<string, [string, string]> = {
+  T01: [
+    'What if my photo still exceeds the KB limit?',
+    'If the form allows smaller dimensions, reduce the width and height first. If the exact dimensions are mandatory, keep them and try a lower JPEG quality. Check that small details are still legible.',
+  ],
+  T02: [
+    'Why does changing the width also change the height?',
+    'The aspect ratio lock keeps the original proportions. To turn a square into a 300 × 400 portrait, crop to 3:4 before resizing. Stretching the original would change the shape of the subject.',
+  ],
+  T03: [
+    'How can I straighten a scan without losing a corner?',
+    'Adjust the rotation first. Then move the crop edges inward until no blank triangles remain. If that cuts off a stamp or signature, go back to the original and use a smaller angle.',
+  ],
+  T04: [
+    'Why did my transparent background turn white?',
+    'JPEG stores a colour at every pixel. Choose a background before converting to JPG, or use PNG if you need a transparent logo or signature.',
+  ],
+  T05: [
+    'Can I combine photos with an existing PDF?',
+    'Convert the photos to a PDF first. Add that document beside your existing PDF, check where the photo pages appear and move them into place before merging.',
+  ],
+  T06: [
+    'How do I remove a cover page from a 12-page file?',
+    'Enter 2-12 and keep the separate files option off. The download will contain the remaining eleven pages in one document. Use separate files only if you want a ZIP.',
+  ],
+  T07: [
+    'Why are there white borders around my photo?',
+    'The photo and the sheet may have different proportions. Fit keeps the entire picture on the sheet. To use more of the page, choose a matching orientation or crop the photo before conversion.',
+  ],
+  T08: [
+    'How do I fix a scan that starts with the last page?',
+    'Reverse the page order once, then preview the first and last sheets. If the text is upside down too, rotate those pages separately. Changing order alone does not turn the page.',
+  ],
+  T09: [
+    'Why is my character count different from the form?',
+    'A joined emoji can look like one symbol but contain several Unicode characters. A form might also count new lines or use a byte limit. Compare the counters with a short sample before shortening your draft.',
+  ],
+  T10: [
+    'Can I clean text copied from a two-column PDF?',
+    'Check the reading order first. Extra space can be cleaned automatically, but two columns may have been copied as alternating lines. Copy one column at a time if the sentences are mixed.',
+  ],
+  T11: [
+    'Why can a file pass the size check and still fail an upload?',
+    'The receiving site can also check pixel dimensions, format or the contents of the document. Compare each requirement individually and check the exact file you intend to upload.',
+  ],
+  T12: [
+    'How is a percentage point different from a percentage change?',
+    'A score rising from 60% to 75% gains 15 percentage points. Relative to the original score, that is a 25% increase because 15 divided by 60 equals 0.25.',
+  ],
+  T13: [
+    'Which date should I use for an age cut-off?',
+    'Use the date specified in the notice even if you apply earlier. Someone born on 10 June 2005 is 19 on 9 June 2025 and turns 20 the next day. Check the notice for any special rules.',
+  ],
+  T14: [
+    'Does the calculation include both dates?',
+    'Monday to Friday spans four elapsed days. Include both dates to count five calendar days. Weekday totals do not automatically exclude local holidays.',
+  ],
+  T15: [
+    'Why do MB and MiB give different answers?',
+    'One MB means 1,000,000 bytes. One MiB means 1,048,576 bytes. For a strict upload limit compare the original byte count with the unit used by the receiving service.',
+  ],
+  T17: [
+    'Can valid JSON still contain a mistake?',
+    'Yes. A repeated key can change which value another program reads. Check duplicate key warnings and verify that the names and value types match what the receiving application expects.',
+  ],
+  T19: [
+    'Why is my compressed PDF larger?',
+    'A text document can store letters more compactly than a full-page image. Keep the original if the copy grows. If only a few pages are required, extracting them can reduce size while retaining selectable text.',
+  ],
+  T20: [
+    'Should I use JPG or PNG for a PDF page?',
+    'Choose PNG for small print, diagrams and sharp edges. Try JPG for a page dominated by a photograph if file size matters. Inspect the saved page at full size.',
+  ],
+  T21: [
+    'Why is the extracted text empty or incomplete?',
+    'A scanned page can look like ordinary text but contain only an image. Try PDF OCR on the missing pages. If one document mixes scans and digital text, compare the result with each original page.',
+  ],
+  T22: [
+    'Can I add page numbers without a watermark?',
+    'Leave the watermark field empty and keep Number pages selected. Check the page order before exporting. The first page in that order receives number 1.',
+  ],
+  T23: [
+    'How can I print different page sizes on A4?',
+    'Choose A4, match the orientation of each page and set a minimum margin. The content is scaled proportionally, so two edges may have more whitespace. Check the comparison before printing.',
+  ],
+  T24: [
+    'Can I change a word already in the PDF?',
+    'The text tool places a new note on the page. To correct the original wording, edit the source document and export it again. Covering a word with a drawing can leave the original text recoverable.',
+  ],
+  T25: [
+    'How do I improve Hindi OCR results?',
+    'Rotate sideways pages before recognition. Choose Hindi for Devanagari-only pages and Hindi + English for mixed text. Compare vowel marks, names and reference numbers with the scan before downloading.',
+  ],
+};

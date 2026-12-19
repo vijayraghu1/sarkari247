@@ -23,6 +23,7 @@ for (const required of [
   'tools/index.html',
   '404.html',
   '_headers',
+  '_redirects',
   'mark.svg',
   'theme.js',
   'toolbox.svg',
@@ -44,6 +45,15 @@ const canonicalPages = assets
 assert.deepEqual(urls.sort(), canonicalPages.sort());
 const robots = readFileSync('dist/robots.txt', 'utf8');
 assert(robots.includes('Sitemap: ' + base + '/sitemap.xml') && !/Disallow:/i.test(robots));
+const grouped = [];
+const tools = urls.filter((url) => url.startsWith(base + '/tools/') && url !== base + '/tools/');
+for (const line of readFileSync('dist/_redirects', 'utf8').trim().split(/\r?\n/)) {
+  const [from, to, status] = line.split(/\s+/);
+  assert(
+    from.startsWith('/p/') && !from.includes('*') && urls.includes(base + to) && status === '301',
+    line,
+  );
+}
 const titles = new Set(),
   descriptions = new Set(),
   links = new Set();
@@ -51,7 +61,7 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
+    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
@@ -86,8 +96,33 @@ for (const path of assets) {
       const schema = JSON.parse(
         html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1] ?? 'null',
       );
-      assert.equal(schema['@type'], path === 'index.html' ? 'WebSite' : 'BreadcrumbList');
-      assert.equal(schema.url ?? schema.itemListElement.at(-1).item, url);
+      assert.equal(schema.url, url);
+      assert.match(html, /rel="preload" [^>]*as="font"/);
+      assert(html.includes('property="og:title" content="' + title + '"'), path);
+      assert(html.includes('name="twitter:description" content="' + description + '"'), path);
+      if (path === 'index.html') assert.equal(schema['@type'], 'WebSite');
+      else {
+        assert.equal(schema.breadcrumb['@type'], 'BreadcrumbList');
+        const crumbs = schema.breadcrumb.itemListElement;
+        assert.equal(crumbs.at(-1).item, url);
+        for (const [i, entry] of crumbs.entries()) {
+          assert.equal(entry.position, i + 1);
+          assert(urls.includes(entry.item));
+        }
+      }
+      if (path.startsWith('categories/') || path === 'tools/index.html') {
+        assert.equal(schema['@type'], 'CollectionPage');
+        const list = schema.mainEntity.itemListElement.map((item) => item.url);
+        assert.equal(list.length, schema.mainEntity.numberOfItems);
+        for (const href of list)
+          assert(html.includes('href="' + href.slice(base.length) + '"'), href);
+        if (path.startsWith('categories/')) grouped.push(...list);
+        else assert.deepEqual(list.sort(), tools);
+      }
+      if (tools.includes(url)) {
+        assert.match(html, /id="guide-question">[^<]+<\/h2>/);
+        assert.match(html, /id="guide-answer">[^<]+<\/p>/);
+      }
       if (/^tools\/[^/]+\//.test(path))
         assert(
           html.includes('id="guide-heading">How to use ') && html.includes('id="guide-example">'),
@@ -174,6 +209,7 @@ for (const path of assets) {
       'decoder-license.txt',
       'pdf-license.txt',
       '_headers',
+      '_redirects',
     ].includes(path)
   ) {
     totals[path.split('.').at(-1)] += path.endsWith('.woff2')
@@ -181,6 +217,7 @@ for (const path of assets) {
       : gzipSync(data).byteLength;
   }
 }
+assert.deepEqual(grouped.sort(), tools);
 const headers = readFileSync('dist/_headers', 'utf8');
 for (const url of urls) assert(links.has(url), 'Unlinked page ' + url);
 assert(!/noindex|nofollow/i.test(headers));

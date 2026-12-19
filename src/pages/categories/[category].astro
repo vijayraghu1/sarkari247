@@ -1,0 +1,112 @@
+---
+import Site from '../../layouts/Site.astro';
+import Brand from '../../components/Brand.astro';
+import Footer from '../../components/Footer.astro';
+import { categories } from '../../content/categories';
+import { byId } from '../../content/search';
+export function getStaticPaths() {
+  return categories.map((group) => ({
+    params: { category: group.path.split('/')[2]! },
+    props: { group },
+  }));
+}
+const { group } = Astro.props;
+const advice: Record<string, string[][]> = {
+  pdf: [
+    [
+      'Can you select a line of text?',
+      'If you can copy a sentence from the page, use PDF to Text. If the whole page behaves like one photo, use PDF OCR and check names and numbers against the scan. Both export text files.',
+    ],
+    [
+      'Combining photos and PDFs',
+      'Turn the photos into a PDF first. Merge that file with the other documents, check page order in the organizer, then apply page numbers so they follow the final sequence.',
+    ],
+    [
+      'Keeping a document searchable',
+      'Compress PDF turns pages into images. If you need selectable text, try extracting only the required pages first. The shared PDF workspace accepts up to 10 files, 30 MB combined and 300 pages.',
+    ],
+  ],
+  images: [
+    [
+      'Which measurement is wrong?',
+      'Pixels describe the width and height of a picture. KB and MB describe its file size. A 300 × 400 photo can still exceed a 50 KB limit, even when its dimensions are correct.',
+    ],
+    [
+      'Photo upload checklist',
+      'Crop to the required shape, resize to the exact dimensions, then compress the final file. For a 300 × 400 portrait, start with a 3:4 crop. Check the downloaded copy, especially after changing format.',
+    ],
+    [
+      'Preparing a signature',
+      'Leave enough space around the strokes and inspect the result at its actual size. Use PNG to retain transparency when the form accepts it. For JPEG, check the background colour before saving.',
+    ],
+  ],
+  calculators: [
+    [
+      'Age or days between dates?',
+      'For eligibility on an application deadline, enter that deadline as the comparison date in Age Calculator. For a study schedule use Date Difference and decide whether the first day counts.',
+    ],
+    [
+      'Marks and percentage change',
+      'A score of 72 out of 90 is 80%. Going from 72 to 90 is a 25% increase because the starting value is 72. Choose the calculation that matches your question.',
+    ],
+    [
+      'Check the unit on the form',
+      'A 2 MB file limit means 2,000 KB in decimal units. A 2 MiB limit means 2,048 KiB. Match the exact labels before comparing a file with the limit.',
+    ],
+  ],
+  text: [
+    [
+      'Counting a form answer',
+      'Paste the unedited answer into Word & Character Counter first. Spaces, new lines and emoji can affect a character limit differently from a word limit. Compare with the form’s own counter.',
+    ],
+    [
+      'When to keep spaces',
+      'Text Cleaner is useful for extra spaces copied from PDFs. Review the result before replacing the original. In tables, code and poetry, spacing can carry meaning.',
+    ],
+    [
+      'Checking a JSON file',
+      'Use the JSON validator before changing whitespace. Look at the reported line and column, fix the syntax, then choose readable indentation or a compact copy. Check duplicate keys before importing the file.',
+    ],
+  ],
+};
+---
+
+<Site page={group}>
+  <header class="wrap bar">
+    <Brand />
+    <a href="/tools/">All Tools</a>
+  </header>
+  <main class="wrap guide">
+    <nav aria-label="Breadcrumb">
+      <a href="/">Home</a> / <a href="/tools/">All Tools</a> / {group.name}
+    </nav>
+    <h1>{group.name}</h1>
+    <p>{group.description}</p>
+    <ul class="category-links">
+      {group.ids.map((id: string) => {
+        const tool = byId(id);
+        return (
+          <li>
+            <a href={tool.path}>{tool.name}</a>
+            <p>{tool.description}</p>
+          </li>
+        );
+      })}
+    </ul>
+    {advice[Astro.params.category!]!.map(([question, answer]) => (
+      <section>
+        <h2>{question}</h2>
+        <p>{answer}</p>
+      </section>
+    ))}
+    <h2>Explore other tools</h2>
+    <div class="related">
+      {categories
+        .filter((g) => g.path !== group.path)
+        .map((g) => (
+          <a href={g.path}>{g.name}</a>
+        ))}
+    </div>
+  </main>
+  <Footer />
+</Site>

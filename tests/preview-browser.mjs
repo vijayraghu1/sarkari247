@@ -76,11 +76,22 @@ try {
     const path = new URL(url).pathname;
     await page.goto(origin + path);
     await fit();
-    assert.equal(await page.locator('footer strong').innerText(), 'Vijay Raghuwanshi');
+    assert.equal(await page.locator('.footer-credit strong').innerText(), 'Vijay Raghuwanshi');
     assert.equal(await page.locator('h1:visible').count(), 1, path);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), url);
+    const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    assert.equal(data.url, url);
+    if (path.startsWith('/categories/')) {
+      assert.equal(await page.locator('.category-links a').count(), data.mainEntity.numberOfItems);
+      await accessibility();
+    }
     if (path.startsWith('/tools/') && path !== '/tools/') {
       assert(await page.locator('#guide').isVisible());
+      assert(await page.locator('#guide-answer').isVisible());
+      assert.equal(
+        new URL(data.breadcrumb.itemListElement.at(-2).item).pathname,
+        await page.locator('#guide-category').getAttribute('href'),
+      );
       assert.equal(
         await page.locator('h1').innerText(),
         await page.locator('#guide-name').innerText(),

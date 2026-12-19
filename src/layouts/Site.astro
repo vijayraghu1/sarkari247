@@ -1,4 +1,5 @@
 ---
+import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import '../styles/base.css';
 import '../styles/responsive.css';
 import '../styles/workspace.css';
@@ -18,12 +19,14 @@ const canonical = page ? base + page.path : '';
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin="anonymous" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {page ? (
       <>
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content={page.description} />
         <link rel="canonical" href={canonical} />
+        <meta property="og:locale" content="en_IN" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Sarkari247" />
         <meta property="og:title" content={title} />
@@ -41,7 +44,7 @@ const canonical = page ? base + page.path : '';
         <script
           is:inline
           type="application/ld+json"
-          set:html={JSON.stringify(schema(page))}
+          set:html={JSON.stringify(schema(page)).replaceAll('<', '\\u003c')}
         ></script>
       </>
     ) : (
