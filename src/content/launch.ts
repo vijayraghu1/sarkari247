@@ -159,6 +159,15 @@ export const catalog = [
   ],
   ['T21', 'PDF to Text', 'PDF', 'Extract selectable text.', 'text', 'red', 'extract txt copy'],
   [
+    'T28',
+    'PDF Form Filler',
+    'PDF',
+    'Fill fields and save a copy.',
+    'edit',
+    'red',
+    'fill forms online application checkbox acroform type editable flatten dropdown radio bharna bharo',
+  ],
+  [
     'T27',
     'Word to PDF',
     'PDF',

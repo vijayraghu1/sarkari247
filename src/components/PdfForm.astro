@@ -1,0 +1,101 @@
+---
+import Icon from './Icon.astro';
+import DropArt from './DropArt.astro';
+import '../styles/pdf-form.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+---
+
+<section id="pdf-form" class="wrap text-desk" hidden={!active} aria-labelledby="form-title">
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / PDF
+  </div>
+  <div class="text-head">
+    <Heading class="page-title" id="form-title" tabindex="-1">
+      PDF Form Filler
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="form-grid">
+    <div>
+      <div id="form-drop">
+        <DropArt type="pdf" />
+        <strong id="form-name">Drop a fillable PDF here</strong>
+        <span id="form-size">One PDF up to 30 MB</span>
+        <button id="form-add" class="primary">
+          Choose PDF
+        </button>
+        <input type="file" id="form-picker" accept="application/pdf,.pdf" hidden />
+      </div>
+      <div id="form-preview" hidden>
+        <div class="form-bar">
+          <button class="link" id="form-prev">
+            Previous
+          </button>
+          <strong id="form-page" aria-live="polite"></strong>
+          <button class="link" id="form-next">
+            Next
+          </button>
+        </div>
+        <p id="form-view" class="notice"></p>
+        <button id="form-jump" class="link">
+          Go to form controls ↓
+        </button>
+        <img id="form-image" alt="PDF page preview" hidden />
+      </div>
+    </div>
+    <div class="age-inputs" id="form-panel">
+      <div id="form-start">
+        <h2>Fill in your PDF</h2>
+        <p>
+          Enter text, check boxes and select options. Required fields are marked. Save a copy you
+          can edit later or flatten your answers for printing.
+        </p>
+        <p>
+          Scanned or printed form? <a href="/tools/pdf-editor/">Add text in PDF Editor</a>.
+        </p>
+      </div>
+      <div id="form-edit" hidden>
+        <div class="form-bar">
+          <h2>Form fields</h2>
+          <button class="link" id="form-restore">
+            Reset answers
+          </button>
+        </div>
+        <p id="form-progress" class="notice"></p>
+        <button id="form-review" class="link">
+          View page preview ↑
+        </button>
+        <div id="form-fields"></div>
+        <label for="form-format">Save as</label>
+        <select id="form-format">
+          <option value="edit">Editable PDF</option>
+          <option value="flat">Flattened PDF</option>
+        </select>
+        <p class="notice" id="form-tip"></p>
+      </div>
+      <p id="form-status" role="status"></p>
+      <button class="primary" id="form-create" hidden>
+        Create filled PDF
+      </button>
+      <button class="link" id="form-cancel" hidden>
+        Cancel
+      </button>
+      <a class="primary" id="form-download" download="filled-form.pdf" hidden>
+        Download PDF
+      </a>
+      <button id="form-editor" class="link" hidden>
+        Open in PDF Editor
+      </button>
+      <button id="form-clear" class="link" hidden>
+        Clear form
+      </button>
+    </div>
+  </div>
+  <p class="notice">
+    Supports standard AcroForm fields, up to 250 fields and 300 pages. Signed, scripted,
+    password-protected and XFA forms are unsupported. Check the saved copy before sharing.
+  </p>
+</section>

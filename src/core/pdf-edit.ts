@@ -63,7 +63,12 @@ function detachLinks(doc: PDFDocument) {
   }
   return removed;
 }
-function inspect(doc: PDFDocument, discardCollection = false, removed?: Set<PDFDict>) {
+function inspect(
+  doc: PDFDocument,
+  discardCollection = false,
+  removed?: Set<PDFDict>,
+  allowForm = false,
+) {
   const disallowed = (name: string) =>
     blocked.has(name) && !(discardCollection && collectionNames.has(name));
   const seen = new Set<PDFObject>();
@@ -86,6 +91,36 @@ function inspect(doc: PDFDocument, discardCollection = false, removed?: Set<PDFD
     if (item instanceof PDFDict)
       for (const [key, value] of item.entries()) {
         const name = key.decodeText();
+        // Permit field dictionaries only in the dedicated form reader. Other tools
+        // and flattened output still require fully static pages.
+        if (allowForm) {
+          const n = PDFName.of;
+          if (item === doc.catalog && name === 'AcroForm') {
+            walk(value, depth + 1);
+            continue;
+          }
+          if (item.get(n('Subtype')) === n('Widget')) {
+            if ((name === 'Type' && value === n('Annot')) || name === 'Subtype') continue;
+            if (name === 'A')
+              throw new Error('This PDF contains a field action. Use a form without actions.');
+          }
+          if (name === 'Annots') {
+            const a = doc.context.lookup(value);
+            if (
+              !(a instanceof PDFArray) ||
+              a.size() > 1500 ||
+              a.asArray().some((ref) => {
+                const d = doc.context.lookup(ref);
+                return !(d instanceof PDFDict) || d.get(n('Subtype')) !== n('Widget');
+              })
+            )
+              throw new Error(
+                'This PDF contains links or non-form annotations. Use a form with only fillable fields.',
+              );
+            walk(value, depth + 1);
+            continue;
+          }
+        }
         // Only these entries of validated, detached dictionaries get an import exception.
         // Reopening the rebuilt file below uses the strict checks with no exceptions.
         if (removed?.has(item)) {
@@ -142,6 +177,24 @@ async function readDocument(file: Blob) {
 export async function openStatic(file: Blob) {
   const doc = await readDocument(file);
   inspect(doc);
+  return doc;
+}
+export async function openForm(file: Blob) {
+  if (!file.size || file.size > 30000000) throw new Error('Choose a PDF up to 30 MB.');
+  const doc = await readDocument(file);
+  const acro = doc.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
+  if (acro?.has(PDFName.of('XFA')))
+    throw new Error('This PDF uses XFA. Choose a standard AcroForm PDF.');
+  try {
+    inspect(doc, false, undefined, true);
+  } catch (e) {
+    if (e instanceof Error && e.message === unsupported)
+      throw new Error(
+        'This PDF contains unsupported actions, signatures or attachments. Choose an unsigned form without scripts.',
+        { cause: e },
+      );
+    throw e;
+  }
   return doc;
 }
 export async function preparePdf(

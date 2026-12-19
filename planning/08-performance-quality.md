@@ -67,6 +67,7 @@ Every row also needs an empty, invalid, boundary and cancellation/reset case whe
 | T25 | PDF OCR | Test scanned text, language choice, cancellation and corrected downloads. |
 | T26 | PDF to Word | Reopen DOCX files and check page selection, paragraphs, breaks, Hindi and English OCR, empty scans and cancellation. |
 | T27 | Word to PDF | Reopen PDFs and check text, Hindi glyphs, breaks, tables, pictures, size, preview, cancellation and handoff. |
+| T28 | PDF Form Filler | Test field detection, required fields, text, checkboxes, radio groups, choices, previews and editable and flattened downloads. |
 | T24 | PDF Editor & Annotation | Check page targeting, mark placement, undo and text extraction. |
 | T23 | PDF Crop, Resize & Margins | Check cropped and rotated pages, paper size, retained text, margins and unselected pages. |
 | T22 | PDF Watermark & Page Numbers | Reopen pages and verify numbering and watermark. |

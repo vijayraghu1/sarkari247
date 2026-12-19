@@ -37,6 +37,7 @@ const definitions = {
   T25: ['pdf', 'text'],
   T26: ['pdf', 'docx'],
   T27: ['docx', 'pdf'],
+  T28: ['pdf', 'pdf'],
   T24: ['pdf', 'pdf'],
   T23: ['pdf', 'pdf'],
 } as const satisfies Record<ToolId, readonly [Port, Port]>;
@@ -72,6 +73,7 @@ export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolI
       'T25',
       'T26',
       'T27',
+      'T28',
       'T24',
       'T23',
     ].includes(id)

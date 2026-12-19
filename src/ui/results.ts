@@ -91,6 +91,7 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
       if (blob.type === 'application/pdf' && blob.size <= 30000000)
         routes = [
           ['#organize', 'Organize pages'],
+          ['#pdf-form', 'Fill form'],
           ['#merge', 'Merge PDF'],
           ['#compressPdf', 'Compress PDF'],
           ['#annotate', 'PDF editor'],

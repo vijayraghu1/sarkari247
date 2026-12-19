@@ -226,6 +226,22 @@ export const guides = [
     ['T27', 'T21', 'T25', 'T08'],
   ),
   tool(
+    'T28',
+    'pdf-form',
+    'pdf-form-filler',
+    'PDF Form Filler',
+    'PDF Form Filler – Fill & Save PDF Forms Online',
+    'Fill interactive PDF forms on your device. Enter text, tick boxes and select options. Preview answers and download an editable or flattened copy for free.',
+    [
+      'Choose an interactive PDF. Check the field labels against the preview and move between pages.',
+      'Enter your answers and complete required fields. Review existing values before saving.',
+      'Choose an editable or flattened copy. Create the filled PDF, check each page and download it.',
+    ],
+    'Fill in a name and address, choose a district and tick a declaration. Keep an editable copy for corrections. For submission, check which format the recipient accepts.',
+    'One AcroForm PDF up to 30 MB, 300 pages and 250 fields. Signed, encrypted, scripted and XFA forms are unsupported. Use PDF Editor for static pages. Flattening removes interactive controls and is not secure redaction.',
+    ['T24', 'T08', 'T11', 'T05'],
+  ),
+  tool(
     'T27',
     'word-pdf',
     'word-to-pdf',
@@ -271,7 +287,7 @@ export const guides = [
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
     'Marks become page content. Existing text cannot be rewritten or securely redacted. A drawn signature is a visual mark without certificate verification. Use up to 300 pages and 30 MB.',
-    ['T08', 'T23', 'T22', 'T05'],
+    ['T28', 'T08', 'T23', 'T22'],
   ),
   tool(
     'T23',

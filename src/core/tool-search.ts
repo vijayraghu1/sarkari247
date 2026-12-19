@@ -33,6 +33,10 @@ const synonyms: Record<string, string> = {
   गिनती: 'count',
   शब्द: 'word',
   वर्ड: 'word',
+  फॉर्म: 'form',
+  फ़ॉर्म: 'form',
+  भरें: 'fill',
+  भरना: 'fill',
   प्रतिशत: 'percent',
   घुमाएं: 'rotate',
   से: 'to',
@@ -114,7 +118,15 @@ export function searchIntent(raw: string) {
   const has = (s: string) => words.includes(s);
   let id = '';
   const word = words.findIndex((w) => ['word', 'docx', 'doc'].includes(w));
-  if (pdf >= 0 && word >= 0) id = word < pdf ? 'T27' : 'T26';
+  if (
+    has('form') ||
+    has('forms') ||
+    has('fillable') ||
+    has('acroform') ||
+    (pdf >= 0 && has('fill'))
+  )
+    id = 'T28';
+  else if (pdf >= 0 && word >= 0) id = word < pdf ? 'T27' : 'T26';
   else if (pdf >= 0 && image >= 0 && !has('ocr') && !has('text')) id = pdf < image ? 'T20' : 'T07';
   else if (has('check') || has('checker')) id = has('json') ? 'T17' : 'T11';
   else if (pdf >= 0 && has('merge')) id = 'T05';

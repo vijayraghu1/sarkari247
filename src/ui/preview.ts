@@ -11,6 +11,7 @@ import { attachPdfDesk } from './pdf-desk';
 import { pdfModes, type PdfMode } from '../core/pdf-pages';
 import { attachPhotoPdf } from './photo-pdf';
 import { attachWordPdf } from './word-pdf';
+import { attachForm } from './form-desk';
 import { searchIntent, toolScore } from '../core/tool-search';
 import { storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -264,6 +265,10 @@ function changePage(path: string, directEntry = false) {
   const text = path === '#text' || path === '#count';
   const pdf = path === '#images-pdf';
   const docx = path === '#word-pdf';
+  const filling = path === '#pdf-form';
+  one('#pdf-form').hidden = !filling;
+  if (!filling) formDesk.stop();
+  else formDesk.show();
   one('#word-pdf').hidden = !docx;
   if (!docx) wordPdf.stop();
   one('#images-pdf').hidden = !pdf;
@@ -284,7 +289,17 @@ function changePage(path: string, directEntry = false) {
   if (editing) pdfDesk.show(pdfView);
   else pdfDesk.stop();
   home.hidden =
-    docx || editing || json || percent || desk || text || pdf || age || difference || units;
+    filling ||
+    docx ||
+    editing ||
+    json ||
+    percent ||
+    desk ||
+    text ||
+    pdf ||
+    age ||
+    difference ||
+    units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   switchTool.hidden = !home.hidden;
@@ -299,25 +314,27 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      docx
-        ? '#word-title'
-        : editing
-          ? '#pages-title'
-          : json
-            ? '#json-title'
-            : percent
-              ? '#pct-title'
-              : units
-                ? '#unit-title'
-                : difference
-                  ? '#diff-title'
-                  : age
-                    ? '#age-title'
-                    : pdf
-                      ? '#pdf-title'
-                      : text
-                        ? '#text-title'
-                        : '#workspace-heading',
+      filling
+        ? '#form-title'
+        : docx
+          ? '#word-title'
+          : editing
+            ? '#pages-title'
+            : json
+              ? '#json-title'
+              : percent
+                ? '#pct-title'
+                : units
+                  ? '#unit-title'
+                  : difference
+                    ? '#diff-title'
+                    : age
+                      ? '#age-title'
+                      : pdf
+                        ? '#pdf-title'
+                        : text
+                          ? '#text-title'
+                          : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -650,11 +667,26 @@ function openWord(file: File) {
 }
 const files = attachWorkspace(navigate, sendText, openWord);
 const pdfDesk = attachPdfDesk(navigate, sendText);
+const formDesk = attachForm((file) => {
+  if (pdfDesk.hasFiles()) {
+    if (!confirm('Replace the PDF list and its unsaved edits with this document?')) return;
+    pdfDesk.reset();
+  }
+  navigate('#annotate');
+  void pdfDesk.add([file]);
+});
 const wordPdf = attachWordPdf((file) => {
   if (pdfDesk.hasFiles() && !confirm('Add the converted PDF to your current PDF list?')) return;
   navigate('#organize');
   void pdfDesk.add([file]);
 });
+one('#workspace-form').onclick = () => {
+  const file = files.pdf();
+  if (file) {
+    navigate('#pdf-form');
+    void formDesk.add(file);
+  }
+};
 one('#workspace-pdf').onclick = () => {
   const file = files.pdf();
   if (!file) return;
@@ -715,6 +747,11 @@ hero.ondrop = (event) => {
 const results = attachResults(
   (file, view) => {
     if (shared) return;
+    if (view === '#pdf-form') {
+      navigate(view);
+      void formDesk.add(file);
+      return;
+    }
     if (view === '#word-pdf') {
       openWord(file);
       return;
@@ -768,6 +805,7 @@ function resetSession(enabled: boolean) {
   pdfDesk.reset();
   photoPdf.reset();
   wordPdf.reset();
+  formDesk.reset();
   shared = enabled;
   files.setWorkflow(false);
   files.reset();

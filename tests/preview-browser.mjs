@@ -1,6 +1,7 @@
 import { journeys } from './journeys.mjs';
 import { wordChecks } from './pdf-word.mjs';
 import { docxChecks } from './word-pdf.mjs';
+import { formChecks } from './pdf-form.mjs';
 import assert from 'node:assert/strict';
 import console from 'node:console';
 import { URL } from 'node:url';
@@ -79,6 +80,7 @@ try {
   await journeys(page, origin, fit);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
+  await formChecks(page, origin, fit, accessibility);
   await page.setViewportSize({ width: 360, height: 800 });
   for (const url of urls) {
     const path = new URL(url).pathname;
@@ -205,7 +207,7 @@ try {
     if ([1536, 390].includes(width))
       await page.screenshot({ path: 'test-results/home-' + width + '.png' });
     await click('[data-filter="PDF"]');
-    assert.equal(await visible(), 13);
+    assert.equal(await visible(), 14);
     await click('#expand');
     assert.equal(await visible(), urls.filter((url) => /\/tools\/[^/]+\/$/.test(url)).length);
     await fit();

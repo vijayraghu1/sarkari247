@@ -7,6 +7,7 @@ type Action =
   | 'scanCheck'
   | 'ocr'
   | 'reader'
+  | 'formPreview'
   | 'compare'
   | 'preview'
   | 'compressPdf'
@@ -71,7 +72,7 @@ export async function renderPdf(
           const rotation = (p.rotate + ref.turn + 360) % 360;
           const { width, height } = p.getViewport({ scale: 1, rotation });
           const max =
-            action === 'reader'
+            action === 'reader' || action === 'formPreview'
               ? 2200
               : action === 'compare'
                 ? 800
@@ -97,7 +98,8 @@ export async function renderPdf(
           await p.render({
             canvas,
             viewport,
-            annotationMode: AnnotationMode.DISABLE,
+            annotationMode:
+              action === 'formPreview' ? AnnotationMode.ENABLE : AnnotationMode.DISABLE,
             background: 'white',
           }).promise;
           if (readScan) {

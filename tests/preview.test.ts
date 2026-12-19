@@ -10,7 +10,7 @@ describe('catalog', () => {
     expect(lookup('20 KB')).toContain('T01');
     expect(lookup('birthday')).toEqual(['T13']);
     expect(lookup('<script>')).toEqual([]);
-    expect(lookup('  ')).toHaveLength(27);
+    expect(lookup('  ')).toHaveLength(28);
   });
   it('accepts only unique, known IDs from storage', () => {
     expect(storedIds('["T01","T01","X",42]', ['T01'])).toEqual(['T01']);
@@ -18,7 +18,7 @@ describe('catalog', () => {
   });
   it('defines five paths using existing tools', () => {
     const ids = new Set(catalog.map((item) => item[0]));
-    expect(ids.size).toBe(27);
+    expect(ids.size).toBe(28);
     expect(workflows).toHaveLength(5);
     for (const [, , steps] of workflows) for (const id of steps) expect(ids.has(id)).toBe(true);
   });

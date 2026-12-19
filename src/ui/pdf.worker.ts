@@ -2,8 +2,13 @@ import { preparePdf, writePages } from '../core/pdf-edit';
 import type { PdfJob } from '../core/pdf-pages';
 import { wordDocument } from '../core/pdf-word';
 import { unpackDocx } from '../core/docx';
-globalThis.onmessage = async ({ data }: MessageEvent<PdfJob | { unpack: File }>) => {
+import { fillForm, type FormJob } from '../core/pdf-form';
+globalThis.onmessage = async ({ data }: MessageEvent<PdfJob | FormJob | { unpack: File }>) => {
   try {
+    if ('formFile' in data) {
+      globalThis.postMessage(await fillForm(data));
+      return;
+    }
     if ('unpack' in data) {
       const parts = unpackDocx(new Uint8Array(await data.unpack.arrayBuffer()));
       globalThis.postMessage({ parts });

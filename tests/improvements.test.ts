@@ -25,6 +25,8 @@ it.each([
   ['pdf to text', 'T21'],
   ['pdf to word', 'T26'],
   ['docx to pdf', 'T27'],
+  ['pdf form fill', 'T28'],
+  ['फॉर्म भरें', 'T28'],
   ['वर्ड से पीडीएफ', 'T27'],
   ['पीडीएफ से वर्ड', 'T26'],
   ['Hindi OCR', 'T25'],
