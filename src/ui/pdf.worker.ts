@@ -1,8 +1,14 @@
 import { preparePdf, writePages } from '../core/pdf-edit';
 import type { PdfJob } from '../core/pdf-pages';
 import { wordDocument } from '../core/pdf-word';
-globalThis.onmessage = async ({ data }: MessageEvent<PdfJob>) => {
+import { unpackDocx } from '../core/docx';
+globalThis.onmessage = async ({ data }: MessageEvent<PdfJob | { unpack: File }>) => {
   try {
+    if ('unpack' in data) {
+      const parts = unpackDocx(new Uint8Array(await data.unpack.arrayBuffer()));
+      globalThis.postMessage({ parts });
+      return;
+    }
     if (data.mode === 'pdfWord' && data.word) {
       const { pages, lines, breaks } = data.word;
       globalThis.postMessage({ blob: wordDocument(pages, lines, breaks) });
@@ -16,7 +22,9 @@ globalThis.onmessage = async ({ data }: MessageEvent<PdfJob>) => {
           message,
         )
           ? message
-          : 'Cannot read this PDF. Use an intact, unprotected static document.',
+          : 'unpack' in data
+            ? 'Cannot read this DOCX. Use an intact copy without password protection.'
+            : 'Cannot read this PDF. Use an intact, unprotected static document.',
     });
   }
 };

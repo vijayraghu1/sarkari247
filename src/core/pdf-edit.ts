@@ -182,7 +182,9 @@ export async function writePages(job: PdfJob) {
     const font = job.mode === 'stamp' ? await out.embedFont(StandardFonts.HelveticaBold) : null;
     const inkFont = job.mode === 'annotate' ? await out.embedFont(StandardFonts.Helvetica) : null;
     if (images) {
-      for (const image of images) {
+      const textLayer =
+        job.mode === 'wordPdf' && job.positions ? searchLayer(out, job.positions) : undefined;
+      for (const [index, image] of images.entries()) {
         const page = out.addPage([image.width, image.height]);
         page.drawImage(await out.embedJpg(await image.blob.arrayBuffer()), {
           x: 0,
@@ -190,6 +192,7 @@ export async function writePages(job: PdfJob) {
           width: image.width,
           height: image.height,
         });
+        textLayer?.(page, index);
       }
     } else {
       const addLayer =

@@ -1,0 +1,124 @@
+.word-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+  margin-bottom: 1.4rem;
+}
+#word-drop,
+#word-preview {
+  background: var(--ice);
+  border-radius: 1rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+#word-drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  border: 2px dashed var(--line);
+  min-height: 21rem;
+  align-content: center;
+}
+#word-drop.dragging {
+  border-color: var(--blue);
+}
+#word-drop.compact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 1rem;
+}
+#word-drop.compact .word-art {
+  display: none;
+}
+.word-art {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--blue);
+  margin-bottom: 0.7rem;
+}
+.word-art span {
+  background: #195cdf;
+  display: grid;
+  place-items: center;
+  color: white;
+  letter-spacing: -0.04em;
+  border-radius: 0.4rem 1rem 0.4rem 0.4rem;
+  width: 3.4rem;
+  height: 4.1rem;
+  font-size: 1.8rem;
+  font-weight: 800;
+  transform: rotate(-7deg);
+}
+.word-art span:last-child {
+  font-size: 1.1rem;
+  background: #c32636;
+  transform: rotate(7deg);
+}
+.word-grid .age-inputs {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.25rem;
+  min-width: 0;
+}
+.word-grid select {
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  min-height: 46px;
+  padding: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+.word-grid .link {
+  min-height: 44px;
+  color: var(--blue);
+}
+.word-grid .link:disabled {
+  opacity: 0.5;
+}
+#word-preview {
+  margin-top: 1rem;
+  padding: 0 1rem 1rem;
+}
+#word-preview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  padding-block: 0.3rem;
+}
+#word-image {
+  max-width: 100%;
+  max-height: 74vh;
+  box-shadow: 0 1px 6px #08132e30;
+}
+#word-status:empty {
+  display: none;
+}
+#word-status.bad {
+  background: var(--ice);
+  padding: 0.7rem;
+  border-radius: 0.5rem;
+}
+@media (max-width: 50rem) {
+  .word-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  #word-drop {
+    min-height: 15rem;
+    padding: 1.25rem 0.75rem;
+  }
+  .word-grid .age-inputs {
+    padding: 1rem;
+  }
+}

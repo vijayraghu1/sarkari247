@@ -99,6 +99,8 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
           ['#pdfWord', 'Convert to Word'],
           ['#stamp', 'Watermark'],
         ];
+      else if (name.endsWith('.docx') && blob.size <= 12000000)
+        routes = [['#word-pdf', 'Convert to PDF']];
       else if (blob.type.startsWith('image/') && blob.size <= 12000000)
         routes = [
           ['#compress', 'Compress'],

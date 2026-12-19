@@ -47,7 +47,11 @@ function readText(file: File, signal: AbortSignal): Promise<string> {
     reader.readAsArrayBuffer(file);
   });
 }
-export function attachWorkspace(open: (path: string) => void, transfer: (value: string) => void) {
+export function attachWorkspace(
+  open: (path: string) => void,
+  transfer: (value: string) => void,
+  openWord: (file: File) => void,
+) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const filePicker = get<HTMLInputElement>('picker'),
     limit = get<HTMLInputElement>('limit'),
@@ -862,7 +866,8 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   filePicker.onchange = () => {
     const file = filePicker.files?.[0];
     filePicker.value = '';
-    if (file) void inspect(file);
+    if (file && get('workspace').hidden && /\.docx?$/i.test(file.name)) openWord(file);
+    else if (file) void inspect(file);
   };
   document.addEventListener('dragover', (e) => e.preventDefault());
   document.addEventListener('drop', (e) => e.preventDefault());

@@ -96,4 +96,8 @@ export const toolHelp: Record<string, [string, string]> = {
     'Will the Word document look exactly like the PDF?',
     'The DOCX contains editable text. Use paragraphs for prose or keep lines for lists and addresses. Word may wrap text onto additional pages. Images, table grids, signatures and original fonts are not reproduced. Check columns, spelling and numbers before sharing.',
   ],
+  T27: [
+    'How can I keep my Word pages close to the original?',
+    'Start with the document page size and margins. Review the preview for line wrapping, Hindi characters and table rows. Device fonts can change where lines break. Use a manual page break in Word if a heading must start on a new page.',
+  ],
 };

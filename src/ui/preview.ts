@@ -10,6 +10,7 @@ import { attachUnits } from './units';
 import { attachPdfDesk } from './pdf-desk';
 import { pdfModes, type PdfMode } from '../core/pdf-pages';
 import { attachPhotoPdf } from './photo-pdf';
+import { attachWordPdf } from './word-pdf';
 import { searchIntent, toolScore } from '../core/tool-search';
 import { storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -262,6 +263,9 @@ function changePage(path: string, directEntry = false) {
   else one<HTMLInputElement>('#picker').accept = '';
   const text = path === '#text' || path === '#count';
   const pdf = path === '#images-pdf';
+  const docx = path === '#word-pdf';
+  one('#word-pdf').hidden = !docx;
+  if (!docx) wordPdf.stop();
   one('#images-pdf').hidden = !pdf;
   const age = path === '#age';
   one('#age').hidden = !age;
@@ -279,7 +283,8 @@ function changePage(path: string, directEntry = false) {
   one('#pages-desk').hidden = !editing;
   if (editing) pdfDesk.show(pdfView);
   else pdfDesk.stop();
-  home.hidden = editing || json || percent || desk || text || pdf || age || difference || units;
+  home.hidden =
+    docx || editing || json || percent || desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
   switchTool.hidden = !home.hidden;
@@ -294,23 +299,25 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      editing
-        ? '#pages-title'
-        : json
-          ? '#json-title'
-          : percent
-            ? '#pct-title'
-            : units
-              ? '#unit-title'
-              : difference
-                ? '#diff-title'
-                : age
-                  ? '#age-title'
-                  : pdf
-                    ? '#pdf-title'
-                    : text
-                      ? '#text-title'
-                      : '#workspace-heading',
+      docx
+        ? '#word-title'
+        : editing
+          ? '#pages-title'
+          : json
+            ? '#json-title'
+            : percent
+              ? '#pct-title'
+              : units
+                ? '#unit-title'
+                : difference
+                  ? '#diff-title'
+                  : age
+                    ? '#age-title'
+                    : pdf
+                      ? '#pdf-title'
+                      : text
+                        ? '#text-title'
+                        : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -637,8 +644,17 @@ function sendText(text: string) {
   editor.load(text);
   navigate('#text');
 }
-const files = attachWorkspace(navigate, sendText);
+function openWord(file: File) {
+  navigate('#word-pdf');
+  wordPdf.add(file);
+}
+const files = attachWorkspace(navigate, sendText, openWord);
 const pdfDesk = attachPdfDesk(navigate, sendText);
+const wordPdf = attachWordPdf((file) => {
+  if (pdfDesk.hasFiles() && !confirm('Add the converted PDF to your current PDF list?')) return;
+  navigate('#organize');
+  void pdfDesk.add([file]);
+});
 one('#workspace-pdf').onclick = () => {
   const file = files.pdf();
   if (!file) return;
@@ -680,7 +696,8 @@ hero.ondrop = (event) => {
   const items = Array.from(event.dataTransfer?.files ?? []);
   if (!items.length) return;
   if (items.length === 1) {
-    files.openFile(items[0]!);
+    if (/\.docx?$/i.test(items[0]!.name)) openWord(items[0]!);
+    else files.openFile(items[0]!);
     return;
   }
   if (items.every((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
@@ -698,6 +715,10 @@ hero.ondrop = (event) => {
 const results = attachResults(
   (file, view) => {
     if (shared) return;
+    if (view === '#word-pdf') {
+      openWord(file);
+      return;
+    }
     if (view === '#images-pdf') {
       navigate(view);
       void photoPdf.add([file]);
@@ -746,6 +767,7 @@ function resetSession(enabled: boolean) {
   unitDesk.reset();
   pdfDesk.reset();
   photoPdf.reset();
+  wordPdf.reset();
   shared = enabled;
   files.setWorkflow(false);
   files.reset();

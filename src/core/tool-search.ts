@@ -113,7 +113,8 @@ export function searchIntent(raw: string) {
     image = words.findIndex((w) => /^(photo|image|picture|png|jpg|jpeg)$/.test(w));
   const has = (s: string) => words.includes(s);
   let id = '';
-  if (pdf >= 0 && words.some((w, i) => i > pdf && ['word', 'docx', 'doc'].includes(w))) id = 'T26';
+  const word = words.findIndex((w) => ['word', 'docx', 'doc'].includes(w));
+  if (pdf >= 0 && word >= 0) id = word < pdf ? 'T27' : 'T26';
   else if (pdf >= 0 && image >= 0 && !has('ocr') && !has('text')) id = pdf < image ? 'T20' : 'T07';
   else if (has('check') || has('checker')) id = has('json') ? 'T17' : 'T11';
   else if (pdf >= 0 && has('merge')) id = 'T05';

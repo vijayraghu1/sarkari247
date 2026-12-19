@@ -45,7 +45,7 @@ export type ScanWord = { text: string; x: number; y: number; w: number; h: numbe
 export type PdfJob = {
   files: File[];
   pages: Sheet[];
-  mode: PdfMode;
+  mode: PdfMode | 'wordPdf';
   word?: { pages: string[]; lines: boolean; breaks: boolean };
   separate: boolean;
   numbers: boolean;

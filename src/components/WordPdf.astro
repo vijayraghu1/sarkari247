@@ -1,0 +1,93 @@
+---
+import Icon from './Icon.astro';
+import '../styles/word-pdf.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+---
+
+<section id="word-pdf" class="wrap text-desk" hidden={!active} aria-labelledby="word-title">
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / PDF
+  </div>
+  <div class="text-head">
+    <Heading id="word-title" class="page-title" tabindex="-1">
+      Word to PDF
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="word-grid">
+    <div>
+      <div id="word-drop">
+        <div class="word-art" aria-hidden="true">
+          <span>W</span>
+          <Icon name="swap" />
+          <span>PDF</span>
+        </div>
+        <strong id="word-name">Drop a Word document here</strong>
+        <span id="word-size">One .docx file up to 12 MB</span>
+        <button class="primary" id="word-add">
+          Choose DOCX
+        </button>
+        <input
+          hidden
+          type="file"
+          id="word-picker"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        />
+      </div>
+      <section id="word-preview" hidden aria-label="PDF preview">
+        <div>
+          <button class="link" id="word-prev">
+            Previous
+          </button>
+          <strong id="word-page" aria-live="polite"></strong>
+          <button class="link" id="word-next">
+            Next
+          </button>
+        </div>
+        <img id="word-image" alt="Converted page" />
+      </section>
+    </div>
+    <div class="age-inputs">
+      <label for="word-paper">Page size</label>
+      <select id="word-paper">
+        <option value="auto">Match document</option>
+        <option value="a4">A4 portrait</option>
+        <option value="letter">US Letter portrait</option>
+      </select>
+      <label for="word-margin">Margins</label>
+      <select id="word-margin">
+        <option value="auto">Match document</option>
+        <option value="12">Narrow · 12 mm</option>
+        <option value="20">Standard · 20 mm</option>
+        <option value="25">Wide · 25 mm</option>
+      </select>
+      <p class="notice">
+        Uses device fonts and adds a searchable text layer. Check line breaks and tables in the
+        preview. Headers, footers and complex objects may be omitted.
+      </p>
+      <p id="word-status" role="status"></p>
+      <button class="primary" id="word-create" disabled>
+        Create PDF
+      </button>
+      <button class="link" id="word-cancel" hidden>
+        Cancel
+      </button>
+      <a class="primary" id="word-download" download="word-to-pdf.pdf" hidden>
+        Download PDF
+      </a>
+      <button class="link" id="word-organize" hidden>
+        Organize PDF pages
+      </button>
+      <button class="link" id="word-clear" hidden>
+        Clear document
+      </button>
+    </div>
+  </div>
+  <p class="notice">
+    Up to 50 output pages. Supports text, simple tables and inline JPG or PNG images. Save .doc,
+    password-protected or macro-enabled files as an unprotected .docx before converting.
+  </p>
+</section>

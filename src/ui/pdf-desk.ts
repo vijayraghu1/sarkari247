@@ -28,31 +28,37 @@ const hints: Record<PdfMode, string> = {
     'Auto keeps text and graphics. Only image-only scans are considered for JPEG compression.',
   stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
-function process(job: PdfJob, signal: AbortSignal) {
-  return new Promise<{ count: number; pagesOnly?: Blob; omitted?: string; blob: Blob }>(
-    (resolve, reject) => {
-      const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
-      const stop = () => {
-        worker.terminate();
-        clearTimeout(timer);
-        signal.removeEventListener('abort', cancel);
-      };
-      const cancel = () => {
-        stop();
-        reject(new Error('PDF processing stopped. Try a smaller file.'));
-      };
-      const timer = setTimeout(cancel, 45000);
-      signal.addEventListener('abort', cancel, { once: true });
-      worker.onmessage = ({ data }) => {
-        stop();
-        if (data.error) reject(new Error(data.error));
-        else resolve(data);
-      };
-      worker.onerror = cancel;
-      worker.postMessage(job);
-    },
-  );
+type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
+export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
+export function runPdfTask(
+  job: { unpack: File },
+  signal: AbortSignal,
+): Promise<{ parts: import('../core/docx').Parts }>;
+export function runPdfTask(job: PdfJob | { unpack: File }, signal: AbortSignal) {
+  signal.throwIfAborted();
+  return new Promise<PdfResult | { parts: import('../core/docx').Parts }>((resolve, reject) => {
+    const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
+    const stop = () => {
+      worker.terminate();
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    };
+    const cancel = () => {
+      stop();
+      reject(new Error('PDF processing stopped. Try a smaller file.'));
+    };
+    const timer = setTimeout(cancel, 45000);
+    signal.addEventListener('abort', cancel, { once: true });
+    worker.onmessage = ({ data }) => {
+      stop();
+      if (data.error) reject(new Error(data.error));
+      else resolve(data);
+    };
+    worker.onerror = cancel;
+    worker.postMessage(job);
+  });
 }
+const process = runPdfTask;
 export function attachPdfDesk(navigate: (path: string) => void, sendText: (text: string) => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('pages-' + id) as T;
