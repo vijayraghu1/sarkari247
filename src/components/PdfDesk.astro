@@ -1,5 +1,5 @@
 ---
-import { pdfModes, type PdfMode } from '../core/pdf-pages';
+import { maxPdfPages, pdfModes, type PdfMode } from '../core/pdf-pages';
 import PdfReader from './PdfReader.astro';
 import Icon from './Icon.astro';
 import '../styles/pdf-desk.css';
@@ -238,8 +238,9 @@ const Heading = mode ? 'h1' : 'h2';
     </div>
   </div>
   <p class="notice">
-    Up to 10 files, 30 MB combined, 100 pages and 24 megapixels per embedded image. Document
-    attachments are omitted. Use static PDFs without passwords, forms, signatures, links or
-    annotations. Check downloads before sharing. Bookmarks and document metadata may change.
+    Up to 10 files, 30 MB combined, {maxPdfPages} pages and 24 megapixels per embedded image.
+    Standard clickable links and document attachments are omitted from the working copy. Use PDFs
+    without passwords, forms, signatures, comments or scripts. Check downloads before sharing.
+    Bookmarks and document metadata may change.
   </p>
 </section>

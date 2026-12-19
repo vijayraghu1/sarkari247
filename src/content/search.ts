@@ -125,7 +125,7 @@ export const guides = [
       'Merge files and download the combined PDF.',
     ],
     'Put a cover letter before two certificates by moving its file to the top.',
-    'Bookmarks and metadata may change. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'Bookmarks and metadata may change. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T08', 'T06', 'T19'],
   ),
   tool(
@@ -141,7 +141,7 @@ export const guides = [
       'Choose separate files for a ZIP or extract a single PDF.',
     ],
     'Enter 2-3, 5 to keep the second, third and fifth pages in one file.',
-    'Positions refer to the current order. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'Positions refer to the current order. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T05', 'T08', 'T20'],
   ),
   tool(
@@ -157,7 +157,7 @@ export const guides = [
       'Save the new document or switch tools to extract pages in the revised order.',
     ],
     'Move the final page to the front and rotate a sideways scan once for a 90° turn.',
-    'Removing a page does not securely redact a file. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'Removing a page does not securely redact a file. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T05', 'T06', 'T23', 'T24'],
   ),
   tool(
@@ -173,7 +173,7 @@ export const guides = [
       'Check signatures and fine print at full zoom before using the copy.',
     ],
     'Try Smaller file for a large colour scan. Keep the original if the new PDF is larger.',
-    'This scan-only mode turns pages into images. Searchable text and vector details are lost. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'This scan-only mode turns pages into images. Searchable text and vector details are lost. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T07', 'T20', 'T06'],
   ),
   tool(
@@ -189,7 +189,7 @@ export const guides = [
       'Download a single image or a ZIP of numbered images.',
     ],
     'Enter 3 for a single image of page three, or 1-4 for four images.',
-    'Images are limited to 2,800 pixels on the longer edge. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'Images are limited to 2,800 pixels on the longer edge. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T07', 'T01', 'T06'],
   ),
   tool(
@@ -205,7 +205,7 @@ export const guides = [
       'Download the text file and compare the reading order with the original.',
     ],
     'Select 2-4 to skip the cover and extract three pages of a report.',
-    'This tool does not perform OCR. Columns and tables may read out of order. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'This tool does not perform OCR. Columns and tables may read out of order. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T25', 'T10', 'T09', 'T06'],
   ),
   tool(
@@ -221,7 +221,7 @@ export const guides = [
       'Compare the text with the scan, correct mistakes and copy or download the result. Open in Text Cleaner for further editing.',
     ],
     'For a bilingual exam notice, choose Hindi + English and enter 2-3. Check names, roll numbers and dates before using the text.',
-    'OCR works best on clear printed pages. Handwriting, tables and low contrast can cause errors. The language files load on demand. The output is plain text. Use up to 100 pages and 30 MB of static PDFs.',
+    'OCR works best on clear printed pages. Handwriting, tables and low contrast can cause errors. The language files load on demand. The output is plain text. Use up to 300 pages and 30 MB of static PDFs.',
     ['T21', 'T08', 'T09', 'T10'],
   ),
   tool(
@@ -237,7 +237,7 @@ export const guides = [
       'Choose Save edited PDF and download the copy. To use it in another tool, choose Continue with this PDF.',
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
-    'Marks become page content. Existing text cannot be rewritten or securely redacted. A drawn signature is a visual mark without certificate verification. Use up to 100 pages and 30 MB.',
+    'Marks become page content. Existing text cannot be rewritten or securely redacted. A drawn signature is a visual mark without certificate verification. Use up to 300 pages and 30 MB.',
     ['T08', 'T23', 'T22', 'T05'],
   ),
   tool(
@@ -253,7 +253,7 @@ export const guides = [
       'Choose Apply & preview. Compare the original and the first selected page, then download the complete PDF.',
     ],
     'To print a scan with a black strip down the left, crop 5 mm from the left, choose A4 and set a 10 mm margin. The opposite edges may have more space to preserve the aspect ratio.',
-    'Cropping hides content. It can still be extracted and is unsuitable for redaction. Unselected pages keep their current size. Use up to 100 pages and 30 MB of static PDFs.',
+    'Cropping hides content. It can still be extracted and is unsuitable for redaction. Unselected pages keep their current size. Use up to 300 pages and 30 MB of static PDFs.',
     ['T08', 'T22', 'T06', 'T19'],
   ),
   tool(
@@ -269,7 +269,7 @@ export const guides = [
       'Apply to PDF and check the centre and bottom of each page.',
     ],
     'Use DRAFT on a review copy, or leave the watermark blank to add page numbers alone.',
-    'Use basic English characters. A watermark cannot hide confidential information. Up to 10 static PDFs, 30 MB combined and 100 pages. Protected, signed and interactive files are unsupported.',
+    'Use basic English characters. A watermark cannot hide confidential information. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T08', 'T05', 'T06'],
   ),
   tool(

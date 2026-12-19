@@ -1,5 +1,6 @@
 import {
   PDFDocument,
+  ParseSpeeds,
   PDFDict,
   PDFStream,
   PDFArray,
@@ -15,9 +16,9 @@ import {
 import { paintInk } from './pdf-ink';
 import { applyLayout } from './pdf-layout';
 import { zipSync } from 'fflate';
-import type { PdfJob, Sheet } from './pdf-pages';
+import { maxPdfPages, type PdfJob, type Sheet } from './pdf-pages';
 const unsupported =
-  'Use a static PDF without links, comments, forms, scripts, attachments or signatures.';
+  'Use a static PDF without comments, forms, scripts, page attachments or signatures.';
 const blocked = new Set(
   'OpenAction AA JS JavaScript AcroForm XFA EmbeddedFiles EmbeddedFile Filespec Launch RichMedia Movie Sound Screen SubmitForm ImportData GoToR GoToE URI Sig ByteRange Encrypt AF Collection 3D Rendition Action FileAttachment Annot Widget'.split(
     ' ',
@@ -26,7 +27,42 @@ const blocked = new Set(
 // Only the import step can discard a document-level file collection.
 // Page attachments and actions stay blocked. Recheck every rebuilt file strictly.
 const collectionNames = new Set(['AF', 'EmbeddedFiles', 'EmbeddedFile', 'Filespec']);
-function inspect(doc: PDFDocument, discardCollection = false) {
+// Drop ordinary navigation links from the in-memory input only. Never follow
+// destinations or carry their annotation objects into the output document.
+function detachLinks(doc: PDFDocument) {
+  const removed = new Set<PDFDict>();
+  const n = PDFName.of;
+  for (const page of doc.getPages()) {
+    const list = page.node.lookupMaybe(n('Annots'), PDFArray);
+    if (!list?.size()) continue;
+    for (const ref of list.asArray()) {
+      const link = doc.context.lookup(ref);
+      if (
+        !(link instanceof PDFDict) ||
+        link.get(n('Subtype')) !== n('Link') ||
+        link.has(n('AA')) ||
+        link.has(n('AP'))
+      )
+        throw new Error(
+          'Use a static PDF without comments, form fields or other interactive annotations.',
+        );
+      if (link.has(n('A'))) {
+        const action = link.lookup(n('A'));
+        if (
+          !(action instanceof PDFDict) ||
+          action.has(n('Next')) ||
+          ![n('URI'), n('GoTo')].includes(action.get(n('S')) as PDFName)
+        )
+          throw new Error(unsupported);
+        removed.add(action);
+      }
+      removed.add(link);
+    }
+    page.node.delete(n('Annots'));
+  }
+  return removed;
+}
+function inspect(doc: PDFDocument, discardCollection = false, removed?: Set<PDFDict>) {
   const disallowed = (name: string) =>
     blocked.has(name) && !(discardCollection && collectionNames.has(name));
   const seen = new Set<PDFObject>();
@@ -49,6 +85,14 @@ function inspect(doc: PDFDocument, discardCollection = false) {
     if (item instanceof PDFDict)
       for (const [key, value] of item.entries()) {
         const name = key.decodeText();
+        // Only these entries of validated, detached dictionaries get an import exception.
+        // Reopening the rebuilt file below uses the strict checks with no exceptions.
+        if (removed?.has(item)) {
+          if (name === 'Type' && (value === PDFName.of('Annot') || value === PDFName.of('Action')))
+            continue;
+          if (item.get(PDFName.of('S')) === PDFName.of('URI') && (name === 'S' || name === 'URI'))
+            continue;
+        }
         if (disallowed(name)) throw new Error(unsupported);
         if (name === 'Annots') {
           const annots = doc.context.lookup(value);
@@ -61,8 +105,8 @@ function inspect(doc: PDFDocument, discardCollection = false) {
     throw new Error('Password-protected PDFs are not supported.');
   for (const [, value] of doc.context.enumerateIndirectObjects()) walk(value, 0);
   const count = doc.getPageCount();
-  if (count < 1 || count > 100 || doc.getPages().length !== count)
-    throw new Error('Use a PDF with 1 to 100 pages.');
+  if (count < 1 || count > maxPdfPages || doc.getPages().length !== count)
+    throw new Error('Use a PDF with 1 to ' + maxPdfPages + ' pages.');
   for (const p of doc.getPages()) {
     const { width, height } = p.getSize();
     if (
@@ -82,6 +126,9 @@ async function readDocument(file: Blob) {
   )
     throw new Error('Choose a complete PDF file.');
   const doc = await PDFDocument.load(bytes, {
+    // Parsing runs in a cancellable worker. Yielding per 100 objects can take
+    // longer than the worker deadline for tagged books with many small objects.
+    parseSpeed: ParseSpeeds.Fastest,
     updateMetadata: false,
     throwOnInvalidObject: true,
   }).catch((error) => {
@@ -96,24 +143,37 @@ export async function openStatic(file: Blob) {
   inspect(doc);
   return doc;
 }
-export async function preparePdf(file: Blob): Promise<{ count: number; pagesOnly?: Blob }> {
+export async function preparePdf(
+  file: Blob,
+): Promise<{ count: number; pagesOnly?: Blob; omitted?: string }> {
   const doc = await readDocument(file);
   const names = doc.catalog.lookupMaybe(PDFName.of('Names'), PDFDict);
   const collection = doc.catalog.has(PDFName.of('AF')) || !!names?.has(PDFName.of('EmbeddedFiles'));
-  const count = inspect(doc, collection);
-  if (!collection) return { count };
+  if (doc.getPageCount() > maxPdfPages)
+    throw new Error(
+      'This PDF has ' + doc.getPageCount() + ' pages. Choose up to ' + maxPdfPages + '.',
+    );
+  const removed = detachLinks(doc);
+  const count = inspect(doc, collection, removed);
+  if (!collection && !removed.size) return { count };
+  const omitted = [removed.size ? 'links' : '', collection ? 'attachments' : '']
+    .filter(Boolean)
+    .join(' and ');
   // Do not save the original document after removing just the catalog keys:
   // unreferenced files would still be serialized. Copy only reachable page objects.
   const clean = await PDFDocument.create();
   for (const page of await clean.copyPages(doc, doc.getPageIndices())) clean.addPage(page);
-  const pagesOnly = new Blob([new Uint8Array(await clean.save())], { type: 'application/pdf' });
+  const pagesOnly = new Blob([new Uint8Array(await clean.save({ objectsPerTick: Infinity }))], {
+    type: 'application/pdf',
+  });
   if ((await openStatic(pagesOnly)).getPageCount() !== count)
     throw new Error('Output verification failed.');
-  return { count, pagesOnly };
+  return { count, pagesOnly, omitted };
 }
 export async function writePages(job: PdfJob) {
   const { files, pages, images } = job;
-  if (!pages.length || pages.length > 100) throw new Error('Choose 1 to 100 pages.');
+  if (!pages.length || pages.length > maxPdfPages)
+    throw new Error('Choose 1 to ' + maxPdfPages + ' pages.');
   const sources: PDFDocument[] = [];
   if (!images) for (const file of files) sources.push(await openStatic(file));
   async function build(group: Sheet[]) {
@@ -184,7 +244,7 @@ export async function writePages(job: PdfJob) {
         }
       }
     }
-    const data = await out.save();
+    const data = await out.save({ objectsPerTick: Infinity });
     const blob = new Blob([new Uint8Array(data)], { type: 'application/pdf' });
     if ((await openStatic(blob)).getPageCount() !== group.length)
       throw new Error('Output verification failed.');

@@ -1,4 +1,5 @@
 import type { PrintSettings } from './pdf-layout';
+export const maxPdfPages = 300;
 export const pdfModes = {
   ocr: ['T25', 'PDF OCR', 'pdf-ocr', 'Recognize text'],
   annotate: ['T24', 'PDF Editor & Annotation', 'pdf-editor', 'Save edited PDF'],

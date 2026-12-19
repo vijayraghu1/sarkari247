@@ -1,4 +1,11 @@
-import { pageNumbers, pdfModes, type PdfJob, type PdfMode, type Sheet } from '../core/pdf-pages';
+import {
+  maxPdfPages,
+  pageNumbers,
+  pdfModes,
+  type PdfJob,
+  type PdfMode,
+  type Sheet,
+} from '../core/pdf-pages';
 import { attachInk } from './pdf-ink';
 import { maxText } from '../core/text';
 import { fileSize } from './logic';
@@ -19,27 +26,29 @@ const hints: Record<PdfMode, string> = {
   stamp: 'Add a centred watermark in English and optional page numbers at the bottom.',
 };
 function process(job: PdfJob, signal: AbortSignal) {
-  return new Promise<{ count: number; pagesOnly?: Blob; blob: Blob }>((resolve, reject) => {
-    const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
-    const stop = () => {
-      worker.terminate();
-      clearTimeout(timer);
-      signal.removeEventListener('abort', cancel);
-    };
-    const cancel = () => {
-      stop();
-      reject(new Error('PDF processing stopped. Try a smaller file.'));
-    };
-    const timer = setTimeout(cancel, 45000);
-    signal.addEventListener('abort', cancel, { once: true });
-    worker.onmessage = ({ data }) => {
-      stop();
-      if (data.error) reject(new Error(data.error));
-      else resolve(data);
-    };
-    worker.onerror = cancel;
-    worker.postMessage(job);
-  });
+  return new Promise<{ count: number; pagesOnly?: Blob; omitted?: string; blob: Blob }>(
+    (resolve, reject) => {
+      const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
+      const stop = () => {
+        worker.terminate();
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+      };
+      const cancel = () => {
+        stop();
+        reject(new Error('PDF processing stopped. Try a smaller file.'));
+      };
+      const timer = setTimeout(cancel, 45000);
+      signal.addEventListener('abort', cancel, { once: true });
+      worker.onmessage = ({ data }) => {
+        stop();
+        if (data.error) reject(new Error(data.error));
+        else resolve(data);
+      };
+      worker.onerror = cancel;
+      worker.postMessage(job);
+    },
+  );
 }
 export function attachPdfDesk(navigate: (path: string) => void, sendText: (text: string) => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -55,7 +64,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     mode: PdfMode = 'merge';
   let history: { files: File[]; pages: Sheet[] }[] = [];
   const thumbs = new Map<string, string>();
-  const detached = new WeakSet<File>();
+  const detached = new WeakMap<File, string>();
   let task: AbortController | undefined;
   const key = (p: Sheet) => p.file + '-' + p.index;
   const size = () => files.reduce((s, f) => s + f.size, 0);
@@ -162,7 +171,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         const row = document.createElement('li'),
           name = document.createElement('bdi');
         name.textContent = i + 1 + '. ' + file.name + ' · ' + fileSize(file.size);
-        if (detached.has(file)) name.textContent += ' · Pages only (attachments omitted)';
+        if (detached.has(file))
+          name.textContent += ' · Pages only (' + detached.get(file) + ' omitted)';
         row.append(name);
         function move(by: number) {
           const j = i + by;
@@ -227,7 +237,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           'Duplicate',
           'Duplicate page ' + number,
           () => pages.splice(i + 1, 0, { ...p }),
-          pages.length >= 100,
+          pages.length >= maxPdfPages,
         );
         button(
           actions,
@@ -297,18 +307,20 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             throw new Error(
               'This would exceed 30 MB. Remaining space is ' + fileSize(30000000 - bytes) + '.',
             );
-          const { count, pagesOnly } = await process(
+          const { count, pagesOnly, omitted } = await process(
             { ...job(), files: [source], pages: [] },
             signal,
           );
-          if (total + count > 100)
-            throw new Error('This would exceed 100 pages. Remove some pages first.');
+          if (total + count > maxPdfPages)
+            throw new Error(
+              'This would exceed ' + maxPdfPages + ' pages. Remove some pages first.',
+            );
           const ready = pagesOnly
             ? new File([pagesOnly], source.name, { type: 'application/pdf' })
             : source;
           if (bytes + ready.size > 30000000)
             throw new Error('The pages-only copy would exceed the 30 MB limit.');
-          if (pagesOnly) detached.add(ready);
+          if (omitted) detached.set(ready, omitted);
           accepted.push({ source: ready, count });
           bytes += ready.size;
           total += count;

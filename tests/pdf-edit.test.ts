@@ -39,7 +39,12 @@ it.each(['links', 'attachments', 'forms', 'signatures', 'actions'])(
       );
     const original = new Blob([new Uint8Array(await doc.save())]);
     await expect(openStatic(original)).rejects.toThrow(/static PDF/);
-    if (kind !== 'attachments') {
+    if (kind === 'links') {
+      await doc.attach(new Uint8Array([66]), 'ordinary.txt');
+      const { pagesOnly, omitted } = await preparePdf(new Blob([new Uint8Array(await doc.save())]));
+      expect(omitted).toBe('links and attachments');
+      expect((await openStatic(pagesOnly!)).getPage(0).node.Annots()).toBeUndefined();
+    } else if (kind !== 'attachments') {
       await doc.attach(new Uint8Array([66]), 'ordinary.txt');
       await expect(preparePdf(new Blob([new Uint8Array(await doc.save())]))).rejects.toThrow(
         /static PDF/,
@@ -104,3 +109,50 @@ it('duplicates and rotates a page without changing the original', async () => {
   expect((await openStatic(blob)).getPages().map((p) => p.getRotation().angle)).toEqual([0, 90]);
   expect((await openStatic(file)).getPage(0).getRotation().angle).toBe(0);
 });
+it('imports a long book with indirect URI actions and internal links, then stamps every page', async () => {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < 273; i++) doc.addPage();
+  const first = doc.getPage(0);
+  const action = doc.context.register(
+    doc.context.obj({ Type: 'Action', S: 'URI', URI: PDFString.of('https://example.invalid/') }),
+  );
+  first.node.set(
+    PDFName.of('Annots'),
+    doc.context.obj([
+      { Subtype: 'Link', A: action },
+      { Subtype: 'Link', Dest: [doc.getPage(1).ref, 'Fit'] },
+    ]),
+  );
+  const original = new Blob([new Uint8Array(await doc.save())]);
+  const { count, pagesOnly, omitted } = await preparePdf(original);
+  expect(count).toBe(273);
+  expect(omitted).toBe('links');
+  const checked = await openStatic(pagesOnly!);
+  expect(checked.getPage(0).node.Annots()).toBeUndefined();
+  const result = await writePages({
+    mode: 'stamp',
+    pages: checked.getPageIndices().map((index) => ({ file: 0, index, turn: 0 })),
+    files: [new File([pagesOnly!], 'book.pdf')],
+    numbers: true,
+    mark: 'DRAFT',
+    separate: false,
+  });
+  expect((await openStatic(result)).getPageCount()).toBe(273);
+}, 20000);
+it.each(['JavaScript', 'Launch', 'Next', 'Text', 'Widget', 'FileAttachment'])(
+  'blocks %s even alongside ordinary links',
+  async (kind) => {
+    const doc = await PDFDocument.create();
+    const link = { Subtype: 'Link', A: { S: 'URI', URI: PDFString.of('https://example.invalid') } };
+    const other =
+      kind === 'Next'
+        ? { Subtype: 'Link', A: { S: 'URI', Next: { S: 'Launch' } } }
+        : kind === 'Launch' || kind === 'JavaScript'
+          ? { Subtype: 'Link', A: { S: kind } }
+          : { Subtype: kind };
+    doc.addPage().node.set(PDFName.of('Annots'), doc.context.obj([link, other]));
+    await expect(preparePdf(new Blob([new Uint8Array(await doc.save())]))).rejects.toThrow(
+      /static PDF/,
+    );
+  },
+);
