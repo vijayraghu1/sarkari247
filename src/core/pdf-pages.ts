@@ -40,6 +40,7 @@ export function pageNumbers(input: string, count: number) {
   }
   return pages;
 }
+export type ScanWord = { text: string; x: number; y: number; w: number; h: number };
 export type PdfJob = {
   files: File[];
   pages: Sheet[];
@@ -47,6 +48,10 @@ export type PdfJob = {
   separate: boolean;
   numbers: boolean;
   mark: string;
+  positions?: ScanWord[][];
+  stampPosition?: string;
+  opacity?: number;
+  firstPage?: number;
   layout?: PrintSettings;
   images?: { blob: Blob; width: number; height: number }[];
 };

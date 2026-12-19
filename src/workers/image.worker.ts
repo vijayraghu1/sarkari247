@@ -1,3 +1,4 @@
+import { setDensity } from '../core/print-size';
 import { fit, inspectImage, oriented, options, resizeTarget } from '../core/image';
 import { rotateContext, validateCrop } from '../core/crop';
 import { ToolError } from '../core/errors';
@@ -34,12 +35,24 @@ globalThis.onmessage = async ({ data }: MessageEvent) => {
         ctx.translate(-crop.x, -crop.y);
         rotateContext(ctx, source, crop.angle);
         ctx.drawImage(source, 0, 0);
+      } else if (data.target?.fit === 'contain' || data.target?.fit === 'cover') {
+        const factor = (data.target.fit === 'contain' ? Math.min : Math.max)(
+          width / source.width,
+          height / source.height,
+        );
+        const w = source.width * factor,
+          h = source.height * factor;
+        ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
       } else ctx.drawImage(source, 0, 0, width, height);
     } finally {
       source.close();
     }
-    const encode = (quality: number) =>
-      canvas.convertToBlob({ type: opts.format, quality: quality / 100 });
+    const encode = async (quality: number) => {
+      const blob = await canvas.convertToBlob({ type: opts.format, quality: quality / 100 });
+      return opts.format === 'image/jpeg' && data.target?.dpi
+        ? setDensity(blob, data.target.dpi)
+        : blob;
+    };
     const best = opts.conversionBackground
       ? { blob: await encode(opts.quality), quality: opts.quality }
       : await fit(opts, encode);

@@ -34,6 +34,7 @@
   font-size: 1.1rem;
   font-weight: 700;
 }
+#diff-exclude,
 .age-inputs input[type='date'] {
   display: block;
   background: var(--paper);

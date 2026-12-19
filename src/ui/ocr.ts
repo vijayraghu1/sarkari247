@@ -1,4 +1,4 @@
-import type { Sheet } from '../core/pdf-pages';
+import type { Sheet, ScanWord } from '../core/pdf-pages';
 import { renderPdf } from './pdf-render';
 export async function recognize(
   files: File[],
@@ -18,7 +18,7 @@ export async function recognize(
   };
   function ask(data: unknown, transfer: Transferable[] = []) {
     signal.throwIfAborted();
-    return new Promise<{ text: string; score: number }>((resolve, reject) => {
+    return new Promise<{ text: string; score: number; words: ScanWord[] }>((resolve, reject) => {
       if (failed) return reject(new Error(failure));
       const done = () => {
         clearTimeout(timer);
@@ -39,6 +39,7 @@ export async function recognize(
       worker.postMessage(data, transfer);
     });
   }
+  const positions: ScanWord[][] = [];
   const results: string[] = [],
     scores: number[] = [];
   let count = 0,
@@ -73,8 +74,9 @@ export async function recognize(
         for (let j = 0; j < pixels.length; j++)
           pixels[j] = (77 * rgba[j * 4]! + 150 * rgba[j * 4 + 1]! + 29 * rgba[j * 4 + 2]!) >> 8;
         canvas.width = canvas.height = 0;
-        const { text, score } = await ask({ pixels, width, height }, [pixels.buffer]);
+        const { text, score, words } = await ask({ pixels, width, height }, [pixels.buffer]);
         if ((total += text.length) > 3000000) throw new Error('Extract fewer pages at once.');
+        positions[i] = words;
         results[i] = text;
         scores[i] = score;
       },
@@ -82,6 +84,7 @@ export async function recognize(
     if (!results.some(Boolean))
       throw new Error('No printed text found. Check page rotation, scan quality and language.');
     return {
+      positions,
       text: results.join('\n\n'),
       uncertain: scores.flatMap((score, i) => (!results[i] || score < 70 ? [i] : [])),
     };

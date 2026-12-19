@@ -467,3 +467,35 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
     max-width: 46px;
   }
 }
+body:has(#pages-desk.reading:not([hidden])) :is(#progress, #support, #offline-notice) {
+  display: none;
+}
+#ink-manage {
+  color: var(--blue);
+  width: 100%;
+}
+#ink-manage:disabled {
+  display: none;
+}
+#ink-marks {
+  width: min(26rem, 94vw);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 1rem;
+}
+#ink-marks label,
+#ink-marks h2 {
+  display: block;
+  margin: 0.7rem 0;
+}
+.reading #ink-panel #ink-marks :is(select, input) {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+}
+#ink-problem {
+  color: var(--warn);
+}
+#ink-panel #ink-marks button.primary:hover {
+  background: var(--blue);
+}

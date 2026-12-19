@@ -3,6 +3,7 @@ declare module 'tesseract.js-core/tesseract-core-lstm.wasm.js' {
     Init(path: string, language: string, mode: number): number;
     SetImage(ptr: number, w: number, h: number, channels: number, stride: number): void;
     SetSourceResolution(dpi: number): void;
+    GetTSVText(page: number): string;
     GetUTF8Text(): string;
     MeanTextConf(): number;
     Clear(): void;

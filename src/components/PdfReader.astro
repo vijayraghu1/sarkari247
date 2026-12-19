@@ -131,6 +131,29 @@ const tools = [
         </select>
       </label>
     </div>
+    <button id="ink-manage" disabled>
+      Manage marks
+    </button>
+    <dialog id="ink-marks" aria-label="Manage marks on this page">
+      <h2>Page marks</h2>
+      <label>
+        Choose a mark<select id="ink-list"></select>
+      </label>
+      <label id="ink-edit-label">
+        Edit note
+        <input id="ink-edit" maxlength="120" autocomplete="off" />
+      </label>
+      <label>
+        Mark colour
+        <input type="color" id="ink-tint" />
+      </label>
+      <p id="ink-problem" role="alert"></p>
+      <button id="ink-apply" class="primary">
+        Apply changes
+      </button>
+      <button id="ink-delete">Delete mark</button>
+      <button id="ink-done">Cancel</button>
+    </dialog>
     <p class="reader-disclaimer">
       Signatures are visual only. Marks do not remove private information.
     </p>

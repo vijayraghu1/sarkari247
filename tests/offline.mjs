@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync, readdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { URL } from 'node:url';
+import console from 'node:console';
+const headers = Object.fromEntries(
+  readFileSync('dist/_headers', 'utf8')
+    .split(/\r?\n\r?\n/)[0]
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => {
+      const at = line.indexOf(':');
+      return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+    }),
+);
+const assets = new Set(
+  readdirSync('dist', { recursive: true }).map((file) => file.replaceAll('\\', '/')),
+);
+const types = {
+  js: 'text/javascript',
+  css: 'text/css',
+  html: 'text/html',
+  svg: 'image/svg+xml',
+  woff2: 'font/woff2',
+  webmanifest: 'application/manifest+json',
+};
+const server = createServer((req, res) => {
+  const file = req.url === '/' ? 'index.html' : req.url.slice(1);
+  if (!assets.has(file) || !types[file.split('.').at(-1)]) return res.writeHead(404).end();
+  res.writeHead(200, { ...headers, 'Content-Type': types[file.split('.').at(-1)] });
+  res.end(readFileSync('dist/' + file));
+});
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const context = await browser.newContext();
+  await context.route('**/*', (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  page.on('pageerror', (e) => console.log(e.message));
+  await page.goto(origin);
+  await page.locator('#support summary').click();
+  await page.locator('#offline').click();
+  await page.getByText('Ready. Reopen', { exact: false }).waitFor();
+  await page.evaluate(() => globalThis.navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  await context.setOffline(true);
+  await page.goto(origin + '/tools/word-character-counter/');
+  await page.locator('#offline-notice').waitFor();
+  await page.locator('#draft').fill('one two three');
+  await page.locator('.metrics td').filter({ hasText: /^13$/ }).first().waitFor();
+  assert.equal(await page.locator('.metrics td').first().innerText(), '3');
+  await page.goto(origin);
+  await page.locator('#search').fill('pdf jodo');
+  assert.equal(await page.locator('.card:visible').getAttribute('data-id'), 'T05');
+  console.log('Opt-in install, offline direct entry, local text worker and search passed.');
+} finally {
+  server.close();
+  await browser.close();
+}

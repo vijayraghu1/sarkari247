@@ -16,3 +16,19 @@ export function dateDifference(from: string, to: string, inclusive = false) {
   }
   return { days, weeks, remainder, weekdays: days - weekends, weekends };
 }
+export function excludedWeekdays(from: string, to: string, inclusive: boolean, holidays: string) {
+  const list = new Set(
+    holidays
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+  let excluded = 0;
+  for (const item of list) {
+    const d = parseDate(item);
+    if (!d) return null;
+    if (item >= from && (item < to || (inclusive && item === to)) && d.getUTCDay() % 6 !== 0)
+      excluded++;
+  }
+  return excluded;
+}

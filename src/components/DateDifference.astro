@@ -50,6 +50,17 @@ const Heading = active ? 'h1' : 'h2';
       <label class="diff-option">
         <input type="checkbox" id="diff-inclusive" autocomplete="off" /> Include end date
       </label>
+      <details>
+        <summary>Exclude holidays</summary>
+        <label for="diff-exclude">Dates separated by commas (YYYY-MM-DD)</label>
+        <input
+          type="text"
+          id="diff-exclude"
+          maxlength="2500"
+          autocomplete="off"
+          placeholder="2026-01-26, 2026-12-25"
+        />
+      </details>
       <p id="diff-error" role="alert" hidden></p>
       <div class="age-actions">
         <button class="primary" id="diff-go">
@@ -69,6 +80,9 @@ const Heading = active ? 'h1' : 'h2';
           Weekdays (Mon–Fri) <strong id="diff-weekdays"></strong>
         </div>
         <div class="age-row">
+          Working days <strong id="diff-working"></strong>
+        </div>
+        <div class="age-row">
           Weekend days (Sat–Sun) <strong id="diff-weekends"></strong>
         </div>
       </div>
@@ -77,6 +91,6 @@ const Heading = active ? 'h1' : 'h2';
   <p class="notice">
     The count starts on the first date and usually stops before the end date. For example, Friday to
     Monday is 3 days, or 4 with the end date included. Clock changes have no effect. Weekdays
-    include public holidays.
+    include public holidays. Working days exclude the holidays you list.
   </p>
 </section>

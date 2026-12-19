@@ -32,6 +32,9 @@ const Heading = mode ? 'h1' : 'h2';
         <button class="primary" id="pages-add">
           Choose PDFs
         </button>
+        <button class="link" id="pages-review-order" hidden>
+          Review pages ↓
+        </button>
         <input id="pages-picker" type="file" multiple accept=".pdf,application/pdf" hidden />
       </div>
       <ol id="pages-files"></ol>
@@ -61,7 +64,20 @@ const Heading = mode ? 'h1' : 'h2';
           Undo
         </button>
       </div>
-      <ol id="pages-grid" aria-label="Page order"></ol>
+      <div id="pages-selection" hidden>
+        <strong id="pages-chosen"></strong>
+        <label>
+          Move to position <input type="number" id="pages-position" min="1" value="1" />
+        </label>
+        <button id="pages-move">Move</button>
+        <button id="pages-turn">Rotate</button>
+        <button id="pages-remove">Remove</button>
+        <button id="pages-deselect">Deselect</button>
+      </div>
+      <ol id="pages-grid" tabindex="-1" aria-label="Page order"></ol>
+      <button class="link" id="pages-jump" hidden>
+        Back to PDF controls ↑
+      </button>
     </div>
     <div class="age-inputs">
       <div class="reader-name">
@@ -78,6 +94,13 @@ const Heading = mode ? 'h1' : 'h2';
       </select>
       <p id="pages-help"></p>
       <div id="pages-ocr" hidden>
+        <label class="diff-option">
+          <input type="checkbox" id="pages-search-layer" /> Create searchable PDF
+        </label>
+        <p class="notice">
+          Use image-only scans to avoid duplicate text. The invisible layer uses the original
+          recognition. Corrections apply to TXT only.
+        </p>
         <label for="pages-language">Document language</label>
         <select id="pages-language">
           <option value="eng">English</option>
@@ -103,12 +126,36 @@ const Heading = mode ? 'h1' : 'h2';
         <input type="checkbox" id="pages-separate" /> Separate PDF per page (ZIP)
       </label>
       <div id="pages-compress">
-        <label for="pages-quality">Scan quality</label>
-        <select id="pages-quality">
-          <option value="0.76">Balanced</option>
-          <option value="0.5">Smaller file</option>
-          <option value="0.9">Higher quality</option>
+        <label for="pages-policy">Compression method</label>
+        <select id="pages-policy">
+          <option value="auto">Auto · protect text</option>
+          <option value="keep">Keep text and graphics</option>
+          <option value="scan">Flatten as JPEG · loses text</option>
         </select>
+        <label for="pages-target">Target KB (optional)</label>
+        <input
+          id="pages-target"
+          type="number"
+          min="1"
+          max="30000"
+          placeholder="Smallest available"
+        />
+        <div id="pages-scans">
+          <label for="pages-quality">Scan quality</label>
+          <select id="pages-quality">
+            <option value="0.76">Balanced</option>
+            <option value="0.5">Smaller file</option>
+            <option value="0.9">Higher quality</option>
+          </select>
+          <label for="pages-dpi">Maximum scan resolution</label>
+          <select id="pages-dpi">
+            <option value="144">144 DPI</option>
+            <option value="96">96 DPI</option>
+            <option value="72">72 DPI</option>
+            <option value="200">200 DPI</option>
+          </select>
+          <p>Scan pages are limited to 2,400 px per side. A size target may lower scan quality.</p>
+        </div>
       </div>
       <div id="pages-images">
         <label for="pages-type">Image format</label>
@@ -188,6 +235,21 @@ const Heading = mode ? 'h1' : 'h2';
         <p class="notice">Cropping hides content. Do not use it to redact private information.</p>
       </div>
       <div id="pages-stamp">
+        <label for="pages-location">Watermark position</label>
+        <select id="pages-location">
+          <option value="middle">Centre</option>
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+        </select>
+        <label for="pages-fade">Watermark opacity</label>
+        <select id="pages-fade">
+          <option value="0.3">30%</option>
+          <option value="0.15">15%</option>
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+        </select>
+        <label for="pages-start">First page number</label>
+        <input type="number" id="pages-start" min="1" max="99999" value="1" />
         <label for="pages-mark">Watermark (optional)</label>
         <input
           id="pages-mark"
@@ -201,6 +263,10 @@ const Heading = mode ? 'h1' : 'h2';
         </label>
       </div>
       <div id="pages-review" hidden>
+        <a class="primary" id="pages-searchable" download="searchable.pdf" hidden>
+          Download searchable PDF
+        </a>
+        <p id="pages-layer"></p>
         <label for="pages-transcript">Review and correct text</label>
         <textarea
           id="pages-transcript"

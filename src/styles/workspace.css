@@ -519,3 +519,77 @@ bdi {
     font-size: 0.88rem;
   }
 }
+#resize-settings select,
+#check-settings input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+#resize-settings .resize-fields,
+#check-settings .resize-fields {
+  margin-block: 0.7rem;
+}
+#check-settings summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+#batch,
+#image-presets {
+  margin-block: 0.85rem;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#batch summary,
+#image-presets summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+}
+#progress,
+#flow-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  font-size: 0.9rem;
+}
+#progress {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+#flow-steps a[aria-current] {
+  background: var(--ice);
+  padding: 0.5rem;
+  border-radius: 0.65rem;
+  font-weight: 700;
+}
+#quick-recent {
+  margin: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+#support {
+  border-top: 1px solid var(--line);
+  padding-block: 1.2rem;
+  color: var(--ink);
+}
+#support summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+#support p {
+  max-width: 68ch;
+  line-height: 1.6;
+  margin-block: 0.7rem;
+}
+#report-text {
+  width: 100%;
+  min-height: 9rem;
+  background: var(--paper);
+  color: var(--ink);
+}

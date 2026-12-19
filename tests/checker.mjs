@@ -53,7 +53,8 @@ export async function checkerChecks(page) {
   await el('compress-button').click();
   await el('send-check').click();
   await el('photo').waitFor();
-  assert.match(await el('result').textContent(), /4 of 4/);
+  assert.match(await el('result').textContent(), /5 of 5/);
+  await el('check-dpi').fill('');
   await el('picker').setInputFiles('tests/pdf-pilot/locked.pdf');
   await page.getByText('Format · PDF signature', { exact: false }).waitFor();
   assert.equal(await page.locator('#check-report [data-status=Unknown]').count(), 2);

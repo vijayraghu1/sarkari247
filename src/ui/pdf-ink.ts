@@ -17,7 +17,70 @@ export function attachInk(changed: () => void) {
     controller: AbortController | undefined;
   let active: Sheet | undefined,
     draft: Ink | undefined,
-    removed: Ink[] = [];
+    removed: Ink[][] = [],
+    past: Ink[][] = [];
+  const dialog = get<HTMLDialogElement>('marks'),
+    list = get<HTMLSelectElement>('list');
+  const manage = get<HTMLButtonElement>('manage');
+  function resetMarks() {
+    dialog.close();
+    list.replaceChildren();
+    input('edit').value = '';
+    get('problem').textContent = '';
+  }
+  dialog.onclose = () => {
+    list.replaceChildren();
+    input('edit').value = '';
+    get('problem').textContent = '';
+  };
+  function edit() {
+    const mark = active?.ink?.[list.selectedIndex];
+    if (!mark) return;
+    get('edit-label').hidden = mark.tool !== 'text';
+    input('edit').value = mark.text;
+    input('tint').value = mark.color;
+    get('problem').textContent = '';
+  }
+  list.onchange = edit;
+  manage.onclick = () => {
+    if (!active?.ink?.length) return;
+    list.replaceChildren(
+      ...active.ink.map((m, i) => new Option(i + 1 + '. ' + (m.text || m.tool), String(i))),
+    );
+    edit();
+    dialog.showModal();
+  };
+  get('done').onclick = () => dialog.close();
+  function adjust(remove: boolean) {
+    if (!active?.ink) return;
+    const i = list.selectedIndex,
+      marks = [...active.ink],
+      mark = marks[i];
+    if (!mark) return;
+    const value = input('edit').value.trim();
+    if (remove) marks.splice(i, 1);
+    else {
+      if (mark.tool === 'text') {
+        const angle = (active.turn - mark.turn + 360) % 360;
+        const width = angle % 180 ? layer.height : layer.width;
+        ctx.font =
+          (mark.size * Math.max(layer.width, layer.height)) / 1000 + 'px Arial, sans-serif';
+        if (
+          !value ||
+          /[^ -~]/.test(value) ||
+          ctx.measureText(value).width > width * (1 - mark.points[0]!.x)
+        ) {
+          get('problem').textContent = 'Use a shorter note in English that fits on this page.';
+          return;
+        }
+      }
+      marks[i] = { ...mark, color: input('tint').value, text: value };
+    }
+    commit(marks);
+    dialog.close();
+  }
+  get('apply').onclick = () => adjust(false);
+  get('delete').onclick = () => adjust(true);
   let cursor = { x: 0.5, y: 0.5 },
     keyboard = false;
   const info = (s: string) => (get('info').textContent = s);
@@ -36,7 +99,8 @@ export function attachInk(changed: () => void) {
   function paint() {
     ctx.clearRect(0, 0, layer.width, layer.height);
     if (!active) return;
-    undo.disabled = !active.ink?.length;
+    manage.disabled = !active.ink?.length;
+    undo.disabled = !past.length && !active.ink?.length;
     redo.disabled = !removed.length;
     for (const m of [...(active.ink ?? []), draft]) {
       if (!m) continue;
@@ -205,7 +269,7 @@ export function attachInk(changed: () => void) {
     toggle(!narrow.matches);
   }
   get('panel').onkeydown = (e) => {
-    if (e.target === text || !(e.ctrlKey || e.metaKey)) return;
+    if (dialog.open || e.target === text || !(e.ctrlKey || e.metaKey)) return;
     const key = e.key.toLowerCase();
     if (key === 'z' || key === 'y') {
       e.preventDefault();
@@ -222,6 +286,9 @@ export function attachInk(changed: () => void) {
   function close() {
     controller?.abort();
     active = draft = undefined;
+    resetMarks();
+    past = [];
+    manage.disabled = true;
     removed = [];
     keyboard = false;
     get('stage').hidden = true;
@@ -297,21 +364,30 @@ export function attachInk(changed: () => void) {
       if (tool.value === 'text') text.focus();
     };
   }
-  function commit(marks: Ink[]) {
+  function commit(marks: Ink[], remember = true) {
     if (!active) return;
+    if (remember) {
+      past.push(active.ink ?? []);
+      removed = [];
+      if (past.length > 25) past.shift();
+    }
     active.ink = marks;
     changed();
     paint();
     hint();
   }
   undo.onclick = () => {
-    const marks = active?.ink;
-    if (!marks?.length) return;
-    removed.push(marks.at(-1)!);
-    commit(marks.slice(0, -1));
+    if (!active) return;
+    const marks = active.ink ?? [];
+    if (!past.length && !marks.length) return;
+    removed.push(marks);
+    commit(past.pop() ?? marks.slice(0, -1), false);
   };
   redo.onclick = () => {
-    if (active && removed.length) commit([...(active.ink ?? []), removed.pop()!]);
+    if (active && removed.length) {
+      past.push(active.ink ?? []);
+      commit(removed.pop()!, false);
+    }
   };
   function start() {
     if (!active || tool.value === 'hand') return;

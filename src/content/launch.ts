@@ -8,7 +8,7 @@ export const catalog = [
     'Reduce image file size.',
     'compress',
     'purple',
-    'shrink photo jpg jpeg jfif png webp heic heif avif gif bmp tiff tif ico svg psd jxl jp2 raw dng kb reduce 20kb',
+    'shrink photo batch zip jpg jpeg jfif png webp heic heif avif gif bmp tiff tif ico svg psd jxl jp2 raw dng kb reduce 20kb',
   ],
   ['T05', 'Merge PDF', 'PDF', 'Combine PDF files.', 'copy', 'red', 'join combine documents'],
   [
@@ -27,7 +27,7 @@ export const catalog = [
     'Set exact dimensions.',
     'resize',
     'purple',
-    'resize photo pixels width height jpg png',
+    'resize photo pixels width height jpg png print dpi cm mm inches signature batch',
   ],
   [
     'T07',
@@ -110,7 +110,7 @@ export const catalog = [
     'Count days between dates.',
     'calendar',
     'orange',
-    'duration elapsed time',
+    'duration elapsed time holidays working weekdays business',
   ],
   [
     'T15',
@@ -128,7 +128,7 @@ export const catalog = [
     'Check and format JSON.',
     'code',
     'blue',
-    'syntax beautify indent minify pretty print lint parser compress duplicate keys',
+    'syntax beautify indent minify pretty print lint parser compress duplicate keys tree viewer',
   ],
   [
     'T18',
@@ -143,7 +143,7 @@ export const catalog = [
     'T19',
     'Compress PDF',
     'PDF',
-    'Reduce scan file size.',
+    'Shrink or optimise a PDF.',
     'compress',
     'red',
     'reduce size smaller scans',
@@ -174,7 +174,7 @@ export const catalog = [
     'Read scanned Hindi or English.',
     'text',
     'red',
-    'recognize scanned image to text optical character recognition hindi english extract txt',
+    'recognize scanned image to text optical character recognition hindi english extract txt searchable',
   ],
   [
     'T24',

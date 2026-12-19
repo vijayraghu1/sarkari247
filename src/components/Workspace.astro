@@ -120,6 +120,22 @@ const Heading = active ? 'h1' : 'h2';
                 <option value="1000000">MB</option>
               </select>
             </div>
+            <div class="resize-fields">
+              <label>
+                Minimum size
+                <input
+                  id="check-min"
+                  type="number"
+                  min="0.001"
+                  step="any"
+                  placeholder="Same unit"
+                />
+              </label>
+              <label>
+                JPEG DPI
+                <input id="check-dpi" type="number" min="1" placeholder="Optional" />
+              </label>
+            </div>
             <label for="check-format">Required format</label>
             <select id="check-format">
               <option value="">Any format</option>
@@ -153,7 +169,27 @@ const Heading = active ? 'h1' : 'h2';
                 />
               </label>
             </div>
-            <p>Leave unused rules blank. 1 KB = 1,000 bytes.</p>
+            <details>
+              <summary>Allow a pixel range</summary>
+              <div class="resize-fields">
+                <label>
+                  Max width (px)
+                  <input id="check-max-width" type="number" min="1" />
+                </label>
+                <label>
+                  Max height (px)
+                  <input id="check-max-height" type="number" min="1" />
+                </label>
+              </div>
+              <p>When a maximum is set, the corresponding exact field becomes a minimum.</p>
+            </details>
+            <p>
+              JPEG DPI checks read the JFIF header. Leave unused rules blank. 1 KB = 1,000 bytes.
+            </p>
+            <p id="check-preset" hidden>
+              Some rules come from your image settings. Compare them with the requirements on your
+              form.
+            </p>
             <ul id="check-report"></ul>
           </div>
           <div id="convert-settings" hidden>
@@ -227,12 +263,27 @@ const Heading = active ? 'h1' : 'h2';
           <div id="resize-settings" hidden>
             <div class="resize-fields">
               <label>
-                Width (px)
-                <input id="resize-width" type="number" inputmode="numeric" min="1" max="8192" />
+                Measure in
+                <select id="measure">
+                  <option value="px">Pixels</option>
+                  <option value="mm">mm</option>
+                  <option value="cm">cm</option>
+                  <option value="in">Inches</option>
+                </select>
               </label>
               <label>
-                Height (px)
-                <input id="resize-height" type="number" inputmode="numeric" min="1" max="8192" />
+                Print DPI
+                <input id="print-dpi" type="number" min="1" max="1200" value="300" />
+              </label>
+            </div>
+            <div class="resize-fields">
+              <label>
+                Width
+                <input id="resize-width" type="number" inputmode="decimal" min="1" max="8192" />
+              </label>
+              <label>
+                Height
+                <input id="resize-height" type="number" inputmode="decimal" min="1" max="8192" />
               </label>
             </div>
             <label class="lock">
@@ -243,7 +294,48 @@ const Heading = active ? 'h1' : 'h2';
               <button data-scale="50">50%</button>
               <button data-scale="100">100%</button>
             </div>
+            <label id="fit-label">
+              Fit to frame
+              <select id="resize-fit">
+                <option value="contain">Fit with padding</option>
+                <option value="cover">Center crop</option>
+                <option value="stretch">Stretch</option>
+              </select>
+            </label>
+            <div class="resize-fields">
+              <label>
+                Min KB
+                <input
+                  id="resize-min"
+                  type="number"
+                  step="any"
+                  min="0.001"
+                  placeholder="Optional"
+                />
+              </label>
+              <label>
+                Max KB
+                <input
+                  id="resize-max"
+                  type="number"
+                  step="any"
+                  min="0.001"
+                  max="12000"
+                  placeholder="12,000"
+                />
+              </label>
+            </div>
             <p id="resize-tip"></p>
+            <details id="image-presets">
+              <summary>My resize preset</summary>
+              <p>Save these dimensions, size limits and format in this browser.</p>
+              <div class="scales">
+                <button id="preset-save">Save</button>
+                <button id="preset-use">Apply</button>
+                <button id="preset-clear">Delete</button>
+              </div>
+              <p role="status" id="preset-note"></p>
+            </details>
           </div>
           <div id="size-settings" hidden={view !== '#compress'}>
             <label for="limit">Maximum file size</label>
@@ -340,6 +432,22 @@ const Heading = active ? 'h1' : 'h2';
             Open in Text Cleaner
           </button>
           <p id="import-status" role="status"></p>
+          <details id="batch" hidden>
+            <summary>Process more images as ZIP</summary>
+            <p id="batch-help"></p>
+            <p>Up to 12 images, 36 MB total. Each image must fit the upload limits.</p>
+            <input id="batch-picker" type="file" accept="image/*" multiple hidden />
+            <button class="desk-tab" id="batch-pick">
+              Choose batch images
+            </button>
+            <button id="batch-cancel" hidden>
+              Cancel batch
+            </button>
+            <p id="batch-status" role="status"></p>
+            <a class="primary" download="images.zip" id="batch-link" hidden>
+              Download ZIP
+            </a>
+          </details>
           <button id="clear" disabled>
             Clear workspace
           </button>

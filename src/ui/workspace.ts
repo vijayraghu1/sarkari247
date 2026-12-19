@@ -1,3 +1,7 @@
+import { imageBatch } from './image-batch';
+import { sharedMode } from './shared';
+import { printSize, density } from '../core/print-size';
+import type { Intent } from '../core/tool-search';
 import { requirementDesk } from './requirements';
 import { pdfSignature } from '../core/requirements';
 import { cropEditor } from './crop';
@@ -6,7 +10,7 @@ import { Session, fileArtifact } from '../core/session';
 import { checkText, maxBytes } from '../core/text';
 import { ToolError, problem } from '../core/errors';
 
-import { inspectImage, oriented, proportional, resizeTarget, type Options } from '../core/image';
+import { inspectImage, oriented, proportional, type Options } from '../core/image';
 import { runImage } from './image-job';
 import { prepareImage } from './import-image';
 import { imageAccept, inputFormat } from '../core/inputs';
@@ -107,25 +111,124 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   const width = get<HTMLInputElement>('resize-width'),
     height = get<HTMLInputElement>('resize-height'),
     lock = get<HTMLInputElement>('ratio');
+  const measure = get<HTMLSelectElement>('measure'),
+    dpi = get<HTMLInputElement>('print-dpi'),
+    fit = get<HTMLSelectElement>('resize-fit'),
+    minimum = get<HTMLInputElement>('resize-min'),
+    maximum = get<HTMLInputElement>('resize-max');
+  const resizeLimit = () => (maximum.value ? byteLimit(maximum.valueAsNumber, 1000) : 12000000);
+  const targetSize = () => ({
+    ...printSize(width.valueAsNumber, height.valueAsNumber, measure.value, dpi.valueAsNumber),
+    fit: lock.checked ? 'stretch' : fit.value,
+    dpi: dpi.valueAsNumber,
+  });
+  const resetBatch = imageBatch(() => {
+    const ceiling = resizing ? resizeLimit() : cap();
+    if (!ceiling || (resizing && submit.disabled)) throw new ToolError('invalid');
+    return {
+      params: {
+        format: codec.value === 'image/webp' ? 'image/webp' : 'image/jpeg',
+        quality: quality.valueAsNumber,
+        cap: ceiling,
+      },
+      target: resizing ? { ...targetSize(), fit: lock.checked ? 'contain' : fit.value } : undefined,
+      min: resizing ? minimum.valueAsNumber * 1000 : 0,
+    };
+  });
+  const presetFields = [measure, dpi, width, height, fit, minimum, maximum, codec, quality];
+  const presetKey = 's247.resize';
+  function preset(action: string) {
+    if (sharedMode()) return;
+    const note = get('preset-note');
+    try {
+      if (action === 'clear') {
+        localStorage.removeItem(presetKey);
+        note.textContent = 'Preset deleted.';
+        return;
+      }
+      if (!prepared) {
+        note.textContent = 'Choose an image first.';
+        return;
+      }
+      if (action === 'save') {
+        if (submit.disabled) throw new Error();
+        const values = presetFields.map((f) => (f === fit && lock.checked ? 'contain' : f.value));
+        localStorage.setItem(presetKey, JSON.stringify(values));
+        note.textContent = 'Preset saved.';
+        return;
+      }
+      const values: unknown = JSON.parse(localStorage.getItem(presetKey) ?? 'null');
+      if (
+        !Array.isArray(values) ||
+        values.length !== presetFields.length ||
+        !values.every((v) => typeof v === 'string' && v.length < 32)
+      ) {
+        note.textContent = 'Save a preset first.';
+        return;
+      }
+      lock.checked = false;
+      presetFields.forEach((f, i) => (f.value = values[i]));
+      width.step = height.step = measure.value === 'px' ? '1' : 'any';
+      width.min = height.min = measure.value === 'px' ? '1' : '0.00001';
+      invalidate();
+      note.textContent = 'Preset applied. Review the settings.';
+    } catch {
+      note.textContent = 'Check the settings and browser storage permissions.';
+    }
+  }
+  for (const action of ['save', 'use', 'clear'])
+    get('preset-' + action).onclick = () => preset(action);
+  let readDpi: number | undefined;
+  const toUnit = (v: number) =>
+    String(
+      Number(
+        (
+          v *
+          (measure.value === 'px'
+            ? 1
+            : (measure.value === 'cm' ? 2.54 : measure.value === 'mm' ? 25.4 : 1) /
+              dpi.valueAsNumber)
+        ).toFixed(5),
+      ),
+    );
+  let suggested: Intent['dimensions'];
   const scales = document.querySelectorAll<HTMLButtonElement>('[data-scale]');
   function scale(percent: number) {
-    width.value = prepared ? String(proportional(percent, 100, photo.naturalWidth)) : '';
-    height.value = prepared ? String(proportional(percent, 100, photo.naturalHeight)) : '';
+    width.value = prepared ? toUnit(proportional(percent, 100, photo.naturalWidth)) : '';
+    height.value = prepared ? toUnit(proportional(percent, 100, photo.naturalHeight)) : '';
   }
   function sync(byWidth: boolean) {
     if (prepared && lock.checked) {
       const value = (byWidth ? width : height).valueAsNumber;
       (byWidth ? height : width).value =
         value > 0
-          ? String(
-              byWidth
-                ? proportional(value, photo.naturalWidth, photo.naturalHeight)
-                : proportional(value, photo.naturalHeight, photo.naturalWidth),
-            )
+          ? measure.value !== 'px'
+            ? String(
+                Number(
+                  (
+                    value *
+                    (byWidth
+                      ? photo.naturalHeight / photo.naturalWidth
+                      : photo.naturalWidth / photo.naturalHeight)
+                  ).toFixed(5),
+                ),
+              )
+            : String(
+                byWidth
+                  ? proportional(value, photo.naturalWidth, photo.naturalHeight)
+                  : proportional(value, photo.naturalHeight, photo.naturalWidth),
+              )
           : '';
     }
     invalidate();
   }
+  measure.onchange = () => {
+    width.min = height.min = measure.value === 'px' ? '1' : '0.00001';
+    width.step = height.step = measure.value === 'px' ? '1' : 'any';
+    scale(100);
+    invalidate();
+  };
+  dpi.oninput = fit.onchange = minimum.oninput = maximum.oninput = invalidate;
   width.oninput = lock.onchange = () => sync(true);
   height.oninput = () => sync(false);
   for (const button of scales)
@@ -160,6 +263,11 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     cancel.hidden = !busy;
     submit.disabled =
       !file || !prepared || (!resizing && !cropping && !converting && max === null) || busy;
+    get('image-presets').hidden = sharedMode();
+    get('batch').hidden = route !== '#compress' && (!resizing || !prepared);
+    get('batch-help').textContent = resizing
+      ? 'Apply these dimensions and limits to new images. Locked proportions use padding.'
+      : 'Apply this size limit and format to new images. Dimensions stay unchanged.';
     get('send-resized').hidden = !resized;
     get('send-crop').hidden = !cropping || !resized;
     if (cropping && !crop.check(!!prepared)) submit.disabled = true;
@@ -167,17 +275,40 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     if (resizing) {
       width.disabled = height.disabled = lock.disabled = !prepared;
       for (const button of scales) button.disabled = !prepared;
+      get('fit-label').hidden = lock.checked;
       let tip = lock.checked
         ? 'The other side rounds to the nearest pixel.'
-        : 'Changing proportions can stretch your image.';
+        : fit.value === 'stretch'
+          ? 'Changing proportions can stretch your image.'
+          : '';
       if (prepared) {
         try {
-          const size = resizeTarget(width.valueAsNumber, height.valueAsNumber);
+          const size = targetSize();
+          tip =
+            size.width +
+            ' × ' +
+            size.height +
+            ' px · ' +
+            (codec.value === 'image/jpeg'
+              ? 'JPEG embeds print DPI. '
+              : 'DPI used for conversion only. ') +
+            tip;
+          if (
+            !dpi.value ||
+            !dpi.validity.valid ||
+            !minimum.validity.valid ||
+            !maximum.validity.valid ||
+            resizeLimit() === null ||
+            minimum.valueAsNumber > (maximum.valueAsNumber || 12000)
+          ) {
+            submit.disabled = true;
+            tip = 'Use 1–1,200 DPI and a valid size range up to 12,000 KB.';
+          }
           if (size.width > photo.naturalWidth || size.height > photo.naturalHeight)
             tip += ' Enlarging may soften details.';
         } catch {
           submit.disabled = true;
-          tip = 'Enter whole numbers from 1 to 8,192. Stay within 12 megapixels.';
+          tip = 'Choose a size within 1–8,192 pixels per side and 12 megapixels.';
         }
       }
       get('resize-tip').textContent = tip;
@@ -186,6 +317,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     get('workspace-pdf').hidden = !file || detected !== 'PDF';
     get('send-pdf').hidden = get('send-check').hidden = !generated;
     const checking = route === '#check';
+    get('check-preset').hidden = !checking || !previous;
     get('check-fixes').hidden = !checking || !prepared;
     checkedDownload.hidden = !checking || !previous || !prepared;
     if (checkedDownload.hasAttribute('href')) {
@@ -202,6 +334,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
       const report = checker.render(
         file
           ? {
+              dpi: readDpi,
               bytes: file.size,
               format: detected,
               width: prepared ? photo.naturalWidth : 0,
@@ -246,6 +379,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   get('show-original').onclick = () => compare(false);
   get('show-output').onclick = () => compare(true);
   function invalidate() {
+    resetBatch();
     resized = undefined;
     generated = undefined;
     job++;
@@ -261,6 +395,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   }
   function release() {
     prepared = undefined;
+    readDpi = undefined;
     detected = '';
     checker.render();
     previous = undefined;
@@ -289,6 +424,16 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
       }
       if (path === '#convert' && ['JPEG', 'PNG', 'WEBP'].includes(r.format))
         convertFormat.value = 'image/' + r.format.toLowerCase();
+      if (path === '#resize') {
+        measure.value = 'px';
+        width.step = height.step = '1';
+        width.min = height.min = '1';
+        scale(100);
+        if (r.dpi) dpi.value = r.dpi;
+        maximum.value = r.maximum ? String((Number(r.maximum) * r.unit) / 1000) : '';
+        minimum.value = r.minimum ? String((Number(r.minimum) * r.unit) / 1000) : '';
+      }
+      if (['JPEG', 'WEBP'].includes(r.format)) codec.value = 'image/' + r.format.toLowerCase();
       if (path === '#resize' && (r.width || r.height)) {
         lock.checked = !(r.width && r.height);
         if (r.width) width.value = r.width;
@@ -311,7 +456,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     get('size-settings').hidden = resize || cropping || converting || checking;
     get('quality-tip').textContent =
       resize || cropping
-        ? 'Quality may decrease to keep the output within 12 MB.'
+        ? 'Quality may decrease to fit the size limit.'
         : 'Quality may decrease to fit. Dimensions stay the same.';
     submit.textContent = converting
       ? 'Convert image'
@@ -403,10 +548,19 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
       });
       if (version !== revision) return;
       if (!oriented(header, photo.naturalWidth, photo.naturalHeight)) throw new ToolError('image');
+      const resolution = await density(file);
+      if (version !== revision) return;
+      readDpi = resolution;
       prepared = source.file;
       detected = source.kind;
       crop.reset();
       scale(100);
+      if (suggested && route === '#resize') {
+        lock.checked = false;
+        width.value = String(suggested.width);
+        height.value = String(suggested.height);
+      }
+      suggested = undefined;
       get('dimensions').textContent =
         photo.naturalWidth +
         ' × ' +
@@ -429,7 +583,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   }
   async function compress() {
     const file = original(),
-      max = converting ? 50_000_000 : resizing || cropping ? 12_000_000 : cap();
+      max = converting ? 50_000_000 : resizing ? resizeLimit() : cropping ? 12_000_000 : cap();
     const source = prepared;
     if (!file || !source || !objectUrl || busy || max === null) return;
     invalidate();
@@ -463,11 +617,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
           quality: quality.valueAsNumber,
         };
     try {
-      const target = cropping
-        ? crop.read()
-        : resizing
-          ? resizeTarget(width.valueAsNumber, height.valueAsNumber)
-          : undefined;
+      const target = cropping ? crop.read() : resizing ? targetSize() : undefined;
       const out = await session.run((_, signal) => runImage(source, params, signal, target));
       if (ticket !== job) return;
       const ext =
@@ -543,7 +693,11 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
             header.height +
             ' px · Quality ' +
             out.quality +
-            '%.',
+            '%.' +
+            (resizing && out.blob.size < minimum.valueAsNumber * 1000
+              ? ' Below minimum size. Increase dimensions or quality.'
+              : ''),
+          resizing && out.blob.size < minimum.valueAsNumber * 1000,
         );
         return;
       }
@@ -559,6 +713,15 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     }
   }
   function reset() {
+    get('preset-note').textContent = '';
+    get<HTMLDetailsElement>('image-presets').open = get<HTMLDetailsElement>('batch').open = false;
+    suggested = undefined;
+    measure.value = 'px';
+    width.step = height.step = '1';
+    width.min = height.min = '1';
+    fit.value = 'contain';
+    minimum.value = maximum.value = '';
+    dpi.value = '300';
     checker.reset();
     release();
     drop.classList.remove('dragging');
@@ -576,7 +739,18 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   submit.onclick = () => void compress();
   get('send-check').onclick = () => {
     if (generated) {
-      if (route === '#compress') checker.setMaximum(limit.value, unit.value);
+      checker.setOutput(
+        output.naturalWidth,
+        output.naturalHeight,
+        generated.type,
+        route === '#compress'
+          ? (cap() ?? undefined)
+          : resizing && maximum.value
+            ? (resizeLimit() ?? undefined)
+            : undefined,
+        resizing ? minimum.valueAsNumber * 1000 : undefined,
+        resizing && generated.type === 'image/jpeg' ? dpi.valueAsNumber : undefined,
+      );
       void inspect(generated, previous ?? original(), '#check');
     }
   };
@@ -632,6 +806,28 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   return {
     reset,
     mode,
+    suggest({ cap: target, dimensions }: Intent) {
+      if (original()) return;
+      suggested = dimensions;
+      if (dimensions) {
+        width.step = height.step = width.min = height.min = '1';
+        measure.value = 'px';
+        maximum.value = target ? String((target.amount * target.unit) / 1000) : '';
+      }
+      if (target) {
+        limit.value = String(target.amount);
+        unit.value = String(target.unit);
+      }
+      check();
+    },
+    forward(path: string) {
+      if (!generated || path === route) return false;
+      if (path === '#check') get('send-check').click();
+      else if (['#resize', '#compress', '#convert'].includes(path))
+        void inspect(generated, previous ?? original(), path);
+      else return false;
+      return true;
+    },
     result: () => generated,
     pdf: () => (detected === 'PDF' ? original() : undefined),
   };

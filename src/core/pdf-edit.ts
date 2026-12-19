@@ -1,3 +1,4 @@
+import { searchLayer } from './pdf-ocr';
 import {
   PDFDocument,
   ParseSpeeds,
@@ -191,6 +192,8 @@ export async function writePages(job: PdfJob) {
         });
       }
     } else {
+      const addLayer =
+        job.mode === 'ocr' && job.positions ? searchLayer(out, job.positions) : undefined;
       const positions = new Map<Sheet, import('pdf-lib').PDFPage>();
       for (const [n, source] of sources.entries()) {
         const refs = group.filter((p) => p.file === n);
@@ -203,6 +206,7 @@ export async function writePages(job: PdfJob) {
       for (const [i, ref] of group.entries()) {
         const page = out.addPage(positions.get(ref)!);
         page.setRotation(degrees((page.getRotation().angle + ref.turn + 360) % 360));
+        addLayer?.(page, i);
         if (inkFont && ref.ink?.length) paintInk(page, ref, inkFont);
         if (job.mode === 'layout' && job.layout?.selected.includes(i))
           applyLayout(page, job.layout, i);
@@ -236,11 +240,17 @@ export async function writePages(job: PdfJob) {
             draw(
               job.mark,
               Math.min(h * 0.12, (w * 0.8) / font.widthOfTextAtSize(job.mark, 1)),
-              h * 0.48,
-              0.3,
+              h *
+                (job.stampPosition === 'top' ? 0.82 : job.stampPosition === 'bottom' ? 0.15 : 0.48),
+              job.opacity ?? 0.3,
             );
           if (job.numbers)
-            draw(i + 1 + ' / ' + group.length, Math.min(11, w / 10, h / 16), h * 0.03, 1);
+            draw(
+              i + (job.firstPage ?? 1) + ' / ' + (group.length + (job.firstPage ?? 1) - 1),
+              Math.min(11, w / 10, h / 16),
+              h * 0.03,
+              1,
+            );
         }
       }
     }

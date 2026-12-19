@@ -15,6 +15,8 @@ export function attachJson() {
   let revision = 0,
     offset = 0;
   function invalidate() {
+    get('tree').hidden = true;
+    get('branches').replaceChildren();
     revision++;
     output.value = status.textContent = feedback.textContent = get('size').textContent = '';
     status.classList.remove('issue');
@@ -35,6 +37,33 @@ export function attachJson() {
     locate.hidden = result.position === undefined;
     if (!result.output) return;
     output.value = result.output;
+    const lines = (
+      action === 'format' ? result.output : processJson(input.value, 'format').output
+    ).split('\n');
+    if (lines.length > 1 && lines.length <= 2000) {
+      get('tree').hidden = false;
+      let branch = get('branches');
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (/^[}\]]/.test(line)) {
+          branch = branch.parentElement!;
+          continue;
+        }
+        if (/[[{]$/.test(line)) {
+          const details = document.createElement('details'),
+            label = document.createElement('summary');
+          details.open = branch === get('branches');
+          label.textContent = line.slice(0, -1) + (line.endsWith('[') ? 'Array' : 'Object');
+          details.append(label);
+          branch.append(details);
+          branch = details;
+        } else {
+          const leaf = document.createElement('div');
+          leaf.textContent = line.replace(/,$/, '');
+          branch.append(leaf);
+        }
+      }
+    }
     get('size').textContent = new Blob([result.output]).size / 1000 + ' KB';
     copy.disabled = save.disabled = false;
   }

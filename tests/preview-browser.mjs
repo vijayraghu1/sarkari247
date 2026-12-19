@@ -1,3 +1,4 @@
+import { journeys } from './journeys.mjs';
 import assert from 'node:assert/strict';
 import console from 'node:console';
 import { URL } from 'node:url';
@@ -73,6 +74,7 @@ try {
   const urls = [...readFileSync('dist/sitemap.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => m[1],
   );
+  await journeys(page, origin, fit);
   for (const url of urls) {
     const path = new URL(url).pathname;
     await page.goto(origin + path);

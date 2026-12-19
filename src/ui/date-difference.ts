@@ -1,5 +1,5 @@
 import { localDate } from '../core/age';
-import { dateDifference } from '../core/date-difference';
+import { dateDifference, excludedWeekdays } from '../core/date-difference';
 import { recipeFor, tools } from '../core/registry';
 
 export function attachDifference() {
@@ -8,6 +8,7 @@ export function attachDifference() {
   const start = get<HTMLInputElement>('start');
   const end = get<HTMLInputElement>('end');
   const inclusive = get<HTMLInputElement>('inclusive');
+  const excluded = get<HTMLInputElement>('exclude');
   const error = get('error');
   const count = (value: number, unit: string) =>
     value.toLocaleString('en-US') + ' ' + unit + (value === 1 ? '' : 's');
@@ -21,7 +22,8 @@ export function attachDifference() {
     get('weekdays').textContent = get('weekends').textContent = '';
   }
   function reset() {
-    start.value = end.value = '';
+    start.value = end.value = excluded.value = '';
+    get('working').textContent = '';
     inclusive.checked = false;
     clear();
   }
@@ -35,6 +37,14 @@ export function attachDifference() {
       (!start.value || !start.validity.valid ? start : end).focus();
       return;
     }
+    const off = excludedWeekdays(start.value, end.value, inclusive.checked, excluded.value);
+    if (off === null) {
+      error.textContent = 'Enter holidays as YYYY-MM-DD separated by commas.';
+      error.hidden = false;
+      excluded.focus();
+      return;
+    }
+    get('working').textContent = (result.weekdays - off).toLocaleString('en-US');
     get('days').textContent = count(result.days, 'day');
     get('hint').textContent =
       count(result.weeks, 'week') + ' and ' + count(result.remainder, 'day');
@@ -46,7 +56,7 @@ export function attachDifference() {
     if (start.value && end.value) calculate();
     else clear();
   }
-  for (const field of [start, end]) {
+  for (const field of [start, end, excluded]) {
     field.oninput = clear;
     field.onkeydown = (event) => {
       if (event.key === 'Enter') {

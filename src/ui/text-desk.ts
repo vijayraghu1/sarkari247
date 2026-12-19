@@ -27,16 +27,39 @@ export function attachTextDesk() {
     button('undo').disabled = !session.canUndo || busy;
     button('empty-text').disabled = empty && !session.canUndo && !busy;
   }
+  let timer = 0,
+    live: AbortController | undefined;
+  function stopLive() {
+    window.clearTimeout(timer);
+    live?.abort();
+    live = undefined;
+  }
+  function liveCount() {
+    stopLive();
+    if (!draft.value) return;
+    const ticket = version;
+    timer = window.setTimeout(async () => {
+      live = new AbortController();
+      try {
+        const result = await runText(draft.value, false, live.signal);
+        if (version === ticket) stats(result.before, result.after);
+      } catch (error) {
+        if (version === ticket) status.textContent = problem(error);
+      }
+    }, 240);
+  }
   function load(value: string) {
     version++;
     session.reset();
     draft.value = value;
     status.textContent = '';
     stats();
+    liveCount();
     refresh();
   }
   async function run(cleaning: boolean) {
     if (session.busy) return;
+    stopLive();
     const ticket = ++version;
     try {
       checkText(draft.value);
@@ -66,6 +89,7 @@ export function attachTextDesk() {
     session.reset();
     status.textContent = '';
     stats();
+    liveCount();
     refresh();
   }
   draft.oninput = edited;
@@ -94,8 +118,10 @@ export function attachTextDesk() {
   button('undo').onclick = () => {
     const previous = session.undo();
     if (!previous) return;
+    version++;
     draft.value = previous.value;
     stats();
+    liveCount();
     refresh();
     status.textContent = 'Original text restored.';
   };

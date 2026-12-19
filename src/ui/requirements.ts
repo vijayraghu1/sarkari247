@@ -4,12 +4,26 @@ export function requirementDesk(changed: () => void) {
   const maximum = input('max'),
     width = input('width'),
     height = input('height');
+  const minimum = input('min'),
+    dpi = input('dpi'),
+    maxWidth = input('max-width'),
+    maxHeight = input('max-height');
   const unit = document.querySelector<HTMLSelectElement>('#check-unit')!;
   const format = document.querySelector<HTMLSelectElement>('#check-format')!;
   const list = document.querySelector<HTMLElement>('#check-report')!;
-  for (const field of [maximum, width, height, unit, format]) field.oninput = changed;
+  const fields = [maximum, minimum, dpi, maxWidth, maxHeight, width, height, unit, format];
+  const manual = new Set<Element>();
+  for (const field of fields)
+    field.oninput = () => {
+      manual.add(field);
+      changed();
+    };
   const value = (el: HTMLInputElement) => (el.validity.badInput ? 'invalid' : el.value);
   const rules = () => ({
+    minimum: value(minimum),
+    dpi: value(dpi),
+    maxWidth: value(maxWidth),
+    maxHeight: value(maxHeight),
     maximum: value(maximum),
     width: value(width),
     height: value(height),
@@ -38,15 +52,33 @@ export function requirementDesk(changed: () => void) {
     return { text, bad };
   }
   function reset() {
-    maximum.value = width.value = height.value = format.value = '';
+    manual.clear();
+    minimum.value =
+      dpi.value =
+      maxWidth.value =
+      maxHeight.value =
+      maximum.value =
+      width.value =
+      height.value =
+      format.value =
+        '';
     unit.value = '1000';
     list.replaceChildren();
   }
-  function setMaximum(amount: string, multiplier: string) {
-    if (!maximum.value) {
-      maximum.value = amount;
-      unit.value = multiplier;
-    }
+  function setOutput(
+    w: number,
+    h: number,
+    mime: string,
+    max: number | undefined,
+    min: number | undefined,
+    resolution: number | undefined,
+  ) {
+    if (!manual.has(width) && !maxWidth.value) width.value = String(w);
+    if (!manual.has(height) && !maxHeight.value) height.value = String(h);
+    if (!manual.has(format)) format.value = mime.slice(6).toUpperCase();
+    if (!manual.has(dpi)) dpi.value = resolution ? String(resolution) : '';
+    if (!manual.has(maximum)) maximum.value = max ? String(max / Number(unit.value)) : '';
+    if (!manual.has(minimum)) minimum.value = min ? String(min / Number(unit.value)) : '';
   }
-  return { render, reset, rules, setMaximum };
+  return { render, reset, rules, setOutput };
 }

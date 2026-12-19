@@ -38,7 +38,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
       ],
       [
         'Preferences and shared computers',
-        'This browser can remember your theme and favourite tools in local storage. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
+        'This browser can remember your theme, favourite tools and one optional image preset in local storage. Recent tools are kept in this tab. Offline access saves public site code and artwork, without any uploaded files. Remove it under Help on the tool page. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
       ],
       [
         'Downloads and clipboard',
@@ -97,7 +97,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
     sections: [
       [
         'Prepare an application photo',
-        'Start with the required width and height. For a 300 × 400 photo, crop to 3:4 first. Resize to 300 × 400, then compress to the specified KB limit. Check the downloaded file against the form rules.',
+        'Start with the required width and height. For a 300 × 400 photo, crop to 3:4 first. In Image Resizer, unlock the ratio, set 300 × 400 and enter the maximum KB in the same step. Select Fit with padding to avoid cutting off a face. Check the downloaded file against the form rules.',
       ],
       [
         'Keep a signature readable',
@@ -105,7 +105,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
       ],
       [
         'Combine a cover letter and certificates',
-        'Open Merge PDF and add the cover letter first. Select Show previews and check that each certificate is upright. Reorder pages in the organizer if needed. Add page numbers after the order is final, then open the downloaded copy to check that the last certificate is present.',
+        'Open Merge PDF and add the cover letter first. Check the automatic previews and make sure that each certificate is upright. Reorder pages in the organizer if needed. Add page numbers after the order is final, then open the downloaded copy to check that the last certificate is present.',
       ],
       [
         'Turn phone photos into one PDF',

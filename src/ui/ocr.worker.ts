@@ -30,7 +30,18 @@ globalThis.onmessage = async ({ data }: MessageEvent<Job>) => {
       api.SetImage(ptr, width, height, 1, width);
       api.SetSourceResolution(250);
       const text = api.GetUTF8Text().trim();
-      globalThis.postMessage({ text, score: api.MeanTextConf() });
+      const words = [];
+      for (const line of api.GetTSVText(0).split('\n')) {
+        const row = line.split('\t');
+        if (row[0] !== '5' || !row[11]?.trim()) continue;
+        const x = Number(row[6]) / width,
+          y = Number(row[7]) / height,
+          w = Number(row[8]) / width,
+          h = Number(row[9]) / height;
+        if (x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1.001 && y + h <= 1.001)
+          words.push({ x, y, w, h, text: row[11].trim() });
+      }
+      globalThis.postMessage({ text, words, score: api.MeanTextConf() });
     } finally {
       api.Clear();
       engine._free(ptr);

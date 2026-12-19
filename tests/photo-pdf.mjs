@@ -61,7 +61,6 @@ export async function pdfChecks(page) {
   }
   await el('organize').click();
   await page.locator('#pages-grid li').nth(1).waitFor();
-  await page.locator('#pages-preview').click();
   await page.locator('#pages-grid img').nth(1).waitFor();
   await page.locator('#pages-clear').click();
   await page.locator('#pages-desk a[href="/tools/images-to-pdf/"]').click();

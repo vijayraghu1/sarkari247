@@ -1,3 +1,4 @@
+import { attachSupport } from './support';
 import { address, currentView, updatePage } from './search-page';
 import { viewFor } from '../content/search';
 import { attachAge } from './age';
@@ -8,11 +9,13 @@ import { attachUnits } from './units';
 import { attachPdfDesk } from './pdf-desk';
 import { pdfModes, type PdfMode } from '../core/pdf-pages';
 import { attachPhotoPdf } from './photo-pdf';
-import { matches, storedIds } from './logic';
+import { searchIntent, toolScore } from '../core/tool-search';
+import { storedIds } from './logic';
 import { attachWorkspace } from './workspace';
 import { attachTextDesk } from './text-desk';
 import { attachShared, sharedMode } from './shared';
 let shared = sharedMode();
+const support = attachSupport(() => shared);
 const one = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const all = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
@@ -68,14 +71,34 @@ function syncMore() {
   );
 }
 window.matchMedia('(max-width: 61rem)').addEventListener('change', syncMore);
+function ranked(text: string) {
+  const intent = searchIntent(text);
+  return cards
+    .map((card, i) => {
+      const { id, name, aliases, group } = card.dataset;
+      return {
+        card,
+        i,
+        score: toolScore(
+          intent,
+          id!,
+          name!,
+          [aliases, group, card.querySelector('.caption')!.textContent].join(' '),
+        ),
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+}
 function render() {
   const q = search.value.trim();
   one('#clear-search').hidden = !search.value;
   let count = 0;
-  cards.forEach((card, i) => {
+  const grid = one('#cards');
+  ranked(q).forEach(({ card, i, score }, position) => {
+    if (grid.children[position] !== card) grid.insertBefore(card, grid.children[position] ?? null);
     const favorite = favorites.has(card.dataset['id']!);
     const group = card.dataset['group'];
-    const name = card.dataset['name']!;
+
     const isCategory =
       category === 'All' ||
       category === group ||
@@ -84,12 +107,7 @@ function render() {
       isCategory &&
       (mode !== 'favorites' || favorite) &&
       (mode !== 'featured' || Boolean(q) || i < 8) &&
-      matches(
-        q,
-        [name, card.querySelector('.caption')!.textContent, group, card.dataset['aliases']].join(
-          ' ',
-        ),
-      );
+      score > 0;
     pressed(card.querySelector('.favorite')!, favorite);
     card.hidden = !shown;
     if (shown) count++;
@@ -194,6 +212,39 @@ function current(path: string) {
     else a.removeAttribute('aria-current');
   }
 }
+const recent: string[] = [];
+let flow: string[] = [];
+function track(path: string) {
+  const active = cards.find(
+    (card) => card.querySelector('a.details')?.getAttribute('href') === address(path),
+  );
+  const id = active?.dataset['id'] ?? '';
+  if (id && !shared) {
+    const i = recent.indexOf(id);
+    if (i >= 0) recent.splice(i, 1);
+    recent.unshift(id);
+    recent.length = Math.min(6, recent.length);
+  }
+  const bar = one('#progress');
+  bar.hidden = !flow.includes(id);
+  if (!bar.hidden) {
+    const steps = one('#flow-steps');
+    steps.replaceChildren();
+    flow.forEach((step, i) => {
+      const card = one('.card[data-id="' + step + '"]');
+      const label = document.createElement('a');
+
+      label.setAttribute('href', card.querySelector('a.details')!.getAttribute('href')!);
+      if (step === id) label.setAttribute('aria-current', 'step');
+      label.textContent = i + 1 + '. ' + card.dataset['name'];
+      steps.append(label);
+    });
+  }
+}
+one('#flow-end').onclick = () => {
+  flow = [];
+  one('#progress').hidden = true;
+};
 function changePage(path: string, directEntry = false) {
   closeMenus();
   mobileMenu(false);
@@ -231,6 +282,8 @@ function changePage(path: string, directEntry = false) {
   switchTool.hidden = !home.hidden;
   if (quick.open) quick.close();
   updatePage(path);
+  support();
+  track(path);
   current(path);
   if (home.hidden) {
     window.scrollTo(0, 0);
@@ -315,7 +368,30 @@ document.addEventListener('click', (event) => {
   const href = link?.getAttribute('href');
   if (!href || (!href.startsWith('#') && href !== '/' && !href.startsWith('/tools/'))) return;
   event.preventDefault();
-  navigate(href.startsWith('#') ? href : viewFor(href));
+  const input = link?.closest('#quick-list')
+    ? query.value
+    : link?.closest('#cards')
+      ? search.value
+      : '';
+  const view = href.startsWith('#') ? href : viewFor(href);
+  if (link?.closest('#flow-steps') && !one('#workspace').hidden && files.forward(view)) return;
+  navigate(view);
+  if (input) {
+    const intent = searchIntent(input);
+    if (view === '#resize' || view === '#compress') files.suggest(intent);
+    if (view === '#pdfImages' && !pdfDesk.hasFiles() && intent.id === 'T20')
+      one<HTMLSelectElement>('#pages-type').value = intent.png ? 'png' : 'jpeg';
+    if (
+      view === '#compressPdf' &&
+      !pdfDesk.hasFiles() &&
+      intent.cap &&
+      Number.isInteger((intent.cap.amount * intent.cap.unit) / 1000) &&
+      intent.cap.amount * intent.cap.unit <= 30000000
+    )
+      one<HTMLInputElement>('#pages-target').value = String(
+        (intent.cap.amount * intent.cap.unit) / 1000,
+      );
+  }
 });
 const switchTool = one('#switch-tool');
 const quick = one<HTMLDialogElement>('#quick-tools');
@@ -323,18 +399,16 @@ const query = one<HTMLInputElement>('#quick-query');
 const list = one('#quick-list');
 function quickResults() {
   list.replaceChildren();
-  for (const card of cards) {
-    const { name, group, aliases } = card.dataset;
+  const results = ranked(query.value);
+  const recentRank = (card: HTMLElement) =>
+    recent.includes(card.dataset['id']!) ? recent.indexOf(card.dataset['id']!) : 10;
+  const useRecent = !query.value.trim() && recent.length > 1 && !shared;
+  one('#quick-recent').hidden = !useRecent;
+  if (useRecent) results.sort((a, b) => recentRank(a.card) - recentRank(b.card));
+  for (const { card, score } of results) {
+    const { name, group } = card.dataset;
     const link = card.querySelector<HTMLAnchorElement>('a.details');
-    if (
-      !link ||
-      link.pathname === location.pathname ||
-      !matches(
-        query.value,
-        [name, group, aliases, card.querySelector('.caption')!.textContent].join(' '),
-      )
-    )
-      continue;
+    if (!link || link.pathname === location.pathname || !score) continue;
     const item = document.createElement('a');
     item.href = link.pathname;
     item.append(link.querySelector('.tile')!.cloneNode(true), name!);
@@ -516,6 +590,8 @@ one('#workflow-toggle').onclick = () =>
 all('.flow').forEach(
   (btn) =>
     (btn.onclick = () => {
+      flow = btn.dataset['steps']!.split(',');
+      one('#flow-title').textContent = btn.querySelector('span')!.firstChild!.textContent!.trim();
       if (btn.dataset['steps'] === 'T05,T08,T06') {
         navigate('#merge');
         return;
@@ -581,6 +657,10 @@ one('#send-pdf').onclick = () => {
 };
 function resetSession(enabled: boolean) {
   entries.clear();
+  flow = [];
+  recent.length = 0;
+  one('#flow-title').textContent = '';
+  one('#flow-steps').replaceChildren();
   ageDesk.reset();
   differenceDesk.reset();
   jsonDesk.reset();

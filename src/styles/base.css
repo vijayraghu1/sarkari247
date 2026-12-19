@@ -145,6 +145,9 @@ p {
   background: var(--paper);
   padding: 1rem;
 }
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
 .skip:focus {
   top: 1rem;
 }

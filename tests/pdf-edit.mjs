@@ -87,8 +87,11 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await el('undo').click();
   await el('reverse').click();
   await el('undo').click();
+  await el('grid').locator('img').nth(4).waitFor();
   await el('preview').click();
-  await done();
+  assert.equal(await el('grid').locator('img').count(), 0);
+  await el('preview').click();
+  await el('grid').locator('img').nth(4).waitFor();
   assert.equal(await el('grid').locator('img').count(), 5);
   for (const width of [1366, 320]) {
     await page.setViewportSize({ width, height: 860 });
@@ -108,6 +111,15 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await ink('undo').click();
   assert(await el('run').isDisabled());
   await ink('redo').click();
+  await ink('manage').click();
+  await ink('edit').fill('Reviewed');
+  await ink('apply').click();
+  await ink('manage').click();
+  assert.equal(await ink('edit').inputValue(), 'Reviewed');
+  await ink('delete').click();
+  assert(await el('run').isDisabled());
+  await ink('undo').click();
+  await ink('undo').click();
   for (const [i, tool] of ['highlight', 'box', 'ellipse', 'pen', 'sign'].entries()) {
     await page.locator('[data-ink="' + tool + '"]').click();
     await ink('layer').scrollIntoViewIfNeeded();
@@ -218,7 +230,8 @@ export async function editingChecks(page, origin, fit, accessibility) {
   assert.equal(unzipSync(await download())['page-001.jpg'][0], 255);
   await mode('compressPdf');
   const compressed = await download();
-  assert.deepEqual((await widths(compressed))[1], [200, 0]);
+  assert.deepEqual((await widths(compressed))[1], [301, 90]);
+  assert.match(await el('status').innerText(), /Kept/);
   await el('clear').click();
   assert(await el('download').isHidden());
   assert.equal(await el('grid').locator('li').count(), 0);

@@ -22,8 +22,8 @@ const hints: Record<PdfMode, string> = {
   ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
   pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
   compressPdf:
-    'For scans. Converts every page to JPEG and removes selectable text. The result may be larger.',
-  stamp: 'Add a centred watermark in English and optional page numbers at the bottom.',
+    'Auto keeps text and graphics. Only image-only scans are considered for JPEG compression.',
+  stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
 function process(job: PdfJob, signal: AbortSignal) {
   return new Promise<{ count: number; pagesOnly?: Blob; omitted?: string; blob: Blob }>(
@@ -63,7 +63,51 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     pages: Sheet[] = [],
     mode: PdfMode = 'merge';
   let history: { files: File[]; pages: Sheet[] }[] = [];
+  let previewTask: AbortController | undefined,
+    previewLimit = 12;
+  const chosen = new Set<Sheet>();
+  let dragging: Sheet | undefined;
+  function selection() {
+    get('selection').hidden = !chosen.size;
+    get('chosen').textContent = chosen.size + ' selected';
+    btn('remove').disabled = chosen.size >= pages.length;
+    field('position').max = String(pages.length - chosen.size + 1);
+    btn('move').disabled = !field('position').value || !field('position').validity.valid;
+  }
+  field('position').oninput = selection;
+  function moveGroup(position: number) {
+    const moving = pages.filter((p) => chosen.has(p));
+    pages = pages.filter((p) => !chosen.has(p));
+    pages.splice(position, 0, ...moving);
+  }
+  function groupAction(action: () => void) {
+    if (task || !chosen.size) return;
+    record();
+    action();
+    range.value = '';
+    render();
+  }
+  btn('move').onclick = () => groupAction(() => moveGroup(field('position').valueAsNumber - 1));
+  btn('turn').onclick = () =>
+    groupAction(() => chosen.forEach((p) => (p.turn = (p.turn + 90) % 360)));
+  btn('remove').onclick = () =>
+    groupAction(() => {
+      pages = pages.filter((p) => !chosen.has(p));
+    });
+  btn('deselect').onclick = () => {
+    chosen.clear();
+    selection();
+    get('grid')
+      .querySelectorAll('input')
+      .forEach((el) => (el.checked = false));
+  };
+  btn('jump').onclick = () => get('mode').focus();
+  btn('review-order').onclick = () => {
+    get('grid').focus({ preventScroll: true });
+    get('actions').scrollIntoView({ block: 'start' });
+  };
   const thumbs = new Map<string, string>();
+  const counts = new WeakMap<File, number>();
   const detached = new WeakMap<File, string>();
   let task: AbortController | undefined;
   const key = (p: Sheet) => p.file + '-' + p.index;
@@ -72,8 +116,13 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('status').textContent = message;
     get('status').classList.toggle('bad', bad);
   }
+  const searchable = get<HTMLAnchorElement>('searchable');
   const transcript = get<HTMLTextAreaElement>('transcript');
   function revoke() {
+    if (searchable.hasAttribute('href')) URL.revokeObjectURL(searchable.href);
+    searchable.removeAttribute('href');
+    searchable.hidden = true;
+    get('layer').textContent = '';
     transcript.value = '';
     get('review').hidden = true;
     get('accuracy').textContent = '';
@@ -157,9 +206,13 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       note(
         'Draft marks are only included in PDF Editor exports. Save there and choose Continue with this PDF.',
       );
+    chosen.clear();
+    selection();
+    dragging = undefined;
+    get('review-order').hidden = get('jump').hidden = !pages.length || editor;
+    get('drop').classList.toggle('compact', !!pages.length && !editor);
     get('actions').hidden = !pages.length;
-    btn('preview').textContent =
-      pages.length && pages.every((p) => thumbs.has(key(p))) ? 'Hide previews' : 'Show previews';
+
     btn('undo').disabled = !history.length;
     btn('run').disabled =
       !pages.length ||
@@ -208,15 +261,35 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           ', p. ' +
           (p.index + 1) +
           (p.turn ? ' · +' + p.turn + '°' : '');
-        row.append(label);
-        const url = thumbs.get(key(p));
-        if (url) {
-          const img = document.createElement('img');
-          img.alt = 'Page ' + number;
-          img.src = url;
-          img.style.transform = 'rotate(' + p.turn + 'deg)';
-          row.append(img);
-        }
+        const choose = document.createElement('input');
+        choose.type = 'checkbox';
+        choose.setAttribute('aria-label', 'Select page ' + number);
+        choose.onchange = () => {
+          if (choose.checked) chosen.add(p);
+          else chosen.delete(p);
+          selection();
+        };
+        row.append(choose, label);
+        row.draggable = true;
+        row.ondragstart = (e) => {
+          dragging = p;
+          e.dataTransfer?.setData('text/plain', String(number));
+        };
+        row.ondragend = () => {
+          dragging = undefined;
+        };
+        row.ondragover = (e) => {
+          if (dragging) e.preventDefault();
+        };
+        row.ondrop = (e) => {
+          e.preventDefault();
+          if (!dragging || dragging === p) return;
+          if (!chosen.has(dragging)) {
+            chosen.clear();
+            chosen.add(dragging);
+          }
+          if (!chosen.has(p)) groupAction(() => moveGroup(i));
+        };
         function move(by: number) {
           pages.splice(i, 1);
           pages.splice(i + by, 0, p);
@@ -250,6 +323,51 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         return row;
       }),
     );
+    void previews();
+  }
+  async function previews() {
+    previewTask?.abort();
+    const control = new AbortController();
+    previewTask = control;
+    const { signal } = control;
+    if (mode === 'annotate' || !pages.length) return;
+    function paint() {
+      pages.forEach((p, i) => {
+        const row = get('grid').children[i]!;
+        const url = thumbs.get(key(p));
+        if (!url || row.querySelector('img')) return;
+        const img = document.createElement('img');
+        img.draggable = false;
+        img.src = url;
+        img.alt = 'Page ' + (i + 1);
+        img.dataset['turn'] = String(p.turn);
+        row.insertBefore(img, row.lastChild);
+      });
+    }
+    paint();
+    const pending = pages
+      .slice(0, previewLimit)
+      .filter((p) => !thumbs.has(key(p)))
+      .map((p) => ({ ...p, turn: 0 }));
+    const button = btn('preview');
+    button.textContent = !previewLimit
+      ? 'Show previews'
+      : previewLimit < pages.length
+        ? 'Load all previews'
+        : 'Hide previews';
+    if (!pending.length) return;
+    try {
+      const engine = await import('./pdf-render');
+      signal.throwIfAborted();
+      const result = await engine.renderPdf([...files], pending, 'preview', signal, () => {});
+      signal.throwIfAborted();
+      pending.forEach((p, i) => {
+        if (!thumbs.has(key(p))) thumbs.set(key(p), URL.createObjectURL(result.images[i]!.blob));
+      });
+      paint();
+    } catch {
+      if (!signal.aborted) button.textContent = 'Retry previews';
+    }
   }
   function stop() {
     task?.abort();
@@ -287,6 +405,9 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       separate: field('separate').checked,
       numbers: field('numbers').checked,
       mark: field('mark').value.trim(),
+      stampPosition: field('location').value,
+      opacity: Number(field('fade').value),
+      firstPage: field('start').valueAsNumber,
     };
   }
   function add(incoming: File[]) {
@@ -321,6 +442,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           if (bytes + ready.size > 30000000)
             throw new Error('The pages-only copy would exceed the 30 MB limit.');
           if (omitted) detached.set(ready, omitted);
+          counts.set(ready, count);
           accepted.push({ source: ready, count });
           bytes += ready.size;
           total += count;
@@ -422,17 +544,101 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function reset() {
     stop();
+    previewLimit = 12;
+    field('position').value = '1';
     cleanup();
     files = [];
     pages = [];
     history = [];
     resetLayout();
+    field('policy').value = 'auto';
+    field('dpi').value = '144';
+    field('target').value = '';
+    get('scans').hidden = false;
     range.value = field('mark').value = picker.value = '';
+    field('search-layer').checked = false;
+    field('location').value = 'middle';
+    field('fade').value = '0.3';
+    field('start').value = '1';
     field('numbers').checked = true;
     field('separate').checked = false;
     get<HTMLSelectElement>('quality').selectedIndex = get<HTMLSelectElement>('type').selectedIndex =
       0;
     render();
+  }
+  async function compressDocument(request: PdfJob, signal: AbortSignal) {
+    const mode = field('policy').value;
+    const target = field('target');
+    if (!target.validity.valid) throw new Error('Enter a whole number from 1 to 30,000 KB.');
+    const goal = target.valueAsNumber * 1000;
+    const first = files[0]!;
+    const unchanged =
+      files.length === 1 &&
+      pages.length === counts.get(first) &&
+      pages.every((p, i) => p.index === i && !p.turn);
+    let best = (await process(request, signal)).blob;
+    let method = 'Kept page content';
+    if (unchanged && first.size <= best.size) {
+      best = first.slice(0, first.size, 'application/pdf');
+      method = detached.has(first) ? 'Kept pages-only copy' : 'Kept original';
+    }
+    if (mode !== 'keep' && !(best.size <= goal)) {
+      try {
+        const engine = await import('./pdf-render');
+        const update = (i: number) =>
+          note('Checking page ' + (i + 1) + ' of ' + pages.length + '…');
+        const flatten =
+          mode === 'scan' ||
+          (await engine.renderPdf(files, pages, 'scanCheck', signal, update)).scan;
+        if (flatten) {
+          const dpi = Number(field('dpi').value);
+          const quality = Number(field('quality').value);
+          for (const [q, resolution] of [
+            [quality, dpi],
+            [Math.min(quality, 0.52), Math.min(dpi, 96)],
+            [0.36, 72],
+          ] as const) {
+            const { images } = await engine.renderPdf(
+              files,
+              pages,
+              'compressPdf',
+              signal,
+              (i) => note('Encoding page ' + (i + 1) + '…'),
+              q,
+              'jpeg',
+              undefined,
+              resolution,
+            );
+            signal.throwIfAborted();
+            const candidate = (await process({ ...request, images }, signal)).blob;
+            if (candidate.size < best.size) {
+              best = candidate;
+              method = 'JPEG pages · no selectable text';
+            }
+            if (!goal || best.size <= goal) break;
+          }
+        }
+      } catch {
+        signal.throwIfAborted();
+        method += ' · scan compression unavailable';
+      }
+    }
+    const outcome =
+      best.size < size()
+        ? (((size() - best.size) * 100) / size()).toFixed(1) + '% smaller'
+        : 'No size saving';
+    return {
+      blob: best,
+      summary:
+        method +
+        ' · ' +
+        fileSize(size()) +
+        ' → ' +
+        fileSize(best.size) +
+        ' · ' +
+        outcome +
+        (goal ? (best.size <= goal ? ' · Target met' : ' · Above target') : ''),
+    };
   }
   btn('run').onclick = () =>
     void work(async (signal) => {
@@ -458,12 +664,37 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         throw new Error(
           'Choose page numbers or type a watermark using English letters, numbers and basic punctuation.',
         );
+      if (
+        mode === 'stamp' &&
+        request.numbers &&
+        (!field('start').value || !field('start').validity.valid)
+      )
+        throw new Error('Enter a first page number between 1 and 99,999.');
       note('Preparing output…');
       let blob: Blob | undefined;
       if (mode === 'ocr') {
         const { recognize } = await import('./ocr');
         const result = await recognize(files, request.pages, field('language').value, signal, note);
         signal.throwIfAborted();
+        if (field('search-layer').checked) {
+          try {
+            const n = result.positions.reduce((sum, words) => sum + words.length, 0);
+            if (!n || n > 50000) throw new Error();
+            note('Adding the search layer…');
+            const { blob } = await process({ ...request, positions: result.positions }, signal);
+            signal.throwIfAborted();
+            searchable.href = URL.createObjectURL(blob);
+            searchable.hidden = false;
+            get('layer').textContent =
+              'Searchable copy · ' +
+              fileSize(blob.size) +
+              ' · TXT corrections do not change this PDF.';
+          } catch {
+            signal.throwIfAborted();
+            get('layer').textContent =
+              'Search layer unavailable. Try fewer pages or download the text.';
+          }
+        }
         transcript.value = result.text;
         get('accuracy').textContent = result.uncertain.length
           ? 'Check for missing or unclear text on pages ' +
@@ -475,7 +706,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         get('review').scrollIntoView({ block: 'center' });
         return;
       }
-      if (mode === 'compressPdf' || mode === 'pdfImages' || mode === 'pdfText') {
+      let summary = '';
+      if (mode === 'compressPdf') {
+        ({ blob, summary } = await compressDocument(request, signal));
+      } else if (mode === 'pdfImages' || mode === 'pdfText') {
         const engine = await import('./pdf-render');
         signal.throwIfAborted();
         const result = await engine.renderPdf(
@@ -484,7 +718,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           mode,
           signal,
           (i) => note('Reading page ' + (i + 1) + '…'),
-          mode === 'compressPdf' ? Number(field('quality').value) : 0.92,
+          0.92,
           mode === 'pdfImages' ? field('type').value : 'jpeg',
         );
         signal.throwIfAborted();
@@ -494,7 +728,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       if (!blob) blob = (await process(request, signal)).blob;
       signal.throwIfAborted();
       let previewFailed = false;
-      if (mode === 'layout') {
+      if (mode === 'layout' || mode === 'compressPdf') {
         note('Preparing comparison…');
         try {
           await compare(blob, selected[0]!, signal);
@@ -539,8 +773,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       link.hidden = false;
       link.textContent = 'Download ' + ext.toUpperCase() + ' · ' + fileSize(blob.size);
       note(
-        mode === 'compressPdf' && blob.size >= size()
-          ? 'This copy is not smaller. Keep the original or lower the quality.'
+        summary
+          ? summary + (previewFailed ? ' · Preview unavailable' : '')
           : previewFailed
             ? 'Preview unavailable. Check the downloaded PDF.'
             : mode === 'layout'
@@ -578,29 +812,16 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       note('Text selected. Use the Copy command.');
     }
   };
-  btn('preview').onclick = () =>
-    void work(async (signal) => {
-      if (pages.every((p) => thumbs.has(key(p)))) {
-        cleanup();
-        render();
-        return;
-      }
-      const engine = await import('./pdf-render');
-      signal.throwIfAborted();
-      const result = await engine.renderPdf(
-        files,
-        pages.map((p) => ({ ...p, turn: 0 })),
-        'preview',
-        signal,
-        (i) => note('Previewing page ' + (i + 1) + '…'),
-      );
-      signal.throwIfAborted();
+  btn('preview').onclick = () => {
+    if (previewLimit >= pages.length && btn('preview').textContent !== 'Retry previews') {
+      previewLimit = 0;
       cleanup();
-      pages.forEach((p, i) => {
-        if (!thumbs.has(key(p))) thumbs.set(key(p), URL.createObjectURL(result.images[i]!.blob));
-      });
-      render();
-    });
+      get('grid')
+        .querySelectorAll('img')
+        .forEach((el) => el.remove());
+    } else previewLimit = maxPdfPages;
+    void previews();
+  };
   btn('reverse').onclick = () => {
     record();
     pages.reverse();
@@ -632,8 +853,35 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     void add(Array.from(e.dataTransfer?.files ?? []));
   };
   select.onchange = () => navigate('#' + select.value);
-  for (const id of ['language', 'range', 'type', 'quality', 'mark', 'numbers', 'separate'])
+  field('policy').oninput = () => {
+    get('scans').hidden = field('policy').value === 'keep';
+    refresh();
+  };
+  for (const id of [
+    'search-layer',
+    'location',
+    'fade',
+    'start',
+    'dpi',
+    'target',
+    'language',
+    'range',
+    'type',
+    'quality',
+    'mark',
+    'numbers',
+    'separate',
+  ])
     get(id).oninput = refresh;
   window.addEventListener('pagehide', reset);
-  return { show, reset, add, stop, hasFiles: () => files.length > 0 };
+  return {
+    show,
+    reset,
+    add,
+    stop: () => {
+      stop();
+      previewTask?.abort();
+    },
+    hasFiles: () => files.length > 0,
+  };
 }

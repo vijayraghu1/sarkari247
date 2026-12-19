@@ -337,6 +337,17 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         </p>
       </section>
     </div>
+    <p id="offline-notice" class="wrap notice" hidden>
+      Offline · Use calculators, text, JSON and basic image tools. PDF tools, OCR and extended image
+      formats require a connection to load.
+    </p>
+    <nav id="progress" class="wrap" aria-label="Workflow steps" hidden>
+      <strong id="flow-title"></strong>
+      <span id="flow-steps"></span>
+      <button class="link" id="flow-end">
+        End workflow
+      </button>
+    </nav>
     <Workspace
       active={active('#compress', '#resize', '#crop', '#convert', '#check')}
       view={view}
@@ -379,6 +390,26 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
       </div>
     </article>
   </main>
+  <details id="support" class="wrap">
+    <summary>Help, offline access &amp; issue report</summary>
+    <p>
+      For errors, check the file type and limits in the tool guide. Try one small file first. Keep
+      your original until you have checked the download.
+    </p>
+    <button class="link" id="report">
+      Copy issue template
+    </button>
+    <p id="report-note" role="status"></p>
+    <textarea readonly id="report-text" aria-label="Issue template" hidden></textarea>
+    <p>
+      Save basic tools for offline use in this browser. The offline copy contains site code and
+      artwork only. PDF, OCR and advanced image formats need a connection.
+    </p>
+    <button class="link" id="offline">
+      Enable offline access
+    </button>
+    <p id="offline-status" role="status"></p>
+  </details>
   <Footer />
   <nav class="bottom" aria-label="Mobile">
     <a href="/" data-home>
@@ -415,6 +446,9 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         <Icon name="close" />
       </button>
     </div>
+    <p id="quick-recent" hidden>
+      Recently used tools first · This tab only
+    </p>
     <div id="quick-list"></div>
     <p id="quick-count" role="status"></p>
   </dialog>

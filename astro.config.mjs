@@ -1,3 +1,4 @@
+import { buildOffline } from './scripts/offline.mjs';
 import { defineConfig } from 'astro/config';
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -8,6 +9,7 @@ export default defineConfig({
       name: 'decoder-notices',
       hooks: {
         'astro:build:done': async ({ dir }) => {
+          await buildOffline(dir);
           const texts = await Promise.all(
             ['LICENSE', 'NOTICE'].map((name) =>
               readFile('node_modules/@imagemagick/magick-wasm/' + name, 'utf8'),

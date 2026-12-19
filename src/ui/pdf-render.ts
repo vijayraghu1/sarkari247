@@ -1,9 +1,10 @@
-import { getDocument, GlobalWorkerOptions, AnnotationMode } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS } from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import type { Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
-type Action = 'ocr' | 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
+type Action =
+  'scanCheck' | 'ocr' | 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
 export async function renderPdf(
   files: File[],
   pages: Sheet[],
@@ -13,6 +14,7 @@ export async function renderPdf(
   quality = 0.76,
   format = 'jpeg',
   readScan?: (canvas: HTMLCanvasElement, i: number) => Promise<void>,
+  dpi = 144,
 ) {
   const images: { width: number; height: number; blob: Blob }[] = [];
   const text: string[] = [];
@@ -40,7 +42,16 @@ export async function renderPdf(
         signal.throwIfAborted();
         update(ref.i);
         const p = await doc.getPage(ref.index + 1);
-        if (action === 'pdfText') {
+        if (action === 'scanCheck') {
+          const { fnArray } = await p.getOperatorList({ annotationMode: AnnotationMode.DISABLE });
+          const scan =
+            !fnArray.includes(OPS.beginText) &&
+            !fnArray.includes(OPS.constructPath) &&
+            (fnArray.includes(OPS.paintImageXObject) ||
+              fnArray.includes(OPS.paintInlineImageXObject));
+          p.cleanup();
+          if (!scan) return { images, scan: false };
+        } else if (action === 'pdfText') {
           const content = await p.getTextContent();
           text[ref.i] = content.items
             .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
@@ -59,13 +70,17 @@ export async function renderPdf(
                 : action === 'preview'
                   ? 180
                   : action === 'compressPdf'
-                    ? quality < 0.6
-                      ? 1200
-                      : 1800
+                    ? 2400
                     : 2800;
           const scale = Math.min(
             max / Math.max(width, height),
-            action === 'reader' || action === 'ocr' ? 8 : action === 'pdfImages' ? 2.5 : 2,
+            action === 'reader' || action === 'ocr'
+              ? 8
+              : action === 'pdfImages'
+                ? 2.5
+                : action === 'compressPdf'
+                  ? dpi / 72
+                  : 2,
           );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
@@ -117,5 +132,5 @@ export async function renderPdf(
       images,
     };
   }
-  return { images };
+  return { images, scan: action === 'scanCheck' };
 }

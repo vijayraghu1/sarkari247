@@ -6,7 +6,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T02: [
     'Why does changing the width also change the height?',
-    'The aspect ratio lock keeps the original proportions. To turn a square into a 300 × 400 portrait, crop to 3:4 before resizing. Stretching the original would change the shape of the subject.',
+    'The aspect ratio lock keeps the original proportions. To turn a square into a 300 × 400 portrait, unlock the ratio and choose Fit with padding or Center crop. Stretching the original would change the shape of the subject.',
   ],
   T03: [
     'How can I straighten a scan without losing a corner?',
@@ -54,7 +54,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T14: [
     'Does the calculation include both dates?',
-    'Monday to Friday spans four elapsed days. Include both dates to count five calendar days. Weekday totals do not automatically exclude local holidays.',
+    'Monday to Friday spans four elapsed days. Include both dates to count five calendar days. For a working-day total, enter local holidays under Exclude holidays. The calculator ignores duplicate dates and weekends.',
   ],
   T15: [
     'Why do MB and MiB give different answers?',
@@ -66,7 +66,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T19: [
     'Why is my compressed PDF larger?',
-    'A text document can store letters more compactly than a full-page image. Keep the original if the copy grows. If only a few pages are required, extracting them can reduce size while retaining selectable text.',
+    'Text often takes less space than a full-page image. Auto protects text and keeps the smaller file for an unchanged document. Reordering, merging and rotating pages can add data. If only a few pages are required, extracting them can reduce size while retaining selectable text.',
   ],
   T20: [
     'Should I use JPG or PNG for a PDF page?',
@@ -78,7 +78,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T22: [
     'Can I add page numbers without a watermark?',
-    'Leave the watermark field empty and keep Number pages selected. Check the page order before exporting. The first page in that order receives number 1.',
+    'Leave the watermark field empty and keep Number pages selected. Check the page order before exporting. Set the first page number to 1 or choose a higher starting value to continue an earlier document.',
   ],
   T23: [
     'How can I print different page sizes on A4?',

@@ -25,6 +25,8 @@ for (const required of [
   '_headers',
   '_redirects',
   'mark.svg',
+  'app.webmanifest',
+  'offline.js',
   'theme.js',
   'toolbox.svg',
   'calculator.svg',
@@ -61,10 +63,18 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
+    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
+  if (path === 'offline.js') {
+    assert(data.length < 900000 && !data.toString().includes('localStorage'));
+    continue;
+  }
+  if (path === 'app.webmanifest') {
+    assert.equal(JSON.parse(data.toString()).start_url, '/');
+    continue;
+  }
   if (path.endsWith('.html')) {
     const html = data.toString();
     assert.match(html, /<html lang="en"/);

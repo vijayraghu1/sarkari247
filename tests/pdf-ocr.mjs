@@ -43,7 +43,9 @@ export async function ocrChecks(page, origin, fit, accessibility) {
     await el('transcript').waitFor();
     return el('transcript').inputValue();
   };
+  await el('search-layer').check();
   assert.match(await run('eng', '1'), /EXAM RESULT 2026/i);
+  await el('searchable').waitFor();
   await fit();
   await accessibility();
   await el('transcript').fill('Corrected result 2026');
@@ -51,11 +53,25 @@ export async function ocrChecks(page, origin, fit, accessibility) {
   assert.equal(readFileSync(await download.path(), 'utf8'), 'Corrected result 2026');
   assert.match(await run('hin', '2'), /भारत|सरकार/);
   assert.match(await run('hin+eng', '2,1'), /(भारत|सरकार)[\s\S]*2026/);
+  const [searchable] = await Promise.all([page.waitForEvent('download'), el('searchable').click()]);
+  const layer = readFileSync(await searchable.path());
   await el('range').fill('1');
   assert(await el('download').isHidden());
   await el('run').click();
   await el('cancel').click();
   assert(await el('review').isHidden());
+  await el('clear').click();
+  await el('mode').selectOption('pdfText');
+  await el('picker').setInputFiles({
+    name: 'searchable.pdf',
+    mimeType: 'application/pdf',
+    buffer: layer,
+  });
+  await done();
+  await el('run').click();
+  await done();
+  const [extracted] = await Promise.all([page.waitForEvent('download'), el('download').click()]);
+  assert.match(readFileSync(await extracted.path(), 'utf8'), /(भारत|सरकार)[\s\S]*2026/);
   await el('clear').click();
   console.log('Image-only PDF OCR, both languages, page order, corrections and cancel passed.');
 }
