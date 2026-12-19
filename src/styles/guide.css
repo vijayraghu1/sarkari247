@@ -4,6 +4,26 @@
   margin-top: 2rem;
   padding-block: 1.7rem 3rem;
 }
+.site-footer .tool-shortcuts {
+  flex-basis: 100%;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.tool-shortcuts strong {
+  color: var(--ink);
+}
+@media (max-width: 42rem) {
+  .site-footer .tool-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .tool-shortcuts strong {
+    grid-column: 1 / -1;
+  }
+}
 .footer-credit strong {
   color: var(--ink);
   font-weight: 650;

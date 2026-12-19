@@ -78,7 +78,7 @@ export const guides = [
     ],
     'An 800 × 600 photo at 50% becomes 400 × 300. For a 300 × 300 square, crop to 1:1 before resizing so the subject keeps its proportions.',
     'The linked side rounds to a whole pixel. Unlocking the ratio allows two exact dimensions but may stretch the picture. Pixel dimensions alone do not determine the file size.',
-    ['T03', 'T08', 'T05', 'T11'],
+    ['T03', 'T01', 'T04', 'T11'],
   ),
   tool(
     'T03',
@@ -126,7 +126,7 @@ export const guides = [
     ],
     'Put a cover letter before two certificates by moving its file to the top.',
     'Bookmarks and metadata may change. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
-    ['T08', 'T06', 'T19'],
+    ['T08', 'T06', 'T19', 'T07'],
   ),
   tool(
     'T06',
@@ -174,7 +174,7 @@ export const guides = [
     ],
     'Try Smaller file for a large colour scan. Keep the original if the new PDF is larger.',
     'This scan-only mode turns pages into images. Searchable text and vector details are lost. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
-    ['T07', 'T20', 'T06'],
+    ['T05', 'T07', 'T20', 'T06'],
   ),
   tool(
     'T20',
@@ -286,7 +286,7 @@ export const guides = [
     ],
     'For three scans with handwritten notes near the edges, choose Fit entire image and 5 mm margins. Fill and crop edges may remove those notes.',
     'Each page uses one still image converted to JPEG on white. Each input is limited to 12 MB and 12 megapixels. Combined JPEG data must fit within 50 MB. This tool does not recognise text or merge existing PDFs.',
-    ['T03', 'T08', 'T05', 'T11'],
+    ['T03', 'T08', 'T05', 'T19'],
   ),
   tool(
     'T09',
@@ -420,6 +420,8 @@ export const guides = [
 export function byId(id: string) {
   return guides.find((g) => g.id === id)!;
 }
+// Editorial shortcuts shared by the home grid and the site-wide navigation.
+export const featuredTools = ['T01', 'T05', 'T13', 'T02', 'T07', 'T19'].map(byId);
 export function pageFor(view: string): Page {
   return guides.find((g) => g.view === view) ?? (view === '#tools' ? directory : home);
 }

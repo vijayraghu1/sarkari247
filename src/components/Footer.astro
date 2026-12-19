@@ -1,4 +1,14 @@
+---
+import { featuredTools } from '../content/search';
+---
+
 <footer class="wrap site-footer">
+  <nav class="tool-shortcuts" aria-label="Featured tools">
+    <strong>Featured tools</strong>
+    {featuredTools.map((tool) => (
+      <a href={tool.path}>{tool.name}</a>
+    ))}
+  </nav>
   <div class="footer-credit">
     <p>
       Built by <strong>Vijay Raghuwanshi</strong>

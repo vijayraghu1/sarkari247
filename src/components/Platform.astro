@@ -1,6 +1,6 @@
 ---
 import Footer from './Footer.astro';
-import { guides, pageFor, byId } from '../content/search';
+import { guides, pageFor, byId, featuredTools } from '../content/search';
 import Age from './Age.astro';
 import DateDifference from './DateDifference.astro';
 import Json from './Json.astro';
@@ -23,10 +23,12 @@ const guide = guides.find((g) => g.view === view);
 const isDirectory = view === '#tools';
 const Heading = guide ? 'h2' : 'h1';
 const active = (...views: string[]) => views.includes(view);
-const ordered = [...catalog].sort(
-  (a, b) =>
-    Number(tools.lookup(b[0]).status === 'pilot') - Number(tools.lookup(a[0]).status === 'pilot'),
-);
+function priority(id: (typeof catalog)[number][0]) {
+  const rank = featuredTools.findIndex((entry) => entry.id === id);
+  if (rank >= 0) return rank;
+  return featuredTools.length + Number(tools.lookup(id).status !== 'pilot');
+}
+const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
 ---
 
 <Site page={page}>
@@ -263,6 +265,11 @@ const ordered = [...catalog].sort(
           <a href="/tools/image-resizer/">resize in pixels</a>. If the file is still too large,{' '}
           <a href="/tools/image-compressor/">compress it to the KB limit</a>. Check the final file
           before submitting.
+        </p>
+        <p>
+          For a single document, start with <a href={byId('T07').path}>Images to PDF</a> for photos
+          or <a href={byId('T05').path}>Merge PDF</a> for separate documents. If a scan exceeds the
+          upload limit, try <a href={byId('T19').path}>Compress PDF</a>.
         </p>
         <p>
           Working on a shared device? Use Shared mode to clear files and drafts between users.{' '}

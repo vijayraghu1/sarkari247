@@ -125,6 +125,26 @@ for (const path of assets) {
         'Unexpected reference ' + url,
       );
     }
+    const shortcuts = html.match(/<nav class="tool-shortcuts"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+    assert(shortcuts, 'Missing tool navigation in ' + path);
+    const featured = [...shortcuts.matchAll(/<a href="(\/tools\/[a-z-]+\/)">([^<]+)<\/a>/g)];
+    assert.equal(new Set(featured.map((link) => link[1])).size, 6, path);
+    for (const [, href, label] of featured) {
+      assert(urls.includes(base + href), 'Missing featured URL ' + href);
+      assert.equal(label.trim(), label);
+      if (path === 'index.html') {
+        const grid = html.split('id="cards"')[1].split('</section>')[0];
+        assert(
+          grid
+            .split('<article ')
+            .some(
+              (card) =>
+                !card.split('>')[0].includes('hidden') && card.includes('href="' + href + '"'),
+            ),
+          'Featured tool is hidden ' + href,
+        );
+      }
+    }
     if (path === 'index.html') {
       assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 25);
       assert.equal((html.match(/data-steps="/g) ?? []).length, 5);
