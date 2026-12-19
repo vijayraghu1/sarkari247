@@ -126,13 +126,16 @@ for (const path of assets) {
       );
     }
     if (path === 'index.html') {
-      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 24);
+      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 25);
       assert.equal((html.match(/data-steps="/g) ?? []).length, 5);
       assert.match(html, /script type="module" src="\/_astro\//);
     }
   }
   if (path.endsWith('.css')) assert.doesNotMatch(data.toString(), /https?:|@import/i);
-  if (/\/(?:pdf\.worker|pdf-render|pdf\.worker\.min)[.-]/.test(path)) {
+  if (/\/(?:ocr\.worker-|eng\.traineddata\.|hin\.traineddata\.)/.test(path)) {
+    assert(data.length < 6000000);
+    console.log('OCR on demand', path, gzipSync(data).length);
+  } else if (/\/(?:pdf\.worker|pdf-render|pdf\.worker\.min)[.-]/.test(path)) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
   } else if (path.includes('decode.worker-')) {

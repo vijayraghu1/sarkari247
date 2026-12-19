@@ -168,6 +168,15 @@ export const catalog = [
     'numbering stamp draft',
   ],
   [
+    'T25',
+    'PDF OCR',
+    'PDF',
+    'Read scanned Hindi or English.',
+    'text',
+    'red',
+    'recognize scanned image to text optical character recognition hindi english extract txt',
+  ],
+  [
     'T24',
     'PDF Editor & Annotation',
     'PDF',

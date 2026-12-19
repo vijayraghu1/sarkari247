@@ -175,3 +175,21 @@
 #pages-download {
   margin-top: 0.7rem;
 }
+#pages-transcript {
+  display: block;
+  width: 100%;
+  padding: 0.8rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.6;
+  margin: 0.6rem 0;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+#pages-ocr .notice,
+#pages-accuracy {
+  font-size: 0.94rem;
+  margin-bottom: 0.9rem;
+}

@@ -64,6 +64,7 @@ Every row also needs an empty, invalid, boundary and cancellation/reset case whe
 | T19 | Compress PDF | Check page count, dimensions and scan quality. |
 | T20 | PDF to Images | Verify JPG, PNG and multi-page ZIP order. |
 | T21 | PDF to Text | Check selectable text and empty scan errors. |
+| T25 | PDF OCR | Test scanned text, language choice, cancellation and corrected downloads. |
 | T24 | PDF Editor & Annotation | Check page targeting, mark placement, undo and text extraction. |
 | T23 | PDF Crop, Resize & Margins | Check cropped and rotated pages, paper size, retained text, margins and unselected pages. |
 | T22 | PDF Watermark & Page Numbers | Reopen pages and verify numbering and watermark. |

@@ -1,5 +1,6 @@
 import type { PrintSettings } from './pdf-layout';
 export const pdfModes = {
+  ocr: ['T25', 'PDF OCR', 'pdf-ocr', 'Recognize text'],
   annotate: ['T24', 'PDF Editor & Annotation', 'pdf-editor', 'Save edited PDF'],
   layout: ['T23', 'PDF Crop, Resize & Margins', 'crop-resize-pdf', 'Apply & preview'],
   merge: ['T05', 'Merge PDF', 'merge-pdf', 'Merge files'],

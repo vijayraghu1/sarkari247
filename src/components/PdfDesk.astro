@@ -76,6 +76,18 @@ const Heading = mode ? 'h1' : 'h2';
         ))}
       </select>
       <p id="pages-help"></p>
+      <div id="pages-ocr" hidden>
+        <label for="pages-language">Document language</label>
+        <select id="pages-language">
+          <option value="eng">English</option>
+          <option value="hin">Hindi (हिन्दी)</option>
+          <option value="hin+eng">Hindi + English</option>
+        </select>
+        <p class="notice">
+          The recognition engine and selected languages load on first use. Your PDF stays on this
+          device.
+        </p>
+      </div>
       <div id="pages-range-wrap">
         <label for="pages-range">Pages in current order</label>
         <input
@@ -186,6 +198,20 @@ const Heading = mode ? 'h1' : 'h2';
         <label class="diff-option">
           <input type="checkbox" checked id="pages-numbers" /> Number pages
         </label>
+      </div>
+      <div id="pages-review" hidden>
+        <label for="pages-transcript">Review and correct text</label>
+        <textarea
+          id="pages-transcript"
+          dir="auto"
+          rows="10"
+          spellcheck="false"
+          autocomplete="off"
+        ></textarea>
+        <p id="pages-accuracy"></p>
+        <button class="link" id="pages-copy">
+          Copy text
+        </button>
       </div>
       <p role="status" id="pages-status"></p>
       <button id="pages-run" class="primary" disabled>

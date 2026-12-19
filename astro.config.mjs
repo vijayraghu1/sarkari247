@@ -16,6 +16,7 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              'tesseract.js-core/LICENSE',
               'pdfjs-dist/LICENSE',
               'fflate/LICENSE',
               '@pdf-lib/standard-fonts/LICENSE.md',

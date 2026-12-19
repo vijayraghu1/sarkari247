@@ -3,7 +3,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import type { Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
-type Action = 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
+type Action = 'ocr' | 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
 export async function renderPdf(
   files: File[],
   pages: Sheet[],
@@ -12,6 +12,7 @@ export async function renderPdf(
   update: (i: number) => void,
   quality = 0.76,
   format = 'jpeg',
+  readScan?: (canvas: HTMLCanvasElement, i: number) => Promise<void>,
 ) {
   const images: { width: number; height: number; blob: Blob }[] = [];
   const text: string[] = [];
@@ -64,7 +65,7 @@ export async function renderPdf(
                     : 2800;
           const scale = Math.min(
             max / Math.max(width, height),
-            action === 'reader' ? 8 : action === 'pdfImages' ? 2.5 : 2,
+            action === 'reader' || action === 'ocr' ? 8 : action === 'pdfImages' ? 2.5 : 2,
           );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
@@ -76,6 +77,11 @@ export async function renderPdf(
             annotationMode: AnnotationMode.DISABLE,
             background: 'white',
           }).promise;
+          if (readScan) {
+            await readScan(canvas, ref.i);
+            p.cleanup();
+            continue;
+          }
           const blob = await new Promise<Blob>((resolve, reject) =>
             canvas.toBlob(
               (b) => (b ? resolve(b) : reject(new Error('Cannot encode this page.'))),

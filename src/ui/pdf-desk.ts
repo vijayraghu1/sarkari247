@@ -12,6 +12,7 @@ const hints: Record<PdfMode, string> = {
   organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
   split: 'Select ranges to extract a PDF or save individual pages in a ZIP.',
   pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
+  ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
   pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
   compressPdf:
     'For scans. Converts every page to JPEG and removes selectable text. The result may be larger.',
@@ -62,7 +63,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('status').textContent = message;
     get('status').classList.toggle('bad', bad);
   }
+  const transcript = get<HTMLTextAreaElement>('transcript');
   function revoke() {
+    transcript.value = '';
+    get('review').hidden = true;
+    get('accuracy').textContent = '';
     get('comparison').hidden = true;
     for (const id of ['before', 'after']) {
       const img = get<HTMLImageElement>(id);
@@ -353,7 +358,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     btn('run').textContent = mode === 'annotate' ? 'Save PDF' : label;
     get('help').textContent = hints[mode];
     get('separate-wrap').hidden = mode !== 'split';
-    get('range-wrap').hidden = !['split', 'pdfImages', 'pdfText', 'layout'].includes(mode);
+    get('ocr').hidden = mode !== 'ocr';
+    get('range-wrap').hidden = !['ocr', 'split', 'pdfImages', 'pdfText', 'layout'].includes(mode);
     get('layout').hidden = mode !== 'layout';
     get('compress').hidden = mode !== 'compressPdf';
     get('images').hidden = mode !== 'pdfImages';
@@ -442,6 +448,21 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         );
       note('Preparing output…');
       let blob: Blob | undefined;
+      if (mode === 'ocr') {
+        const { recognize } = await import('./ocr');
+        const result = await recognize(files, request.pages, field('language').value, signal, note);
+        signal.throwIfAborted();
+        transcript.value = result.text;
+        get('accuracy').textContent = result.uncertain.length
+          ? 'Check for missing or unclear text on pages ' +
+            result.uncertain.map((i) => selected[i]! + 1).join(', ') +
+            '.'
+          : 'Check the recognized text against the original.';
+        get('review').hidden = false;
+        updateTranscript();
+        get('review').scrollIntoView({ block: 'center' });
+        return;
+      }
       if (mode === 'compressPdf' || mode === 'pdfImages' || mode === 'pdfText') {
         const engine = await import('./pdf-render');
         signal.throwIfAborted();
@@ -515,6 +536,36 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
               : 'Ready · ' + selected.length + ' pages · ' + fileSize(blob.size),
       );
     });
+  function updateTranscript() {
+    const text = transcript.value;
+    if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+    link.hidden = !text;
+    btn('copy').disabled = !text;
+    btn('next').hidden = !text || text.length > maxText;
+    btn('next').textContent = 'Open in Text Cleaner';
+    btn('next').onclick = () => sendText(transcript.value);
+    if (!text) {
+      note('Enter text to download.');
+      return;
+    }
+    const blob = new Blob([text], { type: 'text/plain' });
+    link.download = 'pdf-ocr.txt';
+    link.href = URL.createObjectURL(blob);
+    link.textContent = 'Download TXT · ' + fileSize(blob.size);
+    note('Ready · ' + text.length.toLocaleString('en-US') + ' characters');
+  }
+  transcript.oninput = updateTranscript;
+  btn('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(transcript.value);
+      note('Text copied.');
+    } catch {
+      transcript.focus();
+      transcript.select();
+      note('Text selected. Use the Copy command.');
+    }
+  };
   btn('preview').onclick = () =>
     void work(async (signal) => {
       if (pages.every((p) => thumbs.has(key(p)))) {
@@ -569,7 +620,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     void add(Array.from(e.dataTransfer?.files ?? []));
   };
   select.onchange = () => navigate('#' + select.value);
-  for (const id of ['range', 'type', 'quality', 'mark', 'numbers', 'separate'])
+  for (const id of ['language', 'range', 'type', 'quality', 'mark', 'numbers', 'separate'])
     get(id).oninput = refresh;
   window.addEventListener('pagehide', reset);
   return { show, reset, add, stop };

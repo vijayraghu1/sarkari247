@@ -47,6 +47,7 @@ Each slug follows /tools/. These seven launch groups are navigation labels. Late
 | T19 | PDF | compress-pdf | Explain scan resolution and loss of selectable text. |
 | T20 | PDF | pdf-to-images | Compare JPG and PNG and explain ZIP output. |
 | T21 | PDF | pdf-to-text | Cover reading order and OCR limitations. |
+| T25 | PDF | pdf-ocr | Hindi and English scans to editable plain text. |
 | T24 | PDF | pdf-editor | Describe flattened marks and visual signatures. |
 | T23 | PDF | crop-resize-pdf | Explain edge trimming, margins and the distinction from redaction. |
 | T22 | PDF | pdf-watermark-page-numbers | Explain stamp placement and supported characters. |

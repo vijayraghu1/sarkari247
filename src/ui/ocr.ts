@@ -1,0 +1,91 @@
+import type { Sheet } from '../core/pdf-pages';
+import { renderPdf } from './pdf-render';
+export async function recognize(
+  files: File[],
+  pages: Sheet[],
+  language: string,
+  signal: AbortSignal,
+  note: (message: string) => void,
+) {
+  signal.throwIfAborted();
+  note('Loading OCR on this device…');
+  const worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' });
+  const failure =
+    'Could not run OCR. Check your connection for the initial download or try fewer pages.';
+  let failed = false;
+  worker.onerror = () => {
+    failed = true;
+  };
+  function ask(data: unknown, transfer: Transferable[] = []) {
+    signal.throwIfAborted();
+    return new Promise<{ text: string; score: number }>((resolve, reject) => {
+      if (failed) return reject(new Error(failure));
+      const done = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
+      };
+      const stop = () => {
+        done();
+        reject(new Error(failure));
+      };
+      const timer = setTimeout(stop, 120000);
+      signal.addEventListener('abort', stop, { once: true });
+      worker.onerror = stop;
+      worker.onmessage = (e) => {
+        done();
+        if (e.data.error) reject(new Error(failure));
+        else resolve(e.data);
+      };
+      worker.postMessage(data, transfer);
+    });
+  }
+  const results: string[] = [],
+    scores: number[] = [];
+  let count = 0,
+    total = 0;
+  try {
+    const models = await Promise.all(
+      language.split('+').map(async (name) => ({
+        name,
+        data:
+          name === 'eng'
+            ? (await import('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url&inline'))
+                .default
+            : (await import('@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz?url&inline'))
+                .default,
+      })),
+    ).catch(() => {
+      throw new Error(failure);
+    });
+    await ask({ models });
+    await renderPdf(
+      files,
+      pages,
+      'ocr',
+      signal,
+      () => note('Recognizing page ' + ++count + ' of ' + pages.length + '…'),
+      1,
+      'png',
+      async (canvas, i) => {
+        const { width, height } = canvas;
+        const rgba = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+        const pixels = new Uint8Array(width * height);
+        for (let j = 0; j < pixels.length; j++)
+          pixels[j] = (77 * rgba[j * 4]! + 150 * rgba[j * 4 + 1]! + 29 * rgba[j * 4 + 2]!) >> 8;
+        canvas.width = canvas.height = 0;
+        const { text, score } = await ask({ pixels, width, height }, [pixels.buffer]);
+        if ((total += text.length) > 3000000) throw new Error('Extract fewer pages at once.');
+        results[i] = text;
+        scores[i] = score;
+      },
+    );
+    if (!results.some(Boolean))
+      throw new Error('No printed text found. Check page rotation, scan quality and language.');
+    return {
+      text: results.join('\n\n'),
+      uncertain: scores.flatMap((score, i) => (!results[i] || score < 70 ? [i] : [])),
+    };
+  } finally {
+    worker.terminate();
+  }
+}

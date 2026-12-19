@@ -21,6 +21,12 @@ Marks belong to individual page entries. Each stores normalized coordinates and 
 
 Use Save edited PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.
 
+## PDF OCR
+
+Use PDF OCR for printed scans and PDF to Text for selectable text. Tesseract runs in a separate worker with the selected English and/or Hindi integer language data. Initial gzip sizes are about 1.47 MB for the engine, 2.96 MB for English and 1.40 MB for Hindi, in addition to PDF rendering. The page loads these local modules only when recognition starts. The site's connect-src policy stays unchanged.
+
+The renderer passes grayscale pixels from one page at a time (long edge up to 2800 pixels). Each worker request times out after two minutes. Cancellation terminates the worker. The transcript follows the requested order. Pages with no text or mean confidence below 70 are flagged for review. This score is a heuristic. Corrections update both the UTF-8 text download and the Text Cleaner handoff. For low-memory devices use small page ranges. Desktop viewport tests do not establish physical phone memory limits.
+
 ## Regression checks
 
 Run npm run verify and both browser suites. The fixtures cover malformed files, encrypted input, external annotations, forms, attachments, signature markers, ranges and duplicate-page independence. Browser tests download and reopen synthetic files, inspect order and rotation, re-read a watermark, check ZIP entries, JPG and PNG, and exercise the mobile layout. Desktop viewports do not establish low-memory phone or Safari support.
@@ -28,7 +34,7 @@ Run npm run verify and both browser suites. The fixtures cover malformed files, 
 ## Follow-up sequence
 
 1. Evaluate multi-page print layouts with mixed orientations and independent pixel checks.
-2. Local OCR for scanned documents, including Hindi and English. Measure language data transfer and real-device memory before release.
+2. Measure OCR memory on low-end phones and evaluate searchable PDF export.
 3. Form filling with a separate document compatibility review. Keep visual signatures distinct from certificate signing.
 4. Password protection and opening with a supplied password. Require independent compatibility and encryption checks.
 5. Evaluate office conversion, comparison, metadata removal and repair on representative documents. Only offer conversions with a verified output and clearly stated limitations.

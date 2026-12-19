@@ -11,6 +11,7 @@ import { resizeChecks } from './resizer.mjs';
 import { cropChecks } from './crop.mjs';
 import { converterChecks } from './converter.mjs';
 import { checkerChecks } from './checker.mjs';
+import { ocrChecks } from './pdf-ocr.mjs';
 import { editingChecks } from './pdf-edit.mjs';
 import { pdfChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
@@ -88,6 +89,7 @@ try {
     }
   }
   await editingChecks(page, origin, fit, accessibility);
+  await ocrChecks(page, origin, fit, accessibility);
   await page.goto(origin + '/tools/');
   assert(await page.locator('#directory-summary').isVisible());
   assert(await page.locator('#site-summary').isHidden());
@@ -129,9 +131,9 @@ try {
     if ([1536, 390].includes(width))
       await page.screenshot({ path: 'test-results/home-' + width + '.png' });
     await click('[data-filter="PDF"]');
-    assert.equal(await visible(), 10);
+    assert.equal(await visible(), 11);
     await click('#expand');
-    assert.equal(await visible(), 24);
+    assert.equal(await visible(), 25);
     await fit();
     await click('[data-opens="more"]');
     await click('#more [data-filter="Developer"]');
