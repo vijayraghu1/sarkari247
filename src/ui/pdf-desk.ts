@@ -635,5 +635,5 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   for (const id of ['language', 'range', 'type', 'quality', 'mark', 'numbers', 'separate'])
     get(id).oninput = refresh;
   window.addEventListener('pagehide', reset);
-  return { show, reset, add, stop };
+  return { show, reset, add, stop, hasFiles: () => files.length > 0 };
 }

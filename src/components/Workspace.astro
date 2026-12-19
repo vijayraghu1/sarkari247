@@ -333,6 +333,9 @@ const Heading = active ? 'h1' : 'h2';
           <a class="desk-tab" id="compress-link" href="/tools/image-compressor/" hidden>
             <Icon name="compress" /> Compress this image
           </a>
+          <button id="workspace-pdf" class="primary" hidden>
+            <Icon name="pdf" /> Open in PDF tools
+          </button>
           <button id="read-text" hidden>
             Open in Text Cleaner
           </button>
@@ -347,8 +350,8 @@ const Heading = active ? 'h1' : 'h2';
         Results do not guarantee acceptance by a portal.
       </p>
       <p class="notice" id="file-notice" hidden={active}>
-        Choose a plain UTF-8 .txt file to clean and count its text. Your original stays on this
-        device.
+        Check any file’s size. Open a PDF in the page organizer, compress an image or send a plain
+        UTF-8 .txt file to Text Cleaner.
       </p>
       <p class="notice" id="image-notice" hidden={!active || view === '#check'}>
         JPEG, PNG, WebP, HEIC, AVIF, GIF, BMP, TIFF, ICO, PSD, simple SVG and more. Up to 12 MB and

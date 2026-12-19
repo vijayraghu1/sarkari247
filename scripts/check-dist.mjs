@@ -182,7 +182,7 @@ for (const path of assets) {
       }
     }
     if (path === 'index.html') {
-      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, 25);
+      assert.equal((html.match(/data-id="T\d\d"/g) ?? []).length, tools.length);
       assert.equal((html.match(/data-steps="/g) ?? []).length, 5);
       assert.match(html, /script type="module" src="\/_astro\//);
     }

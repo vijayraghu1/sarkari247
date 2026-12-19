@@ -42,9 +42,32 @@ const save = (key: string, val: string) => {
 };
 const favorites = new Set(shared ? [] : storedIds(read('s247.favorites'), favoriteIds));
 const pressed = (el: HTMLElement, state: boolean) => el.setAttribute('aria-pressed', String(state));
+type LibraryMode = 'featured' | 'all' | 'favorites';
 let category = 'All',
-  mode: 'featured' | 'all' | 'favorites' = 'featured';
+  mode: LibraryMode = 'featured';
 let remembered = true;
+// Keep query text out of URLs, history.state and persistent browser storage.
+type LibraryState = { query: string; category: string; mode: LibraryMode; scroll: number };
+const entries = new Map<number, LibraryState>();
+let nextEntry = 0;
+function rememberLibrary() {
+  if (home.hidden) return;
+  const key = ++nextEntry;
+  history.replaceState({ shared, libraryKey: key }, '');
+  entries.set(key, { query: search.value, category, mode, scroll: window.scrollY });
+  if (entries.size > 25) entries.delete(entries.keys().next().value!);
+}
+const categoryName = (value: string) => (value === 'Image' ? 'Images' : value);
+function syncMore() {
+  const more = one('[data-opens="more"]');
+  more.classList.toggle(
+    'active',
+    !all('.filters > .pill[data-filter]').some(
+      (el) => el.dataset['filter'] === category && el.offsetWidth > 0,
+    ),
+  );
+}
+window.matchMedia('(max-width: 61rem)').addEventListener('change', syncMore);
 function render() {
   const q = search.value.trim();
   one('#clear-search').hidden = !search.value;
@@ -72,16 +95,13 @@ function render() {
     if (shown) count++;
   });
   all('[data-filter]').forEach((el) => pressed(el, category === el.dataset['filter']));
-  const more = one('[data-opens="more"]');
-  more.classList.toggle(
-    'active',
-    !all('.filters > .pill[data-filter]').some(
-      (el) => el.dataset['filter'] === category && el.offsetWidth > 0,
-    ),
-  );
+  syncMore();
   const personal = mode === 'favorites';
+  const scope = personal ? 'Favorites' : category === 'All' ? '' : categoryName(category);
+  search.placeholder = scope ? 'Search ' + scope + '...' : 'Search tools...';
+  search.setAttribute('aria-label', scope ? 'Search ' + scope : 'Search tools');
   heading.textContent = q
-    ? 'Search results (' + count + ')'
+    ? (scope || 'Search results') + ' (' + count + ')'
     : personal
       ? 'Favorites'
       : category !== 'All'
@@ -100,14 +120,16 @@ function render() {
       : 'Favorites are available for this tab only.';
   expand.hidden = mode === 'all' && category === 'All' && !q;
   one('.empty').hidden = count !== 0;
-  one('.empty p').textContent = personal
-    ? 'No favorites yet. Star a tool to save it here.'
-    : 'No matching tools. Try a different search or category.';
+  one('.empty p').textContent =
+    q && scope
+      ? 'No matches in ' + scope + '. Try All tools or another search.'
+      : personal
+        ? 'No favorites yet. Star a tool to save it here.'
+        : 'No matching tools. Try a different search or category.';
 }
 function setCategory(value: string) {
   category = value;
   mode = 'all';
-  search.value = '';
   render();
 }
 function closeMenus() {
@@ -248,7 +270,10 @@ function changePage(path: string, directEntry = false) {
 function navigate(path: string) {
   const view = path || '/';
   const target = address(view);
-  if (location.pathname + location.hash !== target) history.pushState({ shared }, '', target);
+  if (location.pathname + location.hash !== target) {
+    rememberLibrary();
+    history.pushState({ shared }, '', target);
+  }
   changePage(view);
 }
 function restorePage(directEntry = false) {
@@ -259,7 +284,16 @@ function restorePage(directEntry = false) {
     address(view) !== location.pathname + location.hash
   )
     history.replaceState({ shared }, '', address(view));
+  const cached = !directEntry && entries.get(history.state?.libraryKey);
   changePage(view, directEntry);
+  if (cached && !home.hidden) {
+    search.value = cached.query;
+    category = cached.category;
+    mode = cached.mode;
+    render();
+    current(mode === 'all' ? '#tools' : view);
+    window.scrollTo(0, cached.scroll);
+  }
 }
 window.addEventListener('popstate', () => restorePage());
 one('.skip').onclick = (event) => {
@@ -350,7 +384,9 @@ function openSearch() {
     query.focus();
     return;
   }
-  navigate('');
+  closeMenus();
+  mobileMenu(false);
+  search.scrollIntoView({ block: 'center' });
   search.focus();
   search.select();
 }
@@ -383,15 +419,7 @@ all('[data-view]').forEach(
       all('[data-view]').forEach((el) => pressed(el, el === btn));
     }),
 );
-search.oninput = () => {
-  if (mode === 'favorites') {
-    mode = 'all';
-    history.replaceState({ shared }, '', '/tools/');
-    updatePage('#tools');
-  }
-  category = 'All';
-  render();
-};
+search.oninput = render;
 const clearSearch = () => {
   search.value = '';
   search.focus();
@@ -476,19 +504,6 @@ for (const card of cards) {
         .querySelector<HTMLElement>('.card:not([hidden]) .favorite, .empty:not([hidden]) button')
         ?.focus();
   };
-  card.querySelector<HTMLElement>('.details')!.onclick = () => {
-    if (card.dataset['status'] === 'pilot') return;
-    const file = ['Image', 'PDF', 'Documents'].includes(card.dataset['group']!);
-    info(
-      'Planned tool',
-      card.dataset['name']!,
-      card.querySelector('.caption')!.textContent +
-        ' This tool is still in development.' +
-        (file ? ' You can already check the original file size in Workspace.' : ''),
-      [],
-      file,
-    );
-  };
 }
 function showFlows(show: boolean) {
   all('.flow').forEach((el, i) => (el.hidden = i >= 3 && !show));
@@ -542,6 +557,17 @@ function sendText(text: string) {
 }
 const files = attachWorkspace(navigate, sendText);
 const pdfDesk = attachPdfDesk(navigate, sendText);
+one('#workspace-pdf').onclick = () => {
+  const file = files.pdf();
+  if (!file) return;
+  if (
+    pdfDesk.hasFiles() &&
+    !window.confirm('Add this PDF to the files already in the PDF workspace?')
+  )
+    return;
+  navigate('#organize');
+  void pdfDesk.add([file]);
+};
 const photoPdf = attachPhotoPdf((file) => {
   navigate('#organize');
   void pdfDesk.add([file]);
@@ -554,6 +580,7 @@ one('#send-pdf').onclick = () => {
   }
 };
 function resetSession(enabled: boolean) {
+  entries.clear();
   ageDesk.reset();
   differenceDesk.reset();
   jsonDesk.reset();
@@ -585,6 +612,7 @@ function clearSession(enabled: boolean) {
 }
 attachShared(clearSession);
 window.addEventListener('pagehide', () => {
+  entries.clear();
   editor.reset();
   search.value = '';
   if (shared) {

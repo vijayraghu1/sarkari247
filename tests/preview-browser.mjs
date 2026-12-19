@@ -6,6 +6,7 @@ import { Buffer } from 'node:buffer';
 import { argv } from 'node:process';
 import { chromium, firefox } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
+import { PDFDocument } from 'pdf-lib';
 import { compressorChecks } from './compressor.mjs';
 import { resizeChecks } from './resizer.mjs';
 import { cropChecks } from './crop.mjs';
@@ -119,6 +120,41 @@ try {
   await page.locator('#quick-tools').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#json-input').inputValue(), '{"draft":42}');
   console.log('Quick search, keyboard navigation and returning to the draft passed.');
+  await page.goto(origin + '/tools/');
+  await click('[data-filter="PDF"]');
+  await page.keyboard.press('Control+k');
+  assert.equal(page.url(), origin + '/tools/');
+  await page.locator('#search').fill('compress');
+  assert.equal(await visible(), 1);
+  await click('.card:visible .details');
+  assert.equal(page.url(), origin + '/tools/compress-pdf/');
+  await page.goBack();
+  await page.locator('#search').waitFor();
+  assert.equal(await page.locator('#search').inputValue(), 'compress');
+  assert.equal(await page.locator('[data-filter="PDF"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await visible(), 1);
+  assert(!JSON.stringify(await page.evaluate(() => globalThis.history.state)).includes('compress'));
+  await click('[data-filter="All"]');
+  assert((await visible()) > 1);
+  await click('#clear-search');
+  assert.equal(await visible(), urls.filter((url) => /\/tools\/[^/]+\/$/.test(url)).length);
+  const pdf = await PDFDocument.create();
+  pdf.addPage([300, 200]);
+  await page.goto(origin);
+  await page.locator('#picker').setInputFiles({
+    name: 'local.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await pdf.save()),
+  });
+  await click('#workspace-pdf');
+  await page.locator('#pages-files li').first().waitFor();
+  assert.equal(page.url(), origin + '/tools/pdf-page-organizer/');
+  assert.match(await page.locator('#pages-files').innerText(), /local\.pdf/);
+  await click('#pages-clear');
+  await page.goBack();
+  await click('#clear');
+  assert(await page.locator('#workspace-pdf').isHidden());
+  console.log('Filtered search, history, live directory and PDF handoff passed.');
   await editingChecks(page, origin, fit, accessibility);
   await ocrChecks(page, origin, fit, accessibility);
   await page.goto(origin + '/tools/');
@@ -164,11 +200,12 @@ try {
     await click('[data-filter="PDF"]');
     assert.equal(await visible(), 11);
     await click('#expand');
-    assert.equal(await visible(), 25);
+    assert.equal(await visible(), urls.filter((url) => /\/tools\/[^/]+\/$/.test(url)).length);
     await fit();
     await click('[data-opens="more"]');
     await click('#more [data-filter="Developer"]');
     assert.equal(await visible(), 1);
+    await click('[data-filter="All"]');
     await page.keyboard.press('Control+k');
     await page.keyboard.type('join pdf');
     assert.equal(await visible(), 1);

@@ -36,12 +36,14 @@ const group = guide && categoryFor(guide.id);
 const isDirectory = view === '#tools';
 const Heading = guide ? 'h2' : 'h1';
 const active = (...views: string[]) => views.includes(view);
-function priority(id: (typeof catalog)[number][0]) {
-  const rank = featuredTools.findIndex((entry) => entry.id === id);
-  if (rank >= 0) return rank;
-  return featuredTools.length + Number(tools.lookup(id).status !== 'pilot');
+function priority(id: string) {
+  const rank = featuredTools.findIndex((tool) => tool.id === id);
+  return rank < 0 ? featuredTools.length : rank;
 }
-const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
+const ordered = catalog
+  .filter(([id]) => guides.some((g) => g.id === id))
+  .sort(([a], [b]) => priority(a) - priority(b));
+const availableFilters = otherFilters.filter((group) => ordered.some((tool) => tool[2] === group));
 ---
 
 <Site page={page}>
@@ -59,7 +61,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
             <Icon name="down" />
           </button>
           <div class="menu" id="directory" hidden>
-            {['All', ...mainFilters.slice(1), ...otherFilters].map((filter) => (
+            {['All', ...mainFilters.slice(1), ...availableFilters].map((filter) => (
               <button data-category={filter}>{filter === 'All' ? 'All tools' : filter}</button>
             ))}
           </div>
@@ -96,7 +98,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
           <Icon name="moon" />
           <Icon name="sun" />
         </button>
-        <button data-share>
+        <button data-share title="Shared mode">
           <Icon name="shield" />
           Shared mode
         </button>
@@ -138,6 +140,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
               <input
                 type="search"
                 id="search"
+                maxlength="150"
                 aria-label="Search tools"
                 placeholder="Search tools..."
                 autocomplete="off"
@@ -179,7 +182,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
                 More <Icon name="down" />
               </button>
               <div class="menu" id="more" hidden>
-                {[...mainFilters.slice(4), ...otherFilters].map((filter) => (
+                {[...mainFilters.slice(4), ...availableFilters].map((filter) => (
                   <button data-filter={filter} aria-pressed="false">
                     {filter}
                   </button>
@@ -210,31 +213,22 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
         </p>
         <div id="cards">
           {ordered.map(([id, name, category, description, icon, color, aliases], index) => {
-            const entry = guides.find((g) => g.id === id);
-            const Card = entry ? 'a' : 'button';
+            const entry = byId(id);
             return (
               <article
                 class="card"
                 data-id={id}
                 data-name={name}
-                data-status={tools.lookup(id).status}
                 data-group={category}
                 data-aliases={aliases}
                 data-converter={converters.includes(id) ? 'yes' : 'no'}
                 hidden={!isDirectory && index >= 8}
               >
-                <Card
-                  href={entry?.path}
-                  class="details"
-                  aria-haspopup={tools.lookup(id).status === 'pilot' ? undefined : 'dialog'}
-                >
+                <a href={entry.path} class="details">
                   <ToolArt id={id} icon={icon} color={color} />
-                  <strong>
-                    {id === 'T09' ? 'Word Counter' : name}
-                    {tools.lookup(id).status !== 'pilot' && <small class="pilot">Planned</small>}
-                  </strong>
+                  <strong>{id === 'T09' ? 'Word Counter' : name}</strong>
                   <span class="caption">{description}</span>
-                </Card>
+                </a>
                 <button class="favorite" aria-label={'Favorite ' + name} aria-pressed="false">
                   <Icon name="star" />
                 </button>
@@ -410,6 +404,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
       <input
         type="search"
         id="quick-query"
+        maxlength="150"
         aria-label="Find another tool"
         aria-controls="quick-list"
         placeholder="Find another tool..."

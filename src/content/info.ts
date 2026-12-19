@@ -76,7 +76,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
     sections: [
       [
         'Find a tool with a keyboard',
-        'On the homepage use Ctrl+K or Command+K to focus search. Enter a task and press Enter to focus the first result. Use Tab and Shift+Tab to move between controls. Escape closes menus.',
+        'Use Ctrl+K or Command+K to search the current category or switch tools from an open workspace. On the homepage, Enter opens a single match or focuses the first of several results. In the tool switcher use the arrow keys and Enter. Escape closes the switcher or clears a search.',
       ],
       [
         'Choose files and adjust images',

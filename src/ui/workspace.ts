@@ -183,6 +183,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
       get('resize-tip').textContent = tip;
     }
     get('compress-link').hidden = compressor || !prepared;
+    get('workspace-pdf').hidden = !file || detected !== 'PDF';
     get('send-pdf').hidden = get('send-check').hidden = !generated;
     const checking = route === '#check';
     get('check-fixes').hidden = !checking || !prepared;
@@ -628,5 +629,10 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     }
   };
   reset();
-  return { reset, mode, result: () => generated };
+  return {
+    reset,
+    mode,
+    result: () => generated,
+    pdf: () => (detected === 'PDF' ? original() : undefined),
+  };
 }
