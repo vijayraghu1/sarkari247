@@ -23,6 +23,8 @@ it.each([
   ['photo 50 kb', 'T01'],
   ['compres pdf', 'T19'],
   ['pdf to text', 'T21'],
+  ['pdf to word', 'T26'],
+  ['पीडीएफ से वर्ड', 'T26'],
   ['Hindi OCR', 'T25'],
   ['json beautify', 'T17'],
   ['join pdf', 'T05'],

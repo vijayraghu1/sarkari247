@@ -96,6 +96,7 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
           ['#annotate', 'PDF editor'],
           ['#ocr', 'Recognize text'],
           ['#pdfText', 'Extract text'],
+          ['#pdfWord', 'Convert to Word'],
           ['#stamp', 'Watermark'],
         ];
       else if (blob.type.startsWith('image/') && blob.size <= 12000000)

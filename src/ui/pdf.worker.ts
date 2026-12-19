@@ -1,8 +1,12 @@
 import { preparePdf, writePages } from '../core/pdf-edit';
 import type { PdfJob } from '../core/pdf-pages';
+import { wordDocument } from '../core/pdf-word';
 globalThis.onmessage = async ({ data }: MessageEvent<PdfJob>) => {
   try {
-    if (data.pages.length) globalThis.postMessage({ blob: await writePages(data) });
+    if (data.mode === 'pdfWord' && data.word) {
+      const { pages, lines, breaks } = data.word;
+      globalThis.postMessage({ blob: wordDocument(pages, lines, breaks) });
+    } else if (data.pages.length) globalThis.postMessage({ blob: await writePages(data) });
     else globalThis.postMessage(await preparePdf(data.files[0]!));
   } catch (e) {
     const message = e instanceof Error ? e.message : '';

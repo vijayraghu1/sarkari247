@@ -93,6 +93,27 @@ const Heading = mode ? 'h1' : 'h2';
         ))}
       </select>
       <p id="pages-help"></p>
+      <div id="pages-word" hidden>
+        <label for="pages-word-source">Text source</label>
+        <select id="pages-word-source">
+          <option value="text">Selectable text</option>
+          <option value="eng">Scan · English OCR</option>
+          <option value="hin">Scan · Hindi OCR</option>
+          <option value="hin+eng">Scan · Hindi + English OCR</option>
+        </select>
+        <p class="notice" id="pages-word-scan" hidden>
+          OCR reads every selected page on this device. Language files load on first use. Check
+          names and numbers.
+        </p>
+        <label for="pages-word-format">Text layout</label>
+        <select id="pages-word-format">
+          <option value="paragraphs">Join lines into paragraphs</option>
+          <option value="lines">Keep separate lines</option>
+        </select>
+        <label class="diff-option">
+          <input type="checkbox" id="pages-word-breaks" checked /> Keep page breaks
+        </label>
+      </div>
       <div id="pages-ocr" hidden>
         <label class="diff-option">
           <input type="checkbox" id="pages-search-layer" /> Create searchable PDF

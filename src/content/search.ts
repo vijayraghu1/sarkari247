@@ -207,7 +207,23 @@ export const guides = [
     ],
     'Select 2-4 to skip the cover and extract three pages of a report.',
     'This tool does not perform OCR. Columns and tables may read out of order. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
-    ['T25', 'T10', 'T09', 'T06'],
+    ['T25', 'T26', 'T10', 'T06'],
+  ),
+  tool(
+    'T26',
+    'pdfWord',
+    'pdf-to-word',
+    'PDF to Word',
+    'PDF to Word Converter – Editable DOCX with Hindi & English OCR',
+    'Convert PDF pages to an editable Word document in your browser. Choose page ranges and paragraphs or use Hindi and English OCR for scanned PDFs.',
+    [
+      'Choose a PDF and check the page order. Leave the range blank for all pages or enter a selection such as 3, 1-2.',
+      'Use selectable text for digital files. For scans, choose the printed language and check the page rotation. Choose how lines and page breaks should appear in Word.',
+      'Select Convert to Word, download the DOCX and check the text against the original before editing.',
+    ],
+    'For a bilingual scanned notice, select Hindi + English OCR and enter 2-3 to skip the cover. Keep lines separate for names and addresses.',
+    'Creates editable text without images or table formatting. Columns may read out of order. OCR processes all selected pages and can misread small print. Use up to 10 static PDFs, 30 MB combined and 300 pages. Protected files, signatures and forms are unsupported.',
+    ['T21', 'T25', 'T06', 'T08'],
   ),
   tool(
     'T25',
@@ -223,7 +239,7 @@ export const guides = [
     ],
     'For a bilingual exam notice, choose Hindi + English and enter 2-3. Check names, roll numbers and dates before using the text.',
     'OCR works best on clear printed pages. Handwriting, tables and low contrast can cause errors. The language files load on demand. The optional search layer uses raw recognition, up to 50,000 words. Edits affect the TXT file only. Use up to 300 pages and 30 MB of static PDFs.',
-    ['T21', 'T08', 'T09', 'T10'],
+    ['T26', 'T21', 'T08', 'T10'],
   ),
   tool(
     'T24',

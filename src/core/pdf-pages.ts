@@ -1,6 +1,7 @@
 import type { PrintSettings } from './pdf-layout';
 export const maxPdfPages = 300;
 export const pdfModes = {
+  pdfWord: ['T26', 'PDF to Word', 'pdf-to-word', 'Convert to Word'],
   ocr: ['T25', 'PDF OCR', 'pdf-ocr', 'Recognize text'],
   annotate: ['T24', 'PDF Editor & Annotation', 'pdf-editor', 'Save edited PDF'],
   layout: ['T23', 'PDF Crop, Resize & Margins', 'crop-resize-pdf', 'Apply & preview'],
@@ -45,6 +46,7 @@ export type PdfJob = {
   files: File[];
   pages: Sheet[];
   mode: PdfMode;
+  word?: { pages: string[]; lines: boolean; breaks: boolean };
   separate: boolean;
   numbers: boolean;
   mark: string;

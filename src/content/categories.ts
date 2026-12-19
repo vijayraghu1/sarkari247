@@ -5,7 +5,7 @@ export const categories = [
     title: 'Free PDF Tools – Merge, Split, Compress, Edit & OCR',
     description:
       'Choose a PDF tool for scanned documents, selectable text, photos or page edits. Compare outputs and learn how to keep text searchable.',
-    ids: ['T05', 'T06', 'T08', 'T07', 'T19', 'T24', 'T23', 'T22', 'T20', 'T21', 'T25'],
+    ids: ['T05', 'T06', 'T08', 'T07', 'T19', 'T26', 'T24', 'T23', 'T22', 'T20', 'T21', 'T25'],
   },
   {
     path: '/categories/images/',

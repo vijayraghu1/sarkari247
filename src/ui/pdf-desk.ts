@@ -12,6 +12,8 @@ import { maxText } from '../core/text';
 import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
 const hints: Record<PdfMode, string> = {
+  pdfWord:
+    'Create an editable DOCX from text. Images, table formatting and the original layout are omitted.',
   annotate:
     'Add marks to static PDFs. Save and choose Continue with this PDF to carry marks into another tool.',
   layout:
@@ -496,7 +498,15 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('help').textContent = hints[mode];
     get('separate-wrap').hidden = mode !== 'split';
     get('ocr').hidden = mode !== 'ocr';
-    get('range-wrap').hidden = !['ocr', 'split', 'pdfImages', 'pdfText', 'layout'].includes(mode);
+    get('word').hidden = mode !== 'pdfWord';
+    get('range-wrap').hidden = ![
+      'ocr',
+      'split',
+      'pdfImages',
+      'pdfText',
+      'pdfWord',
+      'layout',
+    ].includes(mode);
     get('layout').hidden = mode !== 'layout';
     get('compress').hidden = mode !== 'compressPdf';
     get('images').hidden = mode !== 'pdfImages';
@@ -560,6 +570,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('scans').hidden = false;
     range.value = field('mark').value = picker.value = '';
     field('search-layer').checked = false;
+    field('word-source').value = 'text';
+    field('word-format').value = 'paragraphs';
+    field('word-breaks').checked = true;
+    get('word-scan').hidden = true;
     field('location').value = 'middle';
     field('fade').value = '0.3';
     field('start').value = '1';
@@ -711,7 +725,48 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         return;
       }
       let summary = '';
-      if (mode === 'compressPdf') {
+      if (mode === 'pdfWord') {
+        const source = field('word-source').value;
+        let pageText: string[];
+        let review: number[];
+        if (source === 'text') {
+          const { renderPdf } = await import('./pdf-render');
+          const result = await renderPdf(files, request.pages, 'pdfWord', signal, (i) =>
+            note('Reading page ' + (selected[i]! + 1) + '…'),
+          );
+          if (!result.pageText) throw new Error('Could not extract text.');
+          pageText = result.pageText;
+          review = pageText.flatMap((text, i) => (text.trim() ? [] : [i]));
+        } else {
+          const { recognize } = await import('./ocr');
+          const result = await recognize(files, request.pages, source, signal, note);
+          pageText = result.pageText;
+          review = result.uncertain;
+        }
+        signal.throwIfAborted();
+        request.word = {
+          pages: pageText,
+          lines: field('word-format').value === 'lines',
+          breaks: field('word-breaks').checked,
+        };
+        note('Creating editable Word document…');
+        const labels =
+          review
+            .slice(0, 10)
+            .map((i) => selected[i]! + 1)
+            .join(', ') + (review.length > 10 ? '…' : '');
+        summary =
+          selected.length +
+          (selected.length === 1 ? ' page processed' : ' pages processed') +
+          ' · ' +
+          (review.length
+            ? source === 'text'
+              ? 'No text on pages ' + labels + '. Try OCR for scans.'
+              : 'Check OCR on pages ' + labels + '.'
+            : source === 'text'
+              ? 'Review the reading order in Word.'
+              : 'Check the recognized text in Word.');
+      } else if (mode === 'compressPdf') {
         ({ blob, summary } = await compressDocument(request, signal));
       } else if (mode === 'pdfImages' || mode === 'pdfText') {
         const engine = await import('./pdf-render');
@@ -742,11 +797,13 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         }
       }
       const ext =
-        blob.type === 'text/plain'
-          ? 'txt'
-          : blob.type === 'image/jpeg'
-            ? 'jpg'
-            : blob.type.split('/')[1]!;
+        mode === 'pdfWord'
+          ? 'docx'
+          : blob.type === 'text/plain'
+            ? 'txt'
+            : blob.type === 'image/jpeg'
+              ? 'jpg'
+              : blob.type.split('/')[1]!;
       const next = btn('next');
       if (ext === 'txt') {
         const text = await blob.text();
@@ -860,12 +917,18 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     void add(Array.from(e.dataTransfer?.files ?? []));
   };
   select.onchange = () => navigate('#' + select.value);
+  field('word-source').oninput = () => {
+    get('word-scan').hidden = field('word-source').value === 'text';
+    refresh();
+  };
   field('policy').oninput = () => {
     get('scans').hidden = field('policy').value === 'keep';
     refresh();
   };
   for (const id of [
     'search-layer',
+    'word-format',
+    'word-breaks',
     'location',
     'fade',
     'start',

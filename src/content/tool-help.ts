@@ -92,4 +92,8 @@ export const toolHelp: Record<string, [string, string]> = {
     'How do I improve Hindi OCR results?',
     'Rotate sideways pages before recognition. Choose Hindi for Devanagari-only pages and Hindi + English for mixed text. Compare vowel marks, names and reference numbers with the scan before downloading.',
   ],
+  T26: [
+    'Will the Word document look exactly like the PDF?',
+    'The DOCX contains editable text. Use paragraphs for prose or keep lines for lists and addresses. Word may wrap text onto additional pages. Images, table grids, signatures and original fonts are not reproduced. Check columns, spelling and numbers before sharing.',
+  ],
 };

@@ -159,6 +159,15 @@ export const catalog = [
   ],
   ['T21', 'PDF to Text', 'PDF', 'Extract selectable text.', 'text', 'red', 'extract txt copy'],
   [
+    'T26',
+    'PDF to Word',
+    'PDF',
+    'Make an editable DOCX.',
+    'text',
+    'red',
+    'docx doc microsoft convert editable document hindi english ocr scan paragraph',
+  ],
+  [
     'T22',
     'PDF Watermark & Page Numbers',
     'PDF',
@@ -205,7 +214,7 @@ export const workflows = [
 ] as const satisfies readonly (readonly [string, string, readonly ToolId[]])[];
 export const mainFilters = ['All', 'PDF', 'Image', 'Text', 'Calculators', 'Converters'] as const;
 export const otherFilters = ['Documents', 'Utilities', 'Developer'] as const;
-export const converters = ['T04', 'T07', 'T15', 'T20', 'T21'];
+export const converters = ['T04', 'T07', 'T15', 'T20', 'T21', 'T26'];
 export const plannedCount = catalog.length;
 if (
   new Set(catalog.map((item) => item[0])).size !== plannedCount ||

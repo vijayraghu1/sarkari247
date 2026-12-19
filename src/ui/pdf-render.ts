@@ -4,7 +4,15 @@ import { zipSync } from 'fflate';
 import type { Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
 type Action =
-  'scanCheck' | 'ocr' | 'reader' | 'compare' | 'preview' | 'compressPdf' | 'pdfImages' | 'pdfText';
+  | 'scanCheck'
+  | 'ocr'
+  | 'reader'
+  | 'compare'
+  | 'preview'
+  | 'compressPdf'
+  | 'pdfImages'
+  | 'pdfText'
+  | 'pdfWord';
 export async function renderPdf(
   files: File[],
   pages: Sheet[],
@@ -51,7 +59,7 @@ export async function renderPdf(
               fnArray.includes(OPS.paintInlineImageXObject));
           p.cleanup();
           if (!scan) return { images, scan: false };
-        } else if (action === 'pdfText') {
+        } else if (action === 'pdfText' || action === 'pdfWord') {
           const content = await p.getTextContent();
           text[ref.i] = content.items
             .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
@@ -117,6 +125,7 @@ export async function renderPdf(
     }
   }
   signal.throwIfAborted();
+  if (action === 'pdfWord') return { pageText: text, images };
   if (action === 'pdfText') {
     if (!text.some(Boolean)) throw new Error('No selectable text found. Scanned images need OCR.');
     return { blob: new Blob([text.join('\n\n')], { type: 'text/plain' }), images };

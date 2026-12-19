@@ -85,6 +85,7 @@ export async function recognize(
       throw new Error('No printed text found. Check page rotation, scan quality and language.');
     return {
       positions,
+      pageText: results,
       text: results.join('\n\n'),
       uncertain: scores.flatMap((score, i) => (!results[i] || score < 70 ? [i] : [])),
     };
