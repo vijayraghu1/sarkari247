@@ -1,0 +1,56 @@
+---
+const { type = 'image' } = Astro.props;
+---
+
+<svg class="drop-art" viewBox="0 0 110 84" fill="none" aria-hidden="true">
+  <ellipse cx="55" cy="77" rx="33" ry="4" fill="#3364e8" opacity=".1" />
+  <g transform="rotate(-6 51 50)">
+    <path
+      d="M17 61 12 26q-1-7 6-7h23l7 8h39q7 0 6 8l-5 31q-1 8-10 8H26q-7 0-9-13Z"
+      fill="#2551db"
+    />
+    <g transform="rotate(12 59 33)">
+      <rect
+        x="30"
+        y="7"
+        width="54"
+        height="50"
+        rx="6"
+        fill="white"
+        stroke="#c7dafe"
+        stroke-width="2"
+      />
+      {type === 'pdf' ? (
+        <g>
+          <rect x="36" y="13" width="42" height="18" rx="4" fill="#ff5158" />
+          <path
+            d="M44 27v-10h3q4 0 4 3t-4 3h-3m11-6v10h2q4 0 4-5t-4-5Zm11 10v-10h6m-6 5h5"
+            stroke="#fff"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </g>
+      ) : (
+        <g>
+          <rect x="35" y="12" width="44" height="34" rx="4" fill="#85d2ff" />
+          <circle cx="46" cy="22" r="6" fill="#ffe887" />
+          <path d="M35 40 45 30 52 35 67 19 79 31V46H35Z" fill="#23b69e" />
+        </g>
+      )}
+    </g>
+    <path
+      d="M10 42Q9 35 17 35H91Q98 35 96 43L89 67Q87 75 79 75H29Q20 75 18 68Z"
+      fill="#397afa"
+      stroke="#66a6ff"
+      stroke-width="2"
+    />
+    <path
+      d="M53 64V46M45 54 53 46 61 54"
+      stroke="white"
+      stroke-width="4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

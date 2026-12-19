@@ -1,6 +1,7 @@
 ---
 import { maxPdfPages, pdfModes, type PdfMode } from '../core/pdf-pages';
 import PdfReader from './PdfReader.astro';
+import DropArt from './DropArt.astro';
 import Icon from './Icon.astro';
 import '../styles/pdf-desk.css';
 const { view } = Astro.props;
@@ -23,7 +24,7 @@ const Heading = mode ? 'h1' : 'h2';
   <div class="pages-layout">
     <div>
       <div id="pages-drop">
-        <Icon name="folder" />
+        <DropArt type="pdf" />
         <strong id="pages-prompt">Drop PDF files here</strong>
         <p class="reader-intro">
           Add text, highlight, draw and sign. Your PDF stays on this device.

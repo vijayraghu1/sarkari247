@@ -1,0 +1,413 @@
+/* Shared layout for the editors, file workspaces and calculators. */
+#main :is(.text-head, .desk-main) .page-title {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+#main .text-head {
+  margin: 1.35rem 0 1.65rem;
+}
+#main .trail,
+.desk .desk-main,
+.desk aside {
+  font-size: 0.94rem;
+}
+#main .trail,
+.desk-main > a,
+.desk .separator {
+  color: var(--text);
+}
+#main .trail a,
+.desk .desk-main > a {
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: var(--blue);
+  font-weight: 540;
+}
+#main .trail a:hover,
+.desk .desk-main > a:hover {
+  text-decoration: underline;
+}
+#main .local {
+  font-size: 0.825rem;
+  background: var(--ok);
+  color: var(--accent);
+  padding: 0.48rem 0.78rem;
+  border-radius: 2rem;
+  width: fit-content;
+  gap: 0.42rem;
+  font-weight: 560;
+}
+#main .desk {
+  min-height: 0;
+  border: none;
+  grid-template-columns: minmax(13.6rem, 19%) minmax(0, 1fr);
+}
+#main .desk-main {
+  padding: 2rem clamp(1.25rem, 3vw, 3rem) 2.5rem;
+  min-width: 0;
+}
+#main .desk-main .page-title {
+  margin-top: 1.35rem;
+}
+#main .desk-main .local {
+  margin: 0.75rem 0 1.45rem;
+}
+#main .desk aside {
+  background: var(--soft);
+  border-right: 1px solid var(--edge);
+  padding: 1.65rem 1rem;
+}
+.desk aside h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font-weight: 620;
+  margin: 0.25rem 0.68rem 1rem;
+}
+.desk aside :is(.desk-tab, [data-share]) {
+  padding: 0.72rem 0.68rem;
+  gap: 0.68rem;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  font-weight: 525;
+  color: var(--text);
+  margin-top: 0.16rem;
+  border-radius: 0.58rem;
+  min-height: 44px;
+}
+.desk aside .desk-tab .i-convert {
+  width: 1.25em;
+  height: 1.25em;
+}
+.desk aside :is(.desk-tab:hover, .desk-tab[aria-current], button:hover) {
+  color: var(--blue);
+  background: var(--tint);
+}
+.desk aside .desk-tab[aria-current] {
+  font-weight: 635;
+}
+.desk aside .link {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  width: 100%;
+  margin-bottom: 1.15rem;
+}
+#main .panels {
+  gap: 1.35rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.7fr) minmax(17.5rem, 1fr);
+}
+#main .settings,
+.text-desk:not(.reading, .editor-mode) .age-inputs,
+.text-desk .metrics,
+.text-desk .age-card {
+  border-radius: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 8px #13295806;
+}
+#main .settings {
+  padding: 1.23rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#main .settings :is(label, legend),
+.text-desk:not(.reading) .age-inputs label,
+#main .editor-head label,
+#main .metrics h2,
+#main .age-card h2 {
+  font-size: 0.965rem;
+  line-height: 1.4;
+  font-weight: 620;
+}
+#main .settings .lock,
+.text-desk:not(.reading) label.diff-option {
+  font-weight: 510;
+}
+#main .settings p,
+#main .notice,
+#main #pages-help,
+#main .settings summary {
+  font-size: 0.89rem;
+  line-height: 1.55;
+}
+#main #settings-summary {
+  font-size: 0.82rem;
+}
+#main
+  :is(.desk-main, .text-desk:not(.reading))
+  :is(select, textarea, input[type='text'], input[type='number'], input[type='date']) {
+  border-color: var(--frame);
+  border-radius: 0.6rem;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+#main
+  :is(.desk-main, .text-desk:not(.reading))
+  :is(input:not([type='range'], [type='checkbox']), select, textarea):focus-visible {
+  border-color: var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 17%, transparent);
+}
+#main :is(.age-card, .metrics) {
+  background: linear-gradient(120deg, var(--ice), var(--soft));
+  border-color: var(--edge);
+}
+#main .age-grid {
+  gap: 1.35rem;
+}
+#main .age-numbers strong {
+  font-weight: 705;
+}
+#main .age-actions button,
+.text-desk .edit-actions button {
+  font-size: 0.93rem;
+}
+#main .text-desk:not(.reading) .age-inputs .link {
+  font-size: 0.91rem;
+}
+#main .editor-head {
+  margin-bottom: 0.36rem;
+}
+#main #json-output {
+  background: var(--soft);
+}
+#main #draft,
+.json-grid textarea {
+  box-shadow: inset 0 2px 6px #1c376004;
+}
+#main :is(.edit-actions, .age-actions) button:not(.primary):hover:not(:disabled),
+#main #clear:hover:not(:disabled) {
+  background: var(--soft);
+  border-color: var(--frame);
+}
+#main .drop-art {
+  width: 6.1rem;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 0.2rem;
+}
+#main :is(#pdf-drop, #pages-drop, #drop:has(#prompt:not([hidden]))) {
+  border: 1.5px dashed color-mix(in srgb, var(--blue) 44%, var(--line));
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 60%, var(--soft), var(--ice));
+  text-align: center;
+  min-height: 20rem;
+  align-content: center;
+  transition:
+    border-color 0.18s,
+    background-color 0.18s;
+}
+#main :is(#pdf-drop, #pages-drop, #drop):is(.dragging, :focus-within, :hover) {
+  border-color: var(--blue);
+}
+#main #pages-desk:not(.editor-mode) #pages-drop:has(+ #pages-files:not(:empty)),
+#main #pdf-drop:has(+ #pdf-pages:not(:empty)) {
+  min-height: auto;
+  padding: 1rem;
+  gap: 0.72rem;
+}
+#main
+  :is(#pages-drop:has(+ #pages-files:not(:empty)), #pdf-drop:has(+ #pdf-pages:not(:empty)))
+  .drop-art {
+  display: none;
+}
+#main .editor-mode:not(.reading) #pages-drop {
+  min-height: clamp(19rem, 45vh, 32rem);
+}
+#main :is(#pdf-drop, #pages-drop) strong {
+  font-size: 1.18rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+#main #prompt-text {
+  font-size: 1rem;
+  font-weight: 530;
+  color: var(--ink);
+  max-width: 25rem;
+}
+#pages-desk:not(.reading) .pages-layout > .age-inputs {
+  font-size: 0.95rem;
+}
+#main .reading .age-inputs {
+  background: var(--paper);
+}
+#main :is(#pages-files, #pdf-pages) li {
+  font-size: 0.92rem;
+}
+#main #guide {
+  margin-top: 2rem;
+}
+#main .age-row,
+#main #draft,
+#main #pages-transcript {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 60rem) {
+  #main .desk aside {
+    border: none;
+    padding: 1rem;
+  }
+  #main .desk-main {
+    padding: 1.3rem 4%;
+  }
+  #main .panels {
+    gap: 1rem;
+  }
+}
+@media (max-width: 50rem) {
+  #main .text-head {
+    margin: 1rem 0 1.25rem;
+    gap: 0.6rem;
+  }
+  #main .local {
+    font-size: 0.78rem;
+    padding: 0.35rem 0.65rem;
+  }
+  #main :is(#pdf-drop, #pages-drop, #drop:has(#prompt:not([hidden]))) {
+    min-height: 14rem;
+    padding: 1.2rem 0.85rem;
+    gap: 0.76rem;
+  }
+  #main #prompt {
+    padding: 0;
+    gap: 0.76rem;
+  }
+  #main .drop-art {
+    width: 4.7rem;
+  }
+  #main .desk-main .page-title {
+    margin-top: 1rem;
+  }
+  #main .settings,
+  #main .pages-layout > .age-inputs:not(.editor-mode *),
+  #main .metrics {
+    padding: 1rem;
+  }
+  #main .desk-main .local {
+    margin: 0.6rem 0 1rem;
+  }
+  #main
+    :is(.desk-main, .text-desk:not(.reading))
+    :is(input[type='text'], input[type='number'], select) {
+    font-size: 1rem;
+  }
+  #main .editor-head label {
+    font-size: 0.9rem;
+  }
+  #main .editor-head .link {
+    font-size: 0.85rem;
+  }
+  #main #guide {
+    margin-top: 0.5rem;
+  }
+}
+#switch-tool,
+#quick-close {
+  width: 44px;
+  border-radius: 0.65rem;
+}
+#switch-tool:hover,
+#quick-close:hover {
+  background: var(--soft);
+}
+#quick-tools {
+  padding: 0;
+  width: min(92%, 34rem);
+  max-height: 80dvh;
+  border-radius: 1rem;
+}
+#quick-tools[open] {
+  display: flex;
+  flex-direction: column;
+}
+.quick-field,
+#quick-list a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.quick-field {
+  padding: 0.55rem 0.7rem 0.55rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.quick-field input {
+  flex: 1;
+  outline: 0;
+  color: var(--ink);
+  min-height: 44px;
+}
+.quick-field:focus-within {
+  border-color: var(--blue);
+}
+#quick-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.45rem;
+  max-height: 48dvh;
+  scroll-padding: 0.5rem;
+}
+#quick-list a {
+  padding: 0.68rem;
+  border-radius: 0.6rem;
+  font-weight: 560;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+#quick-list a:focus-visible,
+#quick-list a:hover {
+  background: var(--ice);
+}
+#quick-list a:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+#quick-list .tile {
+  margin: 0;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: none;
+}
+#quick-list .tile > .icon {
+  width: 1rem;
+  height: 1rem;
+}
+#quick-list small {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 440;
+}
+#quick-count {
+  padding: 0.74rem 1.25rem;
+  background: var(--soft);
+  font-size: 0.83rem;
+}
+@media (max-width: 30rem) {
+  #quick-list small {
+    display: none;
+  }
+}
+@media (min-width: 48.01rem) and (max-width: 61rem) {
+  .actions [data-share] {
+    display: flex;
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  .actions [data-share] .icon {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .bar {
+    gap: 0.2rem;
+  }
+  #navigation {
+    gap: 0.75rem;
+  }
+}

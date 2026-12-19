@@ -1,0 +1,150 @@
+<svg class="toolbox-art" viewBox="0 0 480 300" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="case" x2=".36" y2="1">
+      <stop stop-color="#5aafff" />
+      <stop offset=".48" stop-color="#377dff" />
+      <stop offset="1" stop-color="#2352f6" />
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#a4d9ff" />
+      <stop offset="1" stop-color="#3b63ff" />
+    </linearGradient>
+    <linearGradient id="back" x2=".6" y2="1">
+      <stop stop-color="#437fff" />
+      <stop offset=".7" stop-color="#143bcd" />
+      <stop offset="1" stop-color="#182fc2" />
+    </linearGradient>
+    <linearGradient id="sheet" x2=".6" y2="1">
+      <stop stop-color="white" />
+      <stop offset=".56" stop-color="#fbfcff" />
+      <stop offset="1" stop-color="#c6d3ff" />
+    </linearGradient>
+    <linearGradient id="tag-red" x2=".45" y2="1">
+      <stop stop-color="#ff7973" />
+      <stop offset="1" stop-color="#f23246" />
+    </linearGradient>
+    <linearGradient id="sky" x2=".3" y2="1">
+      <stop stop-color="#4bb5ff" />
+      <stop offset="1" stop-color="#ddfaff" />
+    </linearGradient>
+    <linearGradient id="hills" x2=".3" y2="1">
+      <stop stop-color="#38d2aa" />
+      <stop offset="1" stop-color="#008e92" />
+    </linearGradient>
+    <linearGradient id="calc" x2=".55" y2="1">
+      <stop stop-color="#d7c9ff" />
+      <stop offset=".43" stop-color="#b295ff" />
+      <stop offset="1" stop-color="#8758ef" />
+    </linearGradient>
+    <filter id="blur-ground" x="-40%" y="-150%" width="180%" height="400%">
+      <feGaussianBlur stdDeviation="10" />
+    </filter>
+    <filter id="objects" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="-4" dy="9" stdDeviation="7" flood-color="#1639ac" flood-opacity=".28" />
+    </filter>
+    <filter id="keys">
+      <feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#512ab5" flood-opacity=".65" />
+    </filter>
+    <path id="glint" d="M0-14C2-4 4-2 13 0 4 2 2 4 0 14-2 4-4 2-13 0-4-2-2-4 0-14Z" />
+    <path
+      id="flap"
+      d="M111 149Q108 132 126 132H354Q370 132 366 149L345 245Q342 260 326 260H150Q134 260 131 244Z"
+    />
+  </defs>
+  <g fill="#548dff">
+    <use href="#glint" transform="translate(46 139) scale(.9)" />
+    <use href="#glint" transform="translate(361 40) scale(.64)" />
+    <use href="#glint" transform="translate(418 183) scale(1.15)" />
+    <use href="#glint" transform="translate(404 166) scale(.42)" />
+    <circle cx="70" cy="200" r="3" />
+    <circle cx="154" cy="33" r="2.7" />
+    <circle cx="425" cy="97" r="3" />
+  </g>
+  <ellipse
+    cx="239"
+    cy="268"
+    rx="120"
+    ry="9"
+    fill="#2458e7"
+    opacity=".33"
+    filter="url(#blur-ground)"
+  />
+  <g transform="rotate(-6 239 170)">
+    <path
+      d="M124 236 109 92Q107 74 125 74H189Q197 74 205 84L213 94H333Q349 94 348 109L344 242Q343 260 326 260H149Q128 260 124 236Z"
+      fill="url(#back)"
+      stroke="#337aff"
+      stroke-width="3"
+    />
+    <g class="art-files">
+      <g transform="translate(91 58) rotate(-17 53 75)" filter="url(#objects)">
+        <path d="M0 13Q0 1 12 1H77L114 37V143H0Z" fill="#c1cefb" transform="translate(-3 3)" />
+        <path
+          d="M0 13Q0 1 12 1H77L114 37V143H0Z"
+          fill="url(#sheet)"
+          stroke="white"
+          stroke-width="2"
+        />
+        <path d="M77 1V26Q77 37 88 37H114Z" fill="#d8e3ff" />
+        <path d="M78 2V24Q78 35 89 35H112Z" fill="#e5edff" />
+        <path
+          d="M18 73H91M18 88H78M18 103H88"
+          stroke="#cbd7f6"
+          stroke-width="6"
+          stroke-linecap="round"
+        />
+        <rect x="-6" y="19" width="72" height="38" rx="8" fill="#de3643" />
+        <rect x="-6" y="17" width="72" height="38" rx="8" fill="url(#tag-red)" />
+        <path
+          d="M9 44V28H15Q24 28 21 35Q20 38 15 38H9M29 28V44H34Q41 44 41 36T34 28ZM49 44V28H60M49 35H57"
+          stroke="white"
+          stroke-width="3.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+      </g>
+      <g transform="translate(183 26) rotate(7 67 65)" filter="url(#objects)">
+        <rect x="-2" y="3" width="137" height="129" rx="15" fill="#bdceff" />
+        <rect width="137" height="129" rx="15" fill="url(#sheet)" stroke="#fff" stroke-width="2" />
+        <rect x="10" y="10" width="117" height="105" rx="9" fill="url(#sky)" />
+        <circle cx="43" cy="40" r="15" fill="#ffdf69" />
+        <path d="M10 85 34 66Q40 62 47 67L79 90 93 114H19Q10 114 10 105Z" fill="#6ee6b8" />
+        <path d="M28 114 92 50Q99 43 106 50L127 70V106Q127 115 118 115Z" fill="url(#hills)" />
+      </g>
+      <g transform="translate(286 76) rotate(23 52 69)" filter="url(#objects)">
+        <rect x="4" width="98" height="133" rx="16" fill="#8663ea" />
+        <rect width="97" height="131" rx="16" fill="url(#calc)" stroke="#dfd4ff" stroke-width="2" />
+        <rect x="11" y="12" width="75" height="27" rx="7" fill="#5f40ab" />
+        <rect x="12" y="15" width="73" height="24" rx="6" fill="#50359c" />
+        <path d="M62 21V32H68V21ZM74 21V32H80V21Z" stroke="#f0eaff" stroke-width="2" />
+        <g filter="url(#keys)">
+          {Array.from({ length: 9 }, (_, i) => (
+            <rect
+              x={12 + 26 * (i % 3)}
+              y={49 + 25 * Math.floor(i / 3)}
+              width="20"
+              height="18"
+              rx="5"
+              fill={i % 3 === 2 ? '#ffcf59' : '#fcfaff'}
+            />
+          ))}
+        </g>
+      </g>
+    </g>
+    <g filter="url(#objects)">
+      <use href="#flap" y="5" fill="#1e46da" />
+      <use href="#flap" fill="url(#case)" stroke="url(#rim)" stroke-width="3" />
+      <path
+        d="M117 137Q120 133 129 133H353Q363 133 365 141"
+        stroke="#c9ebff"
+        stroke-width="2"
+        opacity=".78"
+      />
+      <g transform="translate(211 173) scale(1.07)" fill="white">
+        <path d="m1 32 8-3 17 6 17-6 8 3-25 10z" opacity=".53" />
+        <path d="m1 22 8-3 17 6 17-6 8 3-25 10z" opacity=".78" />
+        <path d="M1 12 26 2l25 8-25 12z" />
+      </g>
+    </g>
+  </g>
+</svg>

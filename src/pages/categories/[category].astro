@@ -1,6 +1,8 @@
 ---
+import ToolArt from '../../components/ToolArt.astro';
+import { catalog } from '../../content/launch';
 import Site from '../../layouts/Site.astro';
-import Brand from '../../components/Brand.astro';
+import GuideHeader from '../../components/GuideHeader.astro';
 import Footer from '../../components/Footer.astro';
 import { categories } from '../../content/categories';
 import { byId } from '../../content/search';
@@ -72,10 +74,7 @@ const advice: Record<string, string[][]> = {
 ---
 
 <Site page={group}>
-  <header class="wrap bar">
-    <Brand />
-    <a href="/tools/">All Tools</a>
-  </header>
+  <GuideHeader />
   <main class="wrap guide">
     <nav aria-label="Breadcrumb">
       <a href="/">Home</a> / <a href="/tools/">All Tools</a> / {group.name}
@@ -85,8 +84,10 @@ const advice: Record<string, string[][]> = {
     <ul class="category-links">
       {group.ids.map((id: string) => {
         const tool = byId(id);
+        const item = catalog.find((row) => row[0] === id)!;
         return (
           <li>
+            <ToolArt id={item[0]} icon={item[4]} color={item[5]} />
             <a href={tool.path}>{tool.name}</a>
             <p>{tool.description}</p>
           </li>

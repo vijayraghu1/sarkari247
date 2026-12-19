@@ -1,0 +1,123 @@
+---
+import Icon from './Icon.astro';
+import type { ToolId } from '../content/launch';
+import type { ComponentProps } from 'astro/types';
+type SymbolName = ComponentProps<typeof Icon>['name'];
+interface Props {
+  id: ToolId;
+  icon: SymbolName;
+  color: string;
+}
+const { id, icon, color } = Astro.props;
+const badge: Partial<Record<ToolId, SymbolName>> = {
+  T01: 'squeeze',
+  T02: 'size',
+  T03: 'crop',
+  T04: 'swap',
+  T05: 'join',
+  T06: 'split',
+  T07: 'image',
+  T08: 'grid',
+  T19: 'squeeze',
+  T20: 'image',
+  T21: 'text',
+  T22: 'hash',
+  T23: 'crop',
+  T24: 'edit',
+  T25: 'scan',
+};
+const images = ['T01', 'T02', 'T03', 'T04', 'T07'].includes(id);
+const calendar = id === 'T13' || id === 'T14';
+---
+
+<span class:list={['tile', color]} aria-hidden="true">
+  {images || calendar || color === 'red' ? (
+    <svg viewBox="0 0 52 50" fill="none">
+      {images ? (
+        <g>
+          <rect
+            x="6"
+            y="6"
+            width="41"
+            height="34"
+            rx="7"
+            fill="#a3c9ff"
+            transform="rotate(9 26 23)"
+          />
+          <rect
+            x="2"
+            y="9"
+            width="42"
+            height="34"
+            rx="7"
+            fill="#449aff"
+            stroke="white"
+            stroke-width="1.5"
+          />
+          <circle cx="14" cy="19" r="4.5" fill="#ffe380" />
+          <path d="M3 34 11 27Q13 25 16 27L34 42H9Q3 42 3 36Z" fill="#92edcb" />
+          <path d="M9 42 29 22Q32 19 35 22L43 30V36Q43 42 37 42Z" fill="#0965ce" />
+        </g>
+      ) : calendar ? (
+        <g>
+          <rect x="4" y="6" width="42" height="40" rx="8" fill="#ffb051" />
+          <rect x="5" y="8" width="40" height="36" rx="7" fill="#fff4dc" />
+          <path d="M4 18V13Q4 6 12 6H38Q46 6 46 13V18Z" fill="#ff8432" />
+          <path d="M15 4V10M35 4V10" stroke="#9c4923" stroke-width="4" stroke-linecap="round" />
+          <path
+            d="M14 27C14 21 23 21 23 27Q23 29 14 37H23M34 37V23L26 33H37"
+            stroke="#bc5212"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </g>
+      ) : (
+        <g>
+          {id === 'T05' && (
+            <rect
+              x="3"
+              y="8"
+              width="31"
+              height="37"
+              rx="5"
+              fill="#ffabaa"
+              transform="rotate(-9 19 28)"
+            />
+          )}
+          <path
+            d="M9 10Q9 4 15 4H31L43 16V39Q43 45 37 45H15Q9 45 9 39Z"
+            fill="#ff5559"
+            stroke="white"
+            stroke-width="1.4"
+          />
+          <path d="M31 4V12Q31 16 35 16H43Z" fill="#ffc7c8" />
+          <path
+            d="M15 30V21H18Q21 21 21 24T18 27H15M24 21V30H26Q30 30 30 25.5T26 21ZM33 30V21H38M33 25H37"
+            stroke="white"
+            stroke-width="1.9"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </g>
+      )}
+      {badge[id] && (
+        <g transform="translate(26 25)">
+          <circle
+            cx="12"
+            cy="12"
+            r="11.5"
+            stroke="white"
+            stroke-width="1.6"
+            fill={id === 'T07' ? '#f1444b' : images ? '#264bdb' : '#bf2337'}
+          />
+          <g transform="translate(5 5) scale(.59)" stroke="white">
+            <Icon name={badge[id]!} />
+          </g>
+        </g>
+      )}
+    </svg>
+  ) : (
+    <Icon name={icon} />
+  )}
+</span>

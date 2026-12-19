@@ -10,6 +10,8 @@ import Percentage from './Percentage.astro';
 import Units from './Units.astro';
 import Site from '../layouts/Site.astro';
 import Brand from './Brand.astro';
+import ToolboxArt from './ToolboxArt.astro';
+import ToolArt from './ToolArt.astro';
 import Icon from './Icon.astro';
 import PdfDesk from './PdfDesk.astro';
 import PhotoPdf from './PhotoPdf.astro';
@@ -19,6 +21,14 @@ import Shared from './Shared.astro';
 import { tools } from '../core/registry';
 import { catalog, workflows, mainFilters, otherFilters, converters } from '../content/launch';
 
+const glyph = {
+  All: 'grid',
+  Image: 'image',
+  PDF: 'pdf',
+  Text: 'type',
+  Calculators: 'calc',
+  Converters: 'swap',
+} as const;
 const { view = '/' } = Astro.props;
 const page = pageFor(view);
 const guide = guides.find((g) => g.view === view);
@@ -63,8 +73,8 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
           Workflows
         </a>
         <a href="#favorites">
-          <Icon name="user" />
-          My Space
+          <Icon name="star" />
+          Favorites
         </a>
         <button data-share class="mobile-info">
           <Icon name="shield" />
@@ -72,6 +82,16 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
         </button>
       </nav>
       <div class="actions">
+        <button
+          id="switch-tool"
+          aria-label="Find another tool"
+          title="Find another tool (Ctrl K)"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K Meta+K"
+          hidden={!guide}
+        >
+          <Icon name="search" />
+        </button>
         <button id="theme" aria-label="Toggle dark mode" aria-pressed="false">
           <Icon name="moon" />
           <Icon name="sun" />
@@ -95,20 +115,19 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
   <Shared />
   <main id="main" tabindex="-1">
     <div id="home" hidden={!!guide}>
-      <section class="hero" aria-labelledby="headline">
+      <section class="hero wrap" aria-labelledby="headline">
         <div class="stage">
-          <img class="illustration left" src="/toolbox.svg" width="260" height="235" alt="" />
-          <img class="illustration right" src="/calculator.svg" width="260" height="235" alt="" />
+          <ToolboxArt />
           <Heading id="headline" class="page-title">
             <span id="home-title" hidden={isDirectory}>
-              Free tools that <span>work together.</span>
+              Your everyday toolbox<span>.</span>
             </span>
             <span id="directory-title" hidden={!isDirectory}>
               All tools
             </span>
           </Heading>
           <p class="subtitle" id="home-subtitle" hidden={isDirectory}>
-            Edit images and PDFs, clean text and calculate dates.
+            {guides.length} free tools for images, PDFs, text and more.
           </p>
           <p class="subtitle" id="directory-subtitle" hidden={!isDirectory}>
             Search by task or browse {guides.length} tools you can use now.
@@ -120,22 +139,25 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
                 type="search"
                 id="search"
                 aria-label="Search tools"
-                placeholder="What do you want to do?"
+                placeholder="Search tools..."
                 autocomplete="off"
                 spellcheck="false"
                 aria-controls="cards"
                 aria-keyshortcuts="Control+K Meta+K"
               />
+              <button id="clear-search" aria-label="Clear search" hidden>
+                <Icon name="close" />
+              </button>
               <kbd>Ctrl K</kbd>
             </div>
             <button class="primary" data-pick>
-              <Icon name="folder" />
-              Choose a file
+              <Icon name="upload" />
+              Open file
             </button>
           </div>
           <div class="trust">
             <Icon name="shield" />
-            No sign-up required <i></i> Free to use
+            Files stay on your device <i></i> No sign-up
           </div>
         </div>
       </section>
@@ -148,7 +170,8 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
                 data-filter={filter}
                 aria-pressed={filter === 'All' ? 'true' : 'false'}
               >
-                {filter}
+                <Icon name={glyph[filter]} />
+                {filter === 'All' ? 'All tools' : filter === 'Image' ? 'Images' : filter}
               </button>
             ))}
             <div class="popover">
@@ -175,7 +198,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
         </div>
         <div class="section-title">
           <h2 id="heading" aria-live="polite">
-            {isDirectory ? 'All Tools' : 'Featured Tools'}
+            {isDirectory ? 'All Tools' : 'Featured tools'}
           </h2>
           <a class="link" id="expand" href="/tools/" hidden={isDirectory}>
             View all<span> tools</span>
@@ -205,16 +228,10 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
                   class="details"
                   aria-haspopup={tools.lookup(id).status === 'pilot' ? undefined : 'dialog'}
                 >
-                  <span class:list={['tile', color]}>
-                    <Icon name={icon} />
-                  </span>
+                  <ToolArt id={id} icon={icon} color={color} />
                   <strong>
                     {id === 'T09' ? 'Word Counter' : name}
-                    {tools.lookup(id).status === 'pilot' ? (
-                      <small class="pilot">Try</small>
-                    ) : (
-                      <small class="pilot">Planned</small>
-                    )}
+                    {tools.lookup(id).status !== 'pilot' && <small class="pilot">Planned</small>}
                   </strong>
                   <span class="caption">{description}</span>
                 </Card>
@@ -238,7 +255,7 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
       </section>
       <section id="workflows" class="wrap" aria-labelledby="workflow-heading">
         <div class="section-title">
-          <h2 id="workflow-heading">Quick Workflows</h2>
+          <h2 id="workflow-heading">Quick workflows</h2>
           <button id="workflow-toggle" class="link" aria-expanded="false">
             View all <Icon name="arrow" />
           </button>
@@ -254,17 +271,33 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
               }
             >
               <Icon name={icon} />
-              {title}
+              <span>
+                {title}
+                <small>
+                  {
+                    [
+                      'Crop → Resize → Compress → Check',
+                      'Merge → Organize → Split',
+                      'Clean → Count characters',
+                      'Crop → Resize → Convert → Check',
+                      'Combine photos → Organize pages',
+                    ][idx]
+                  }
+                </small>
+              </span>
               <Icon name="arrow" />
             </button>
           ))}
         </div>
       </section>
-      <nav class="wrap guide category-nav" aria-label="Browse by task">
+      <nav class="wrap category-nav" aria-label="Browse by task">
         <h2>Browse by task</h2>
         <div class="related">
           {categories.map((c) => (
-            <a href={c.path}>{c.name}</a>
+            <a href={c.path}>
+              {c.name}
+              <Icon name="arrow" />
+            </a>
           ))}
         </div>
       </nav>
@@ -367,10 +400,29 @@ const ordered = [...catalog].sort((a, b) => priority(a[0]) - priority(b[0]));
       Search
     </button>
     <a href="#favorites">
-      <Icon name="user" />
-      My Space
+      <Icon name="star" />
+      Favorites
     </a>
   </nav>
+  <dialog id="quick-tools" aria-label="Find another tool">
+    <div class="quick-field">
+      <Icon name="search" />
+      <input
+        type="search"
+        id="quick-query"
+        aria-label="Find another tool"
+        aria-controls="quick-list"
+        placeholder="Find another tool..."
+        autofocus
+        autocomplete="off"
+      />
+      <button id="quick-close" aria-label="Close tool search">
+        <Icon name="close" />
+      </button>
+    </div>
+    <div id="quick-list"></div>
+    <p id="quick-count" role="status"></p>
+  </dialog>
   <input type="file" id="picker" hidden />
   <dialog id="about" aria-labelledby="dialog-title">
     <button class="dismiss" aria-label="Close" autofocus>

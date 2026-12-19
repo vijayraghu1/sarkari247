@@ -135,7 +135,8 @@ for (const path of assets) {
     for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       if (url.startsWith('/')) links.add(base + url);
       assert(
-        canonicalPages.includes(base + url) ||
+        (['#glint', '#flap'].includes(url) && html.includes('<path id="' + url.slice(1) + '"')) ||
+          canonicalPages.includes(base + url) ||
           (url.startsWith(base + '/') && canonicalPages.includes(url)) ||
           [
             '#main',

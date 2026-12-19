@@ -1,4 +1,5 @@
 ---
+import DropArt from './DropArt.astro';
 import Icon from './Icon.astro';
 const { active = false, title = '', view = '' } = Astro.props;
 const Heading = active ? 'h1' : 'h2';
@@ -65,7 +66,7 @@ const Heading = active ? 'h1' : 'h2';
             <img id="photo" alt="Original image" hidden />
             <img id="compressed-photo" alt="Compressed image" hidden />
             <div id="prompt">
-              <Icon name="folder" />
+              <DropArt type="image" />
               <p id="prompt-text">
                 {view === '#check'
                   ? 'Drop an image or PDF to check your requirements.'

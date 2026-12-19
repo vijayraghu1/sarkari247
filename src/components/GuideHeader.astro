@@ -1,0 +1,22 @@
+---
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+import { categories } from '../content/categories';
+---
+
+<header class="mast">
+  <div class="wrap bar">
+    <Brand />
+    <nav class="guide-categories" aria-label="Browse categories">
+      {categories.map((group) => (
+        <a href={group.path} aria-current={Astro.url.pathname === group.path ? 'page' : undefined}>
+          {group.name}
+        </a>
+      ))}
+    </nav>
+    <a class="directory-link" href="/tools/">
+      <Icon name="grid" />
+      All tools
+    </a>
+  </div>
+</header>

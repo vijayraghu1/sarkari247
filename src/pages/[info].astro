@@ -1,6 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
-import Brand from '../components/Brand.astro';
+import GuideHeader from '../components/GuideHeader.astro';
 import Footer from '../components/Footer.astro';
 import { infoPages } from '../content/info';
 import { byId } from '../content/search';
@@ -18,10 +18,7 @@ const tasks = [
 ---
 
 <Site page={page}>
-  <header class="wrap bar">
-    <Brand />
-    <a href="/tools/">All Tools</a>
-  </header>
+  <GuideHeader />
   <main class="wrap guide">
     <nav aria-label="Breadcrumb">
       <a href="/">Home</a> / {page.name}

@@ -47,6 +47,7 @@ let category = 'All',
 let remembered = true;
 function render() {
   const q = search.value.trim();
+  one('#clear-search').hidden = !search.value;
   let count = 0;
   cards.forEach((card, i) => {
     const favorite = favorites.has(card.dataset['id']!);
@@ -82,12 +83,15 @@ function render() {
   heading.textContent = q
     ? 'Search results (' + count + ')'
     : personal
-      ? 'My Space'
+      ? 'Favorites'
       : category !== 'All'
-        ? category + (category === 'Converters' ? '' : ' Tools')
+        ? category +
+          (['Converters', 'Calculators', 'Documents', 'Utilities'].includes(category)
+            ? ''
+            : ' tools')
         : mode === 'all'
           ? 'All Tools'
-          : 'Featured Tools';
+          : 'Featured tools';
   one('#personal').hidden = !personal;
   one('#personal').textContent = shared
     ? 'Favorites disappear when you clear this shared session.'
@@ -154,7 +158,15 @@ document.addEventListener('keydown', (event) => {
   }
 });
 function current(path: string) {
-  for (const a of all('.bottom a')) {
+  for (const tab of all('.desk-tab')) {
+    if (
+      tab.getAttribute('href') === address(path) ||
+      (path === '#workspace' && tab.getAttribute('href') === path)
+    )
+      tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  for (const a of all('.bottom a, #navigation a')) {
     if (a.getAttribute('href') === (path === '#tools' ? '/tools/' : path))
       a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -194,6 +206,8 @@ function changePage(path: string, directEntry = false) {
   home.hidden = editing || json || percent || desk || text || pdf || age || difference || units;
   one('#workspace').hidden = !desk;
   one('#text').hidden = !text;
+  switchTool.hidden = !home.hidden;
+  if (quick.open) quick.close();
   updatePage(path);
   current(path);
   if (home.hidden) {
@@ -269,7 +283,73 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   navigate(href.startsWith('#') ? href : viewFor(href));
 });
+const switchTool = one('#switch-tool');
+const quick = one<HTMLDialogElement>('#quick-tools');
+const query = one<HTMLInputElement>('#quick-query');
+const list = one('#quick-list');
+function quickResults() {
+  list.replaceChildren();
+  for (const card of cards) {
+    const { name, group, aliases } = card.dataset;
+    const link = card.querySelector<HTMLAnchorElement>('a.details');
+    if (
+      !link ||
+      link.pathname === location.pathname ||
+      !matches(
+        query.value,
+        [name, group, aliases, card.querySelector('.caption')!.textContent].join(' '),
+      )
+    )
+      continue;
+    const item = document.createElement('a');
+    item.href = link.pathname;
+    item.append(link.querySelector('.tile')!.cloneNode(true), name!);
+    const label = document.createElement('small');
+    label.textContent = group!;
+    item.append(label);
+    list.append(item);
+  }
+  list.scrollTop = 0;
+  const count = list.childElementCount;
+  one('#quick-count').textContent = count
+    ? count + (count === 1 ? ' tool' : ' tools') + ' · Use ↑ and ↓ to navigate'
+    : 'No matching tools. Try another search.';
+}
+query.oninput = quickResults;
+one('#quick-close').onclick = () => quick.close();
+list.onclick = () => quick.close();
+quick.onclose = () => {
+  query.value = '';
+  list.replaceChildren();
+};
+quick.onkeydown = (event) => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    quick.close();
+    return;
+  }
+  const links = all('#quick-list a');
+  if (event.key === 'Enter' && event.target === query) {
+    event.preventDefault();
+    links[0]?.click();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const index = links.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? links.length - 1 : index - 1;
+    (links[next] ?? query).focus();
+  }
+};
+switchTool.onclick = openSearch;
 function openSearch() {
+  if (home.hidden) {
+    mobileMenu(false);
+    closeMenus();
+    quickResults();
+    quick.showModal();
+    query.focus();
+    return;
+  }
   navigate('');
   search.focus();
   search.select();
@@ -312,7 +392,32 @@ search.oninput = () => {
   category = 'All';
   render();
 };
+const clearSearch = () => {
+  search.value = '';
+  search.focus();
+  render();
+};
+one('#clear-search').onclick = clearSearch;
 search.onkeydown = (event) => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && search.value) {
+    event.preventDefault();
+    clearSearch();
+    return;
+  }
+  if (event.key === 'ArrowDown' || (event.key === 'Enter' && search.value.trim())) {
+    const results = all('.card:not([hidden]) .details');
+    if (results.length === 1 && event.key === 'Enter') {
+      event.preventDefault();
+      results[0]!.click();
+      return;
+    }
+    if (results.length) {
+      event.preventDefault();
+      results[0]!.focus();
+      return;
+    }
+  }
   if (event.key === 'Enter') {
     one('#tools').scrollIntoView();
     document
@@ -460,6 +565,7 @@ function resetSession(enabled: boolean) {
   files.reset();
   editor.reset();
   dialog.close();
+  quick.close();
   search.value = '';
   favorites.clear();
   if (!enabled) for (const id of storedIds(read('s247.favorites'), favoriteIds)) favorites.add(id);

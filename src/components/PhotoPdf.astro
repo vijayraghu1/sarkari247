@@ -1,4 +1,5 @@
 ---
+import DropArt from './DropArt.astro';
 import Icon from './Icon.astro';
 import '../styles/photo-pdf.css';
 const { active = false } = Astro.props;
@@ -33,7 +34,7 @@ const Heading = active ? 'h1' : 'h2';
       <div class="panels">
         <div>
           <div id="pdf-drop">
-            <Icon name="image" />
+            <DropArt type="image" />
             <strong>Drop images here</strong>
             <button class="primary" id="pdf-add">
               Choose images

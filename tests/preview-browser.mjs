@@ -99,6 +99,26 @@ try {
       );
     }
   }
+  await page.goto(origin);
+  await page.locator('#search').fill('join pdf');
+  await click('#clear-search');
+  assert.equal(await visible(), 8);
+  await page.locator('#search').fill('join pdf');
+  await page.keyboard.press('Enter');
+  await page.locator('#pages-title').waitFor();
+  await click('#switch-tool');
+  await page.locator('#quick-query').fill('json');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('#json-title').waitFor();
+  await page.locator('#json-input').fill('{"draft":42}');
+  await page.keyboard.press('Control+k');
+  await page.locator('#quick-query').fill('compress');
+  await fit();
+  await page.keyboard.press('Escape');
+  await page.locator('#quick-tools').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#json-input').inputValue(), '{"draft":42}');
+  console.log('Quick search, keyboard navigation and returning to the draft passed.');
   await editingChecks(page, origin, fit, accessibility);
   await ocrChecks(page, origin, fit, accessibility);
   await page.goto(origin + '/tools/');
@@ -348,6 +368,12 @@ try {
   assert.equal(await page.locator('#filename').textContent(), '');
   assert.equal(await page.locator('#photo').getAttribute('src'), null);
   assert(!JSON.stringify(await context.storageState()).includes('private-name'));
+  await click('.bottom [data-search]');
+  assert(await page.locator('#quick-query:focus').count());
+  assert.equal(page.url(), origin + '/#workspace');
+  await click('#quick-close');
+  assert(await page.locator('#workspace').isVisible());
+  await click('.bottom [data-home]');
   await click('.bottom [data-search]');
   assert(
     await page.locator('#search').evaluate((input) => input === globalThis.document.activeElement),
