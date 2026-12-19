@@ -438,3 +438,8 @@
     padding: 0.7rem 0.65rem 0.85rem;
   }
 }
+@media (hover: none), (max-width: 55rem) {
+  .drop-hint {
+    display: none;
+  }
+}

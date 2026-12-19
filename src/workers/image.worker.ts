@@ -30,7 +30,24 @@ globalThis.onmessage = async ({ data }: MessageEvent) => {
         ctx.fillRect(0, 0, width, height);
       }
       ctx.imageSmoothingQuality = 'high';
-      if (data.target && 'angle' in data.target) {
+      if (data.target?.selection) {
+        const selection = validateCrop(source, data.target.selection);
+        const scale = (data.target.fit === 'cover' ? Math.max : Math.min)(
+          width / selection.width,
+          height / selection.height,
+        );
+        ctx.translate(
+          (width - selection.width * scale) / 2,
+          (height - selection.height * scale) / 2,
+        );
+        ctx.scale(scale, scale);
+        ctx.beginPath();
+        ctx.rect(0, 0, selection.width, selection.height);
+        ctx.clip();
+        ctx.translate(-selection.x, -selection.y);
+        rotateContext(ctx, source, selection.angle);
+        ctx.drawImage(source, 0, 0);
+      } else if (data.target && 'angle' in data.target) {
         const crop = validateCrop(source, data.target);
         ctx.translate(-crop.x, -crop.y);
         rotateContext(ctx, source, crop.angle);

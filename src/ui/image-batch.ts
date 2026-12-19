@@ -1,3 +1,4 @@
+import { offerResult } from './results';
 import { prepareImage } from './import-image';
 import { runImage } from './image-job';
 import type { Options, Size } from '../core/image';
@@ -16,6 +17,7 @@ export function imageBatch(
     if (output.hasAttribute('href')) URL.revokeObjectURL(output.href);
     output.removeAttribute('href');
     output.hidden = true;
+    offerResult(output);
     el('status').textContent = '';
     el('cancel').hidden = true;
     el('pick').hidden = false;
@@ -72,6 +74,7 @@ export function imageBatch(
           type: 'application/zip',
         });
         output.href = URL.createObjectURL(zip);
+        offerResult(output, zip);
         output.textContent = 'Download ZIP · ' + fileSize(zip.size);
         output.hidden = false;
       }

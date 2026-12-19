@@ -36,7 +36,7 @@ const Heading = active ? 'h1' : 'h2';
         <Icon name="shield" /> Requirement Checker
       </a>
       <a class="desk-tab" href="#workspace">
-        <Icon name="shield" /> File size check
+        <Icon name="folder" /> Workspace
       </a>
       <a class="desk-tab" href="/tools/text-cleaner/">
         <Icon name="text" /> Clean & count text
@@ -55,6 +55,34 @@ const Heading = active ? 'h1' : 'h2';
         <Icon name="shield" />
         Checked on this device
       </p>
+      <section id="session-hub" hidden aria-label="Your work">
+        <div id="recent-row" hidden>
+          <div class="hub-heading">
+            <h2>Recent tools</h2>
+            <button class="link" id="recent-clear">
+              Clear history
+            </button>
+          </div>
+          <div id="recent-links"></div>
+        </div>
+        <div id="saved-panel">
+          <div class="hub-heading">
+            <h2 tabindex="-1" id="saved-heading">
+              Kept results
+            </h2>
+            <button class="link" id="saved-clear" hidden>
+              Remove all
+            </button>
+          </div>
+          <p id="saved-total"></p>
+          <ul id="saved-items"></ul>
+          <p>
+            Only in this tab. Download anything you need before reloading, leaving the site or
+            starting shared mode.
+          </p>
+        </div>
+        <h2>File size check</h2>
+      </section>
       <div class="panels">
         <div class="file-panel">
           <div id="drop">
@@ -260,6 +288,60 @@ const Heading = active ? 'h1' : 'h2';
             </div>
             <p id="crop-hint" role="status"></p>
           </fieldset>
+          <div id="finish-photo" hidden>
+            <label class="finish-choice">
+              <input type="checkbox" id="finish-auto" checked /> Resize, compress &amp; check
+              together
+            </label>
+            <div id="finish-fields">
+              <div class="resize-fields">
+                <label>
+                  Width (px)
+                  <input
+                    type="number"
+                    id="finish-width"
+                    min="1"
+                    max="8192"
+                    inputmode="numeric"
+                    placeholder="Required"
+                  />
+                </label>
+                <label>
+                  Height (px)
+                  <input
+                    type="number"
+                    id="finish-height"
+                    min="1"
+                    max="8192"
+                    inputmode="numeric"
+                    placeholder="Required"
+                  />
+                </label>
+              </div>
+              <div class="resize-fields">
+                <label>
+                  Max KB
+                  <input
+                    id="finish-max"
+                    type="number"
+                    min="0.001"
+                    max="12000"
+                    step="any"
+                    inputmode="decimal"
+                    placeholder="Required"
+                  />
+                </label>
+                <label>
+                  Framing
+                  <select id="finish-fit">
+                    <option value="contain">Fit &amp; pad</option>
+                    <option value="cover">Fill &amp; trim</option>
+                  </select>
+                </label>
+              </div>
+              <p id="finish-hint">Enter the limits on your form.</p>
+            </div>
+          </div>
           <div id="resize-settings" hidden>
             <div class="resize-fields">
               <label>

@@ -27,6 +27,7 @@ for (const required of [
   'mark.svg',
   'app.webmanifest',
   'offline.js',
+  'offline-documents.js',
   'theme.js',
   'toolbox.svg',
   'calculator.svg',
@@ -63,10 +64,33 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
+    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline(?:-documents)?\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   digest.update(path).update('\0').update(data);
+  if (path.startsWith('_astro/offline-')) {
+    assert(data.length < 801000 && data.toString().startsWith('assets["/_astro/'));
+    continue;
+  }
+  if (path === 'offline-documents.js') {
+    assert(data.length < 900000);
+    const parts = assets.filter((p) => p.startsWith('_astro/offline-'));
+    assert(
+      parts.length > 0 &&
+        parts.reduce((n, p) => n + readFileSync('dist/' + p).length, 0) + data.length < 19000000,
+    );
+    for (const part of parts) assert(data.includes(part));
+    for (const part of [
+      'ocr.worker',
+      'eng.traineddata',
+      'hin.traineddata',
+      'pdf.worker.min',
+      'pdf-render',
+    ])
+      assert(data.includes(part));
+    assert(!data.includes('decode.worker-'));
+    continue;
+  }
   if (path === 'offline.js') {
     assert(data.length < 900000 && !data.toString().includes('localStorage'));
     continue;

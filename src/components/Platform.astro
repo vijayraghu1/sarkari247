@@ -68,7 +68,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         </div>
         <a href="#workspace">
           <Icon name="folder" />
-          Workspace
+          Workspace <span id="saved-count" hidden></span>
         </a>
         <a href="#workflows">
           <Icon name="flow" />
@@ -117,7 +117,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
   <Shared />
   <main id="main" tabindex="-1">
     <div id="home" hidden={!!guide}>
-      <section class="hero wrap" aria-labelledby="headline">
+      <section id="home-open" class="hero wrap" aria-label="Find a tool">
         <div class="stage">
           <ToolboxArt />
           <Heading id="headline" class="page-title">
@@ -142,7 +142,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
                 id="search"
                 maxlength="150"
                 aria-label="Search tools"
-                placeholder="Search tools..."
+                placeholder="Try “photo 50 KB” or “PDF to JPG”"
                 autocomplete="off"
                 spellcheck="false"
                 aria-controls="cards"
@@ -158,9 +158,11 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
               Open file
             </button>
           </div>
+          <p id="drop-tip" role="status" hidden></p>
           <div class="trust">
             <Icon name="shield" />
-            Files stay on your device <i></i> No sign-up
+            Files stay on your device <i></i> No sign-up{' '}
+            <span class="drop-hint"> · Drop files here</span>
           </div>
         </div>
       </section>
@@ -402,10 +404,14 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
     <p id="report-note" role="status"></p>
     <textarea readonly id="report-text" aria-label="Issue template" hidden></textarea>
     <p>
-      Save basic tools for offline use in this browser. The offline copy contains site code and
-      artwork only. PDF, OCR and advanced image formats need a connection.
+      Save tools on this device for use without a connection. Your files stay out of the offline
+      copy. Some image formats, including HEIC, need an online decoder download.
     </p>
-    <button class="link" id="offline">
+    <label id="offline-choice" hidden>
+      <input type="checkbox" id="offline-documents" /> Include PDF tools and Hindi + English OCR (up
+      to 19 MB)
+    </label>
+    <button class="link" id="offline" disabled>
       Enable offline access
     </button>
     <p id="offline-status" role="status"></p>

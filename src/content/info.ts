@@ -38,7 +38,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
       ],
       [
         'Preferences and shared computers',
-        'This browser can remember your theme, favourite tools and one optional image preset in local storage. Recent tools are kept in this tab. Offline access saves public site code and artwork, without any uploaded files. Remove it under Help on the tool page. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
+        'This browser can remember your theme, favourite tools and one optional image preset in local storage. Recent tools and results you explicitly keep in Workspace stay in this tab’s memory. A reload, leaving the site, or starting a shared session clears them. Remove individual results from Workspace. Clearing the current tool leaves kept copies available. Offline access saves site code and artwork. The optional document pack includes PDF processing and English and Hindi language data. Neither pack stores your uploads. Remove it under Help on the tool page. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
       ],
       [
         'Downloads and clipboard',
@@ -97,7 +97,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
     sections: [
       [
         'Prepare an application photo',
-        'Start with the required width and height. For a 300 × 400 photo, crop to 3:4 first. In Image Resizer, unlock the ratio, set 300 × 400 and enter the maximum KB in the same step. Select Fit with padding to avoid cutting off a face. Check the downloaded file against the form rules.',
+        'Choose Prepare a photo in Quick workflows. Crop to 3:4 for a 300 × 400 photo, enter the dimensions and maximum KB from your form and choose Prepare & check image. Fit & pad keeps the whole selection. Check the downloaded file against the form rules.',
       ],
       [
         'Keep a signature readable',

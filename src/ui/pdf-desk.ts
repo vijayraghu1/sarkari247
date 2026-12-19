@@ -1,3 +1,4 @@
+import { offerResult } from './results';
 import {
   maxPdfPages,
   pageNumbers,
@@ -119,6 +120,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   const searchable = get<HTMLAnchorElement>('searchable');
   const transcript = get<HTMLTextAreaElement>('transcript');
   function revoke() {
+    offerResult(searchable);
+    offerResult(link);
     if (searchable.hasAttribute('href')) URL.revokeObjectURL(searchable.href);
     searchable.removeAttribute('href');
     searchable.hidden = true;
@@ -684,6 +687,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             const { blob } = await process({ ...request, positions: result.positions }, signal);
             signal.throwIfAborted();
             searchable.href = URL.createObjectURL(blob);
+            offerResult(searchable, blob);
             searchable.hidden = false;
             get('layer').textContent =
               'Searchable copy · ' +
@@ -770,6 +774,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       }
       link.download = pdfModes[mode][2] + '.' + ext;
       link.href = URL.createObjectURL(blob);
+      offerResult(link, blob);
       link.hidden = false;
       link.textContent = 'Download ' + ext.toUpperCase() + ' · ' + fileSize(blob.size);
       note(
@@ -783,6 +788,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       );
     });
   function updateTranscript() {
+    offerResult(link);
     const text = transcript.value;
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
@@ -798,6 +804,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     const blob = new Blob([text], { type: 'text/plain' });
     link.download = 'pdf-ocr.txt';
     link.href = URL.createObjectURL(blob);
+    offerResult(link, blob);
     link.textContent = 'Download TXT · ' + fileSize(blob.size);
     note('Ready · ' + text.length.toLocaleString('en-US') + ' characters');
   }

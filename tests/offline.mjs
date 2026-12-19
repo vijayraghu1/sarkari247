@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
+import { ocrChecks } from './pdf-ocr.mjs';
 import { chromium } from 'playwright';
 import { URL } from 'node:url';
 import console from 'node:console';
@@ -35,28 +36,45 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
-  const context = await browser.newContext();
-  await context.route('**/*', (route) =>
-    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-  );
-  const page = await context.newPage();
-  page.setDefaultTimeout(12000);
-  page.on('pageerror', (e) => console.log(e.message));
-  await page.goto(origin);
-  await page.locator('#support summary').click();
-  await page.locator('#offline').click();
-  await page.getByText('Ready. Reopen', { exact: false }).waitFor();
-  await page.evaluate(() => globalThis.navigator.serviceWorker.ready.then(() => true));
-  await page.reload();
-  await context.setOffline(true);
-  await page.goto(origin + '/tools/word-character-counter/');
-  await page.locator('#offline-notice').waitFor();
-  await page.locator('#draft').fill('one two three');
-  await page.locator('.metrics td').filter({ hasText: /^13$/ }).first().waitFor();
-  assert.equal(await page.locator('.metrics td').first().innerText(), '3');
-  await page.goto(origin);
-  await page.locator('#search').fill('pdf jodo');
-  assert.equal(await page.locator('.card:visible').getAttribute('data-id'), 'T05');
+  for (const full of [false, true]) {
+    const context = await browser.newContext();
+    await context.route('**/*', (route) =>
+      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    page.on('pageerror', (e) => console.log(e.message));
+    await page.goto(origin);
+    await page.locator('#support summary').click();
+    if (full) await page.locator('#offline-documents').check();
+    await page.locator('#offline').click();
+    await page
+      .locator('#offline-status')
+      .filter({ hasText: /Ready|unavailable/ })
+      .waitFor({ timeout: 45000 });
+    assert.match(await page.locator('#offline-status').innerText(), /Ready/);
+    await page.evaluate(() => globalThis.navigator.serviceWorker.ready.then(() => true));
+    await page.reload();
+    await context.setOffline(true);
+    await page.goto(origin + '/tools/word-character-counter/');
+    await page.locator('#offline-notice').waitFor();
+    await page.locator('#draft').fill('one two three');
+    await page.locator('.metrics td').filter({ hasText: /^13$/ }).first().waitFor();
+    assert.equal(await page.locator('.metrics td').first().innerText(), '3');
+    await page.goto(origin);
+    await page.locator('#search').fill('pdf jodo');
+    assert.equal(await page.locator('.card:visible').getAttribute('data-id'), 'T05');
+    if (full) {
+      await ocrChecks(
+        page,
+        origin,
+        async () => {},
+        async () => {},
+      );
+      assert.match(await page.locator('#offline-notice').innerText(), /OCR, text/);
+    }
+    await context.close();
+  }
   console.log('Opt-in install, offline direct entry, local text worker and search passed.');
 } finally {
   server.close();

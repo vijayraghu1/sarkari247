@@ -4,7 +4,18 @@ export function attachSupport(shared: () => boolean) {
   const status = get('offline-status');
   const text = get('report-text') as HTMLTextAreaElement;
   const report = get('report-note');
-  const notice = () => (get('offline-notice').hidden = navigator.onLine);
+  const choice = get('offline-choice'),
+    documents = get('offline-documents') as HTMLInputElement;
+  const notice = () => {
+    const banner = get('offline-notice');
+    banner.hidden = navigator.onLine;
+    if (!banner.hidden)
+      banner.textContent = navigator.serviceWorker?.controller?.scriptURL.endsWith(
+        '/offline-documents.js',
+      )
+        ? 'Offline · PDF, Hindi and English OCR, text, calculators and basic images are available.'
+        : 'Offline · Use calculators, text, JSON and basic images. To add PDF and OCR, enable the larger offline pack when connected.';
+  };
   window.addEventListener('online', notice);
   window.addEventListener('offline', notice);
   get('report').onclick = async () => {
@@ -27,12 +38,22 @@ export function attachSupport(shared: () => boolean) {
   };
   let enabled = false;
   const update = async () => {
+    choice.hidden = true;
+    offline.disabled = true;
     if (!('serviceWorker' in navigator) || shared()) {
       offline.hidden = true;
       return;
     }
     try {
-      enabled = !!(await navigator.serviceWorker.getRegistration('/'));
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      enabled = !!registration;
+      documents.checked = !!registration?.active?.scriptURL.endsWith('/offline-documents.js');
+      choice.hidden = shared() || enabled;
+      offline.disabled = false;
+      if (enabled && !status.textContent)
+        status.textContent = documents.checked
+          ? 'Installed with PDF and OCR.'
+          : 'Basic pack installed. Remove it to change packs.';
       offline.hidden = shared();
       offline.textContent = enabled ? 'Remove offline access' : 'Enable offline access';
     } catch {
@@ -51,10 +72,15 @@ export function attachSupport(shared: () => boolean) {
         status.textContent = 'Removed. Close all site tabs to finish.';
       } else {
         status.textContent = 'Preparing offline access…';
-        const registration = await navigator.serviceWorker.register('/offline.js', {
-          scope: '/',
-          updateViaCache: 'none',
-        });
+        const full = documents.checked;
+        choice.hidden = true;
+        const registration = await navigator.serviceWorker.register(
+          full ? '/offline-documents.js' : '/offline.js',
+          {
+            scope: '/',
+            updateViaCache: 'none',
+          },
+        );
         const worker = registration.installing;
         if (worker)
           await new Promise<void>((resolve, reject) => {
@@ -63,7 +89,9 @@ export function attachSupport(shared: () => boolean) {
               if (worker.state === 'redundant') reject();
             };
           });
-        status.textContent = 'Ready. Reopen the homepage to use basic tools offline.';
+        status.textContent =
+          'Ready. Reopen the homepage for offline ' +
+          (full ? 'tools including PDF and OCR.' : 'basic tools.');
       }
       await update();
     } catch {
@@ -71,6 +99,7 @@ export function attachSupport(shared: () => boolean) {
         'Offline storage is unavailable. Check your connection and browser settings.';
     } finally {
       offline.disabled = false;
+      choice.hidden = shared() || enabled;
     }
   };
   return () => {
@@ -79,5 +108,6 @@ export function attachSupport(shared: () => boolean) {
     status.textContent = report.textContent = text.value = '';
     text.hidden = true;
     offline.hidden = shared();
+    choice.hidden = true;
   };
 }

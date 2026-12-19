@@ -1,3 +1,4 @@
+import { attachResults } from './results';
 import { attachSupport } from './support';
 import { address, currentView, updatePage } from './search-page';
 import { viewFor } from '../content/search';
@@ -116,7 +117,7 @@ function render() {
   syncMore();
   const personal = mode === 'favorites';
   const scope = personal ? 'Favorites' : category === 'All' ? '' : categoryName(category);
-  search.placeholder = scope ? 'Search ' + scope + '...' : 'Search tools...';
+  search.placeholder = scope ? 'Search ' + scope + '...' : 'Search tools…';
   search.setAttribute('aria-label', scope ? 'Search ' + scope : 'Search tools');
   heading.textContent = q
     ? (scope || 'Search results') + ' (' + count + ')'
@@ -243,6 +244,7 @@ function track(path: string) {
 }
 one('#flow-end').onclick = () => {
   flow = [];
+  files.setWorkflow(false);
   one('#progress').hidden = true;
 };
 function changePage(path: string, directEntry = false) {
@@ -255,6 +257,7 @@ function changePage(path: string, directEntry = false) {
     path === '#crop' ||
     path === '#convert' ||
     path === '#check';
+  files.setWorkflow(flow[0] === 'T03');
   if (desk) files.mode(path);
   else one<HTMLInputElement>('#picker').accept = '';
   const text = path === '#text' || path === '#count';
@@ -284,6 +287,9 @@ function changePage(path: string, directEntry = false) {
   updatePage(path);
   support();
   track(path);
+  one('#session-hub').hidden = path !== '#workspace';
+  one('#saved-panel').hidden = shared;
+  if (path === '#workspace') results.show(recent.map((id) => one('.card[data-id="' + id + '"]')));
   current(path);
   if (home.hidden) {
     window.scrollTo(0, 0);
@@ -655,7 +661,79 @@ one('#send-pdf').onclick = () => {
     void photoPdf.add([file]);
   }
 };
+let sessionId = 0;
+const hero = one('#home-open');
+const tip = one('#drop-tip');
+hero.ondragover = (event) => {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  hero.classList.add('dragging');
+};
+hero.ondragleave = (event) => {
+  if (!(event.relatedTarget instanceof Node && hero.contains(event.relatedTarget)))
+    hero.classList.remove('dragging');
+};
+hero.ondrop = (event) => {
+  event.preventDefault();
+  hero.classList.remove('dragging');
+  tip.hidden = true;
+  const items = Array.from(event.dataTransfer?.files ?? []);
+  if (!items.length) return;
+  if (items.length === 1) {
+    files.openFile(items[0]!);
+    return;
+  }
+  if (items.every((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+    if (pdfDesk.hasFiles() && !confirm('Add the dropped PDFs to your current list?')) return;
+    navigate('#merge');
+    void pdfDesk.add(items);
+  } else if (items.every((file) => file.type.startsWith('image/'))) {
+    navigate('#images-pdf');
+    void photoPdf.add(items);
+  } else {
+    tip.hidden = false;
+    tip.textContent = 'Drop one file, a set of PDFs or a set of images.';
+  }
+};
+const results = attachResults(
+  (file, view) => {
+    if (shared) return;
+    if (view === '#images-pdf') {
+      navigate(view);
+      void photoPdf.add([file]);
+      return;
+    }
+    if (file.type === 'application/pdf') {
+      if (pdfDesk.hasFiles()) {
+        if (view === '#merge') {
+          if (!confirm('Add this PDF to the current list?')) return;
+        } else {
+          if (!confirm('Replace the PDF list and its unsaved changes with this result?')) return;
+          pdfDesk.reset();
+        }
+      }
+      navigate(view);
+      void pdfDesk.add([file]);
+      return;
+    }
+    if (view === '#text') {
+      const epoch = sessionId;
+      void file.text().then((text) => {
+        if (epoch === sessionId && currentView() === '#workspace') sendText(text);
+      });
+      return;
+    }
+    files.replace(file, view);
+  },
+  () => {
+    recent.length = 0;
+    one('#recent-links').replaceChildren();
+  },
+);
 function resetSession(enabled: boolean) {
+  sessionId++;
+  tip.hidden = true;
+  results.reset();
   entries.clear();
   flow = [];
   recent.length = 0;
@@ -669,6 +747,7 @@ function resetSession(enabled: boolean) {
   pdfDesk.reset();
   photoPdf.reset();
   shared = enabled;
+  files.setWorkflow(false);
   files.reset();
   editor.reset();
   dialog.close();
@@ -692,6 +771,7 @@ function clearSession(enabled: boolean) {
 }
 attachShared(clearSession);
 window.addEventListener('pagehide', () => {
+  sessionId++;
   entries.clear();
   editor.reset();
   search.value = '';

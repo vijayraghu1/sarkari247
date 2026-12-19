@@ -1,3 +1,4 @@
+import { offerResult } from './results';
 import { imageBatch } from './image-batch';
 import { sharedMode } from './shared';
 import { printSize, density } from '../core/print-size';
@@ -98,6 +99,16 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     objectUrl = '',
     outputUrl = '',
     error = '';
+  const automatic = get<HTMLInputElement>('finish-auto'),
+    finishWidth = get<HTMLInputElement>('finish-width'),
+    finishHeight = get<HTMLInputElement>('finish-height'),
+    finishMax = get<HTMLInputElement>('finish-max'),
+    finishFit = get<HTMLSelectElement>('finish-fit');
+  let workflow = false;
+  const finishing = () => workflow && cropping && automatic.checked;
+  const finishCap = () => byteLimit(finishMax.valueAsNumber, 1000);
+  for (const elem of [automatic, finishWidth, finishHeight, finishMax, finishFit])
+    elem.oninput = invalidate;
   const cap = () => byteLimit(limit.valueAsNumber, Number(unit.value));
   const original = () => session.original?.value;
   let prepared: File | undefined;
@@ -271,6 +282,25 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     get('send-resized').hidden = !resized;
     get('send-crop').hidden = !cropping || !resized;
     if (cropping && !crop.check(!!prepared)) submit.disabled = true;
+    get('finish-photo').hidden = !cropping || !workflow;
+    get('finish-fields').hidden = !automatic.checked;
+    if (cropping)
+      submit.textContent = finishing() ? 'Prepare & check image' : 'Apply crop & rotation';
+    if (finishing()) {
+      const valid =
+        [finishWidth, finishHeight, finishMax].every(
+          (field) => field.value && field.validity.valid,
+        ) &&
+        finishCap() !== null &&
+        finishWidth.valueAsNumber * finishHeight.valueAsNumber <= 12000000;
+      if (!valid) submit.disabled = true;
+      get('finish-hint').textContent = valid
+        ? finishFit.value === 'contain'
+          ? 'Keeps the full selection with padding.'
+          : 'Trims the selection from the centre.'
+        : 'Enter whole pixels up to 8,192 per side, 12 megapixels total, and a limit up to 12,000 KB.';
+      get('send-crop').hidden = get('send-resized').hidden = true;
+    }
     get('undo-resize').hidden = !previous;
     if (resizing) {
       width.disabled = height.disabled = lock.disabled = !prepared;
@@ -388,6 +418,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     if (outputUrl) URL.revokeObjectURL(outputUrl);
     outputUrl = '';
     output.removeAttribute('src');
+    offerResult(download);
     download.removeAttribute('href');
     get('output-size').textContent = '';
     compare(false);
@@ -482,7 +513,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
             ? 'Image Resizer'
             : image
               ? 'Image Compressor'
-              : 'File size check';
+              : 'Your workspace';
     get('compress-settings').hidden = get('image-notice').hidden = !image;
     get('file-notice').hidden = image || checking;
     get('prompt-text').textContent = checking
@@ -583,7 +614,15 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   }
   async function compress() {
     const file = original(),
-      max = converting ? 50_000_000 : resizing ? resizeLimit() : cropping ? 12_000_000 : cap();
+      max = finishing()
+        ? finishCap()
+        : converting
+          ? 50_000_000
+          : resizing
+            ? resizeLimit()
+            : cropping
+              ? 12_000_000
+              : cap();
     const source = prepared;
     if (!file || !source || !objectUrl || busy || max === null) return;
     invalidate();
@@ -617,7 +656,18 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
           quality: quality.valueAsNumber,
         };
     try {
-      const target = cropping ? crop.read() : resizing ? targetSize() : undefined;
+      const target = finishing()
+        ? {
+            selection: crop.read(),
+            width: finishWidth.valueAsNumber,
+            height: finishHeight.valueAsNumber,
+            fit: finishFit.value,
+          }
+        : cropping
+          ? crop.read()
+          : resizing
+            ? targetSize()
+            : undefined;
       const out = await session.run((_, signal) => runImage(source, params, signal, target));
       if (ticket !== job) return;
       const ext =
@@ -626,7 +676,10 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
         (converting
           ? 'converted'
           : target
-            ? (cropping ? 'cropped-' : 'resized-') + target.width + 'x' + target.height
+            ? (finishing() ? 'prepared-' : cropping ? 'cropped-' : 'resized-') +
+              target.width +
+              'x' +
+              target.height
             : 'compressed') +
         '.' +
         ext;
@@ -662,6 +715,7 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
       }
       download.href = url;
       download.download = name;
+      offerResult(download, out.blob);
       download.textContent = 'Download ' + ext.toUpperCase();
       get('output-size').textContent = ' → Result ' + fileSize(out.blob.size);
       const percent = Math.round((Math.abs(file.size - out.blob.size) / file.size) * 100);
@@ -682,6 +736,22 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
             header.height +
             ' px.' +
             (!resized ? ' Above the 12 MB limit for other tools.' : ''),
+        );
+        return;
+      }
+      if (finishing()) {
+        message(
+          'Checked · ' +
+            header.width +
+            ' × ' +
+            header.height +
+            ' px · ' +
+            ext.toUpperCase() +
+            ' · ' +
+            fileSize(out.blob.size) +
+            ' within ' +
+            finishMax.value +
+            ' KB. Review the image before downloading.',
         );
         return;
       }
@@ -722,6 +792,9 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
     fit.value = 'contain';
     minimum.value = maximum.value = '';
     dpi.value = '300';
+    automatic.checked = true;
+    finishWidth.value = finishHeight.value = finishMax.value = '';
+    finishFit.value = 'contain';
     checker.reset();
     release();
     drop.classList.remove('dragging');
@@ -743,11 +816,13 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
         output.naturalWidth,
         output.naturalHeight,
         generated.type,
-        route === '#compress'
-          ? (cap() ?? undefined)
-          : resizing && maximum.value
-            ? (resizeLimit() ?? undefined)
-            : undefined,
+        finishing()
+          ? (finishCap() ?? undefined)
+          : route === '#compress'
+            ? (cap() ?? undefined)
+            : resizing && maximum.value
+              ? (resizeLimit() ?? undefined)
+              : undefined,
         resizing ? minimum.valueAsNumber * 1000 : undefined,
         resizing && generated.type === 'image/jpeg' ? dpi.valueAsNumber : undefined,
       );
@@ -806,6 +881,11 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
   return {
     reset,
     mode,
+    setWorkflow(active: boolean) {
+      if (active === workflow) return;
+      workflow = active;
+      if (cropping) invalidate();
+    },
     suggest({ cap: target, dimensions }: Intent) {
       if (original()) return;
       suggested = dimensions;
@@ -827,6 +907,22 @@ export function attachWorkspace(open: (path: string) => void, transfer: (value: 
         void inspect(generated, previous ?? original(), path);
       else return false;
       return true;
+    },
+    openFile(file: File) {
+      if (original() && !window.confirm('Replace the current file and unsaved image edits?'))
+        return;
+      void inspect(file);
+    },
+    replace(file: File, path: string) {
+      if (
+        original() &&
+        !window.confirm(
+          'Replace the current file and its unsaved edits? Kept results stay in Workspace.',
+        )
+      )
+        return;
+      reset();
+      void inspect(file, undefined, path);
     },
     result: () => generated,
     pdf: () => (detected === 'PDF' ? original() : undefined),

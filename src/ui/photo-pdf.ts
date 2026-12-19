@@ -1,3 +1,4 @@
+import { offerResult } from './results';
 import { photoPDF, placement, type Page } from '../core/photo-pdf';
 import { tools, recipeFor } from '../core/registry';
 import { imageAccept } from '../core/inputs';
@@ -30,6 +31,7 @@ export function attachPhotoPdf(send: (file: File) => void) {
     status.dataset['error'] = String(bad);
   }
   function render() {
+    offerResult(link);
     if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
     link.hidden = true;
@@ -167,6 +169,7 @@ export function attachPhotoPdf(send: (file: File) => void) {
       tools.validate('image', pages.length, recipeFor(['T07']));
       const pdf = photoPDF(pages, layout());
       link.href = URL.createObjectURL(pdf);
+      offerResult(link, pdf);
       link.hidden = false;
       get('organize').hidden = pdf.size > 30000000;
       get('organize').onclick = () =>
