@@ -9,6 +9,8 @@
 
 ## Release
 
+For a new or substantially changed page, run `npm run indexnow -- /tools/merge-pdf/` with its path after deployment. This previews the list. Use `npm run indexnow -- --send /tools/merge-pdf/` to notify [IndexNow](https://www.indexnow.org/documentation). Multiple paths can be supplied. The public proof file verifies the host only. The script checks the live sitemap, restricts submissions to its canonical paths and remembers accepted content hashes in the local ignored cache. An HTTP acceptance response does not imply indexing. Do not submit unchanged pages on a schedule.
+
 - Add a tool once under its canonical URL. Include a working example, a limitation, an input and output, and a useful next action. Link it to an existing workflow when appropriate. Keep longer examples in the static guide content so the application does not load all of them at startup.
 - Run `npm run verify` and the browser tests. After the static deployment run `npm run check:live` from the matching build. This compares both sitemaps, crawler rules, every public canonical and a missing URL. It makes only public GET requests. It does not simulate a verified search crawler.
 - Cloudflare can prepend directives. Inspect the actual [robots file](https://sarkari247.com/robots.txt) and Cloudflare crawler reports. Keep search and user-requested retrieval separate from model training. See [Cloudflare directives](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html), [Google Search](https://developers.google.com/search/docs/appearance/ai-features) and [OpenAI crawlers](https://developers.openai.com/api/docs/bots/).

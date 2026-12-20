@@ -18,6 +18,7 @@ for (const required of [
   'index.html',
   'sitemap-index.xml',
   'sitemap.xml',
+  'indexnow.txt',
   'robots.txt',
   'social.png',
   'tools/index.html',
@@ -70,6 +71,12 @@ const titles = new Set(),
   descriptions = new Set(),
   links = new Set();
 for (const path of assets) {
+  if (path === 'indexnow.txt') {
+    const proof = readFileSync('dist/' + path, 'utf8');
+    assert.match(proof, /^[a-f0-9]{32}\r?\n?$/);
+    digest.update(path).update('\0').update(proof);
+    continue;
+  }
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,

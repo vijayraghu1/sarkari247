@@ -27,7 +27,14 @@ async function read(path, status = 200) {
 const xml = await read('/sitemap.xml');
 assert.equal(xml, readFileSync('dist/sitemap.xml', 'utf8'), 'Live sitemap differs from the build');
 assert((await read('/sitemap-index.xml')).includes(root + '/sitemap.xml'));
-const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+export const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+export const proof = readFileSync('dist/indexnow.txt', 'utf8').trim();
+assert.match(proof, /^[a-f0-9]{32}$/);
+assert.equal(
+  (await read('/indexnow.txt')).trim(),
+  proof,
+  'Missing live IndexNow verification file',
+);
 const robots = await read('/robots.txt');
 assert(robots.includes('Sitemap: ' + root + '/sitemap.xml'));
 // Combine groups and compare specific paths, including Cloudflare's prepended rules.
