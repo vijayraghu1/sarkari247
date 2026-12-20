@@ -1,9 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import { fit, inspectImage, options, type Options } from '../src/core/image';
 import { messages } from '../src/core/errors';
+import { fitSmaller } from '../src/core/image-fit';
 const settings: Options = { cap: 20000, quality: 92, format: 'image/jpeg' };
 const blob = (bytes: number, type = 'image/jpeg') => new Blob([new Uint8Array(bytes)], { type });
 describe('image safety and byte cap', () => {
+  it('adapts the longer edge, respects the quality ceiling and retains the whole portrait', async () => {
+    const opts: Options = { ...settings, quality: 35, format: 'image/webp' };
+    let calls = 0;
+    const out = await fitSmaller(
+      { width: 1695, height: 2400 },
+      opts,
+      async ({ width, height }, q) => {
+        calls++;
+        expect(q).toBeLessThanOrEqual(opts.quality);
+        expect(width).toBe(Math.round((1695 * height) / 2400));
+        return blob(Math.ceil((width * height * q) / 1000), opts.format);
+      },
+    );
+    expect(out.height).toBeGreaterThan(840);
+    expect(out.height).toBeLessThan(920);
+    expect(out.blob.size).toBeLessThanOrEqual(opts.cap);
+    expect(out.blob.type).toBe(opts.format);
+    expect(calls).toBeLessThanOrEqual(16);
+  });
+  it('does not accept oversize copies, a wrong encoder or a one-pixel source', async () => {
+    const source = { width: 2400, height: 1695 };
+    await expect(fitSmaller(source, settings, async () => blob(20100))).rejects.toThrow(
+      messages.target,
+    );
+    await expect(fitSmaller(source, settings, async () => blob(10, 'image/png'))).rejects.toThrow(
+      messages.codec,
+    );
+    await expect(
+      fitSmaller({ width: 1, height: 1 }, settings, async () => blob(1)),
+    ).rejects.toThrow(messages.target);
+  });
   it('enforces numeric boundaries and known codecs', () => {
     for (const change of [
       { cap: 0 },

@@ -668,7 +668,13 @@ bdi {
   align-items: center;
   justify-content: center;
 }
+#workspace #compress-settings:has(#fit-smaller:not([hidden])) + #result {
+  background: var(--ice);
+  color: var(--ink);
+  margin-block: 0.65rem;
+}
 #compress-button,
+#fit-smaller,
 #cancel-image {
   min-height: 3rem;
   margin-top: 0.5rem;

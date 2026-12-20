@@ -509,12 +509,15 @@ const Heading = active ? 'h1' : 'h2';
                   </output>
                 </label>
                 <input type="range" id="quality" min="10" max="100" value="92" />
-                <p id="quality-tip">Quality may decrease to fit. Dimensions stay the same.</p>
+                <p id="quality-tip">Quality may decrease to fit. Resizing is optional.</p>
               </div>
             </details>
             <p id="background-note">JPEG replaces transparency with white.</p>
             <button class="primary" id="compress-button" disabled>
               Compress image
+            </button>
+            <button id="fit-smaller" class="primary" aria-describedby="result" hidden>
+              Resize to fit
             </button>
             <button id="cancel-image" hidden>
               Cancel

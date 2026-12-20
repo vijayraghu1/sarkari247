@@ -66,6 +66,7 @@ export function attachWorkspace(
   const quickSizes = get('size-presets').querySelectorAll<HTMLButtonElement>('button');
   const demo = get<HTMLButtonElement>('image-sample');
   const quickDownload = get<HTMLButtonElement>('quick-download');
+  const smaller = get<HTMLButtonElement>('fit-smaller');
   const session = new Session<ReturnType<typeof fileArtifact>>();
   const read = get<HTMLButtonElement>('read-text'),
     note = get('import-status');
@@ -281,7 +282,7 @@ export function attachWorkspace(
           ? 'Lossless output keeps transparency. File size may increase.'
           : 'Keeps transparency where WebP encoding is supported.';
     get('send-convert').hidden = converting || !resized;
-    submit.hidden = busy || !!outputUrl;
+    submit.hidden = busy || !!outputUrl || !smaller.hidden;
     cancel.hidden = !busy;
     submit.disabled =
       !file || !prepared || (!resizing && !cropping && !converting && max === null) || busy;
@@ -391,7 +392,7 @@ export function attachWorkspace(
       return;
     }
     if (compressor) {
-      if (!outputUrl && !busy) message(error, !!error);
+      if (!outputUrl && !busy && smaller.hidden) message(error, !!error);
       return;
     }
     if (!file || max === null) {
@@ -410,23 +411,28 @@ export function attachWorkspace(
   }
   function compare(show: boolean, split = false) {
     const after = show && !!outputUrl;
-    const compatible =
-      !!outputUrl &&
-      !!prepared &&
-      (route === '#compress' || converting) &&
-      photo.naturalWidth === output.naturalWidth &&
-      photo.naturalHeight === output.naturalHeight;
+    const compatible = !!outputUrl && !!prepared && (route === '#compress' || converting);
     const sideBySide = compatible && after && split;
     get('show-split').hidden = !compatible;
     get('show-split').setAttribute('aria-pressed', String(sideBySide));
     photo.hidden = !prepared || (after && !sideBySide) || cropping;
     crop.show(cropping && !!prepared && !after);
-    const edited = resizing || cropping;
+    const reduced =
+      route === '#compress' &&
+      after &&
+      (photo.naturalWidth !== output.naturalWidth || photo.naturalHeight !== output.naturalHeight);
+    const edited = resizing || cropping || reduced;
     output.hidden = !after;
     get('dimensions').hidden = after && edited;
     get('result-dimensions').hidden = !after || !edited;
     get('result-dimensions').textContent =
-      after && edited ? output.naturalWidth + ' × ' + output.naturalHeight + ' px' : '';
+      after && edited
+        ? (reduced ? photo.naturalWidth + ' × ' + photo.naturalHeight + ' → ' : '') +
+          output.naturalWidth +
+          ' × ' +
+          output.naturalHeight +
+          ' px'
+        : '';
     get('show-original').setAttribute('aria-pressed', String(!after));
     get('show-output').setAttribute('aria-pressed', String(after && !sideBySide));
     comparison(sideBySide, photo);
@@ -435,6 +441,7 @@ export function attachWorkspace(
   get('show-original').onclick = () => compare(false);
   get('show-output').onclick = () => compare(true);
   function invalidate() {
+    smaller.hidden = true;
     resetBatch();
     resized = undefined;
     generated = undefined;
@@ -515,7 +522,7 @@ export function attachWorkspace(
     get('quality-tip').textContent =
       resize || cropping
         ? 'Quality may decrease to fit the size limit.'
-        : 'Quality may decrease to fit. Dimensions stay the same.';
+        : 'Quality may decrease to fit. Resizing is optional.';
     submit.textContent = converting
       ? 'Convert image'
       : cropping
@@ -639,7 +646,8 @@ export function attachWorkspace(
       check();
     }
   }
-  async function compress() {
+  async function compress(reduce = false) {
+    if (reduce && (route !== '#compress' || smaller.hidden)) return;
     const file = original(),
       max = finishing()
         ? finishCap()
@@ -661,7 +669,7 @@ export function attachWorkspace(
         ? 'Converting and checking the result…'
         : cropping
           ? 'Cropping and checking the result…'
-          : resizing
+          : resizing || reduce
             ? 'Resizing and checking the result…'
             : 'Compressing and checking the result…',
     );
@@ -695,7 +703,9 @@ export function attachWorkspace(
           : resizing
             ? targetSize()
             : undefined;
-      const out = await session.run((_, signal) => runImage(source, params, signal, target));
+      const out = await session.run((_, signal) =>
+        runImage(source, params, signal, reduce ? 'smaller' : target),
+      );
       if (ticket !== job) return;
       const ext =
         params.format === 'image/jpeg' ? 'jpg' : params.format === 'image/png' ? 'png' : 'webp';
@@ -712,9 +722,14 @@ export function attachWorkspace(
         ext;
       const header = await inspectImage(out.blob, name, converting);
       if (ticket !== job) return;
+      const w = photo.naturalWidth,
+        h = photo.naturalHeight;
+      const edge = Math.max(w, h),
+        side = Math.max(header.width, header.height);
+      if (reduce && side >= edge) throw new ToolError('failed');
       if (
-        header.width !== (target?.width ?? photo.naturalWidth) ||
-        header.height !== (target?.height ?? photo.naturalHeight) ||
+        header.width !== (reduce ? proportional(w, edge, side) : (target?.width ?? w)) ||
+        header.height !== (reduce ? proportional(h, edge, side) : (target?.height ?? h)) ||
         header.width !== out.width ||
         header.height !== out.height
       )
@@ -799,6 +814,18 @@ export function attachWorkspace(
         );
         return;
       }
+      if (reduce) {
+        message(
+          'Within limit · ' +
+            fileSize(out.blob.size) +
+            ' · ' +
+            header.width +
+            ' × ' +
+            header.height +
+            ' px. Check small text before saving.',
+        );
+        return;
+      }
       message(
         'Within limit · Dimensions unchanged · Quality ' + out.quality + '%. ' + delta,
         out.blob.size >= file.size,
@@ -807,6 +834,26 @@ export function attachWorkspace(
       if (ticket !== job) return;
       busy = false;
       check();
+      if (route === '#compress' && reason instanceof ToolError && reason.code === 'target') {
+        if (!reduce && max >= 100 && Math.max(photo.naturalWidth, photo.naturalHeight) > 1) {
+          smaller.textContent = 'Resize to fit ' + fileSize(max);
+          smaller.hidden = false;
+          submit.hidden = true;
+          message(
+            'Resize a copy without cropping, or raise the limit to keep all ' +
+              photo.naturalWidth +
+              ' × ' +
+              photo.naturalHeight +
+              ' pixels.',
+          );
+          smaller.focus({ preventScroll: true });
+        } else
+          message(
+            'We couldn’t meet this limit. Increase the file size limit or try another format.',
+            true,
+          );
+        return;
+      }
       message(problem(reason), true);
     }
   }
@@ -838,6 +885,7 @@ export function attachWorkspace(
     paint();
   }
   submit.onclick = () => void compress();
+  smaller.onclick = () => void compress(true);
   quickDownload.onclick = () => {
     if (outputUrl && !download.hidden) download.click();
   };

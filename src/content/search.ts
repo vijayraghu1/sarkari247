@@ -63,7 +63,7 @@ export const guides = [
       'Select Compress image. Drag the divider between Original and Result. Zoom to 2× or 4× to inspect fine details, then check the file size before downloading.',
     ],
     'For a 50 KB upload limit, enter 50 and select KB. For multiple photos, expand Process more images as ZIP and choose up to 12 images. A result of 48.6 KB fits because the limit is a ceiling. The tool does not add padding to reach 50 KB.',
-    'Compression keeps the pixel dimensions. If a detailed photo cannot fit into 20 KB, resize it first if the form allows smaller dimensions. JPEG replaces transparency with white.',
+    'Compression first keeps the original dimensions. If the limit is too low, choose Resize to fit only if fewer pixels are allowed. The tool keeps the whole image and shows the new dimensions before download. JPEG replaces transparency with white.',
     ['T02', 'T11', 'T04'],
   ),
   tool(

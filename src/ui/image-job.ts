@@ -7,15 +7,22 @@ export function runImage(
   file: File,
   params: Options,
   signal: AbortSignal,
-  target?: Size | Crop,
+  target?: Size | Crop | 'smaller',
 ): Promise<Encoded> {
   options(params);
-  if (target) resizeTarget(target.width, target.height);
+  const smaller = target === 'smaller';
+  if (target && !smaller) resizeTarget(target.width, target.height);
   tools.validate(
     'image',
     1,
     recipeFor([
-      params.conversionBackground ? 'T04' : target ? ('angle' in target ? 'T03' : 'T02') : 'T01',
+      params.conversionBackground
+        ? 'T04'
+        : target && !smaller
+          ? 'angle' in target
+            ? 'T03'
+            : 'T02'
+          : 'T01',
     ]),
   );
   return new Promise((resolve, reject) => {
@@ -57,7 +64,7 @@ export function runImage(
       resolve(data);
     };
     try {
-      worker.postMessage({ file, options: params, target });
+      worker.postMessage({ file, options: params, target: smaller ? undefined : target, smaller });
     } catch {
       fail('failed');
     }

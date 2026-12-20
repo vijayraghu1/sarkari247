@@ -1,6 +1,94 @@
 import assert from 'node:assert/strict';
 import console from 'node:console';
 import { readFileSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
+
+export async function resizeToFitChecks(page, origin, fit, accessibility) {
+  await page.goto(origin + '/tools/image-compressor/');
+  const el = (id) => page.locator('#' + id);
+  await page.setViewportSize({ width: 1240, height: 720 });
+  // A line drawing with fine print at the reported map dimensions.
+  const png = await page.evaluate(() => {
+    const canvas = globalThis.document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1695;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 2400, 1695);
+    ctx.font = '26px sans-serif';
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 26; i++) {
+      ctx.strokeStyle = ctx.fillStyle = ['#085395', '#15765e', '#c55925'][i % 3];
+      ctx.beginPath();
+      ctx.moveTo(0, i * 62);
+      ctx.bezierCurveTo(640, i * 55 - 180, 1550, i * 68 + 190, 2400, i * 60);
+      ctx.stroke();
+      ctx.fillText('Map ' + i, 180 + i * 72, 60 + i * 62);
+    }
+    return canvas.toDataURL().split(',')[1];
+  });
+  await el('picker').setInputFiles({
+    name: 'map.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await el('photo').waitFor();
+  const offer = el('fit-smaller'),
+    submit = el('compress-button'),
+    link = el('image-download');
+  const request = async () => {
+    await submit.click();
+    await offer.waitFor({ timeout: 20000 });
+    assert.equal(await offer.innerText(), 'Resize to fit 20 KB');
+    assert(await link.isHidden());
+  };
+  await request();
+  await fit();
+  await accessibility();
+  await el('limit').fill('19');
+  assert(await offer.isHidden());
+  await el('limit').fill('20');
+  await request();
+  await page.evaluate(() => {
+    globalThis.document.querySelector('#fit-smaller').click();
+    globalThis.document.querySelector('#cancel-image').click();
+  });
+  assert(await link.isHidden());
+  assert.match(await el('result').innerText(), /cancelled/);
+  await request();
+  await offer.click();
+  await link.waitFor({ timeout: 30000 });
+  assert(await el('wipe').isVisible());
+  assert(await offer.isHidden());
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    link.click({ noWaitAfter: true }),
+  ]);
+  const bytes = readFileSync(await download.path());
+  assert(bytes.length <= 20000 && bytes.readUInt16BE(0) === 0xffd8);
+  const [w, h] = await page.evaluate(async (data) => {
+    const image = await globalThis.createImageBitmap(
+      new globalThis.Blob([Uint8Array.from(data)], { type: 'image/jpeg' }),
+    );
+    const size = [image.width, image.height];
+    image.close();
+    return size;
+  }, Array.from(bytes));
+  assert(w < 2400 && w >= 64 && h === Math.round((w * 1695) / 2400));
+  assert.equal(await el('result-dimensions').innerText(), '2400 × 1695 → ' + w + ' × ' + h + ' px');
+  console.log('Map 2400 × 1695 →', w, '×', h, bytes.length, 'bytes');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await fit();
+  await el('show-original').click();
+  assert.match(await el('dimensions').innerText(), /2400 × 1695/);
+  await page.locator('[data-cap="200"]').click();
+  await link.waitFor({ timeout: 20000 });
+  assert.equal(await el('compressed-photo').evaluate((img) => img.naturalWidth), 2400);
+  await el('clear').click();
+  assert(await offer.isHidden());
+  assert(await link.isHidden());
+  await page.goto(origin);
+}
 export async function compareChecks(page, origin, fit, accessibility, chrome = false) {
   const el = (id) => page.locator('#' + id);
   const click = (id) => el(id).click();

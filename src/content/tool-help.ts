@@ -2,7 +2,7 @@
 export const toolHelp: Record<string, [string, string]> = {
   T01: [
     'What if my photo still exceeds the KB limit?',
-    'If the form allows smaller dimensions, reduce the width and height first. If the exact dimensions are mandatory, keep them and try a lower JPEG quality. Check that small details are still legible.',
+    'Choose Resize to fit to make a smaller copy without cropping. Check the new dimensions and zoom in on small text. If your form requires the original dimensions, try another allowed format or a higher size limit instead.',
   ],
   T02: [
     'Why does changing the width also change the height?',
