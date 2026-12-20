@@ -14,7 +14,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T04: [
     'Why did my transparent background turn white?',
-    'JPEG stores a colour at every pixel. Choose a background before converting to JPG, or use PNG if you need a transparent logo or signature.',
+    'JPEG replaces transparency with a solid colour. Preview a preset or pick a custom background. For a transparent logo or signature, choose PNG for lossless output or compare it with WebP.',
   ],
   T05: [
     'Can I combine photos with an existing PDF?',

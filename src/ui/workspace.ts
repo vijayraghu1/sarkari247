@@ -11,7 +11,7 @@ import { Session, fileArtifact } from '../core/session';
 import { checkText, maxBytes } from '../core/text';
 import { ToolError, problem } from '../core/errors';
 
-import { inspectImage, oriented, proportional, type Options } from '../core/image';
+import { inspectImage, oriented, proportional, type Options, type Encoded } from '../core/image';
 import { runImage } from './image-job';
 import { prepareImage } from './import-image';
 import { imageAccept, inputFormat } from '../core/inputs';
@@ -162,7 +162,39 @@ export function attachWorkspace(
     fit: lock.checked ? 'stretch' : fit.value,
     dpi: dpi.valueAsNumber,
   });
+  const conversionOptions = (): Options => ({
+    cap: 50_000_000,
+    format:
+      convertFormat.value === 'image/png'
+        ? 'image/png'
+        : convertFormat.value === 'image/webp'
+          ? 'image/webp'
+          : 'image/jpeg',
+    quality: convertQuality.valueAsNumber,
+    conversionBackground: fill.value,
+  });
+  let formats: ReturnType<typeof import('./format-preview').attachFormats> | undefined;
+  let loadingFormats = false;
+  function updateFormats() {
+    if (formats) formats(converting ? prepared : undefined, conversionOptions(), busy, !!outputUrl);
+    else if (converting && !loadingFormats) {
+      loadingFormats = true;
+      void import('./format-preview')
+        .then(({ attachFormats }) => {
+          formats = attachFormats(get, runImage, fileSize, (format, encoded) => {
+            convertFormat.value = format;
+            void compress(false, encoded);
+          });
+          updateFormats();
+        })
+        .catch(() => {
+          loadingFormats = false;
+        });
+    }
+  }
+  get<HTMLInputElement>('batch-picker').accept = imageAccept;
   const resetBatch = imageBatch(() => {
+    if (converting) return { params: conversionOptions(), min: 0 };
     const ceiling = resizing ? resizeLimit() : cap();
     if (!ceiling || (resizing && submit.disabled)) throw new ToolError('invalid');
     return {
@@ -288,6 +320,7 @@ export function attachWorkspace(
     get('fill-label').hidden = convertFormat.value !== 'image/jpeg';
     get('convert-lossy').hidden = convertFormat.value === 'image/png';
     get('convert-value').textContent = convertQuality.value + '%';
+    updateFormats();
     get('convert-note').textContent =
       convertFormat.value === 'image/jpeg'
         ? 'Transparent areas will use the selected background.'
@@ -300,10 +333,12 @@ export function attachWorkspace(
     submit.disabled =
       !file || !prepared || (!resizing && !cropping && !converting && max === null) || busy;
     get('image-presets').hidden = sharedMode();
-    get('batch').hidden = route !== '#compress' && (!resizing || !prepared);
-    get('batch-help').textContent = resizing
-      ? 'Apply these dimensions and limits to new images. Locked proportions use padding.'
-      : 'Apply this size limit and format to new images. Dimensions stay unchanged.';
+    get('batch').hidden = !converting && route !== '#compress' && (!resizing || !prepared);
+    get('batch-help').textContent = converting
+      ? 'Convert a separate set with these settings. Dimensions stay unchanged. Only one frame per image is saved.'
+      : resizing
+        ? 'Apply these dimensions and limits to new images. Locked proportions use padding.'
+        : 'Apply this size limit and format to new images. Dimensions stay unchanged.';
     get('send-resized').hidden = !resized;
     get('send-crop').hidden = !cropping || !resized;
     if (cropping) {
@@ -391,7 +426,7 @@ export function attachWorkspace(
       checkedDownload.download = file.name;
     }
     get('compare').hidden = download.hidden = !compressor || !outputUrl;
-    quickDownload.hidden = download.hidden || !(cropping || resizing || route === '#compress');
+    quickDownload.hidden = download.hidden;
     updateFrame();
     get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
     if (checking) {
@@ -528,7 +563,7 @@ export function attachWorkspace(
     }
     route = path;
     get('size-presets').hidden = route !== '#compress';
-    demo.hidden = !resize && route !== '#compress' && route !== '#crop';
+    demo.hidden = !resize && route !== '#compress' && route !== '#crop' && route !== '#convert';
     get('check-settings').hidden = get('check-notice').hidden = !checking;
     cropping = path === '#crop';
     converting = path === '#convert';
@@ -668,7 +703,7 @@ export function attachWorkspace(
       check();
     }
   }
-  async function compress(reduce = false) {
+  async function compress(reduce = false, encoded?: Encoded) {
     if (reduce && (route !== '#compress' || smaller.hidden)) return;
     const file = original(),
       max = finishing()
@@ -696,17 +731,7 @@ export function attachWorkspace(
             : 'Compressing and checking the result…',
     );
     const params: Options = converting
-      ? {
-          cap: max,
-          format:
-            convertFormat.value === 'image/png'
-              ? 'image/png'
-              : convertFormat.value === 'image/webp'
-                ? 'image/webp'
-                : 'image/jpeg',
-          quality: convertQuality.valueAsNumber,
-          conversionBackground: fill.value,
-        }
+      ? conversionOptions()
       : {
           cap: max,
           format: codec.value === 'image/jpeg' ? 'image/jpeg' : 'image/webp',
@@ -725,9 +750,11 @@ export function attachWorkspace(
           : resizing
             ? targetSize()
             : undefined;
-      const out = await session.run((_, signal) =>
-        runImage(source, params, signal, reduce ? 'smaller' : target),
-      );
+      const out =
+        encoded ??
+        (await session.run((_, signal) =>
+          runImage(source, params, signal, reduce ? 'smaller' : target),
+        ));
       if (ticket !== job) return;
       const ext =
         params.format === 'image/jpeg' ? 'jpg' : params.format === 'image/png' ? 'png' : 'webp';
@@ -928,13 +955,13 @@ export function attachWorkspace(
     };
   }
   demo.onclick = async () => {
-    if (original() || (route !== '#compress' && !resizing && !cropping)) return;
+    if (original() || (route !== '#compress' && !resizing && !cropping && !converting)) return;
     const path = route;
     const ticket = revision;
     demo.disabled = true;
     try {
       const { sampleImage } = await import('./image-sample');
-      const sample = await sampleImage();
+      const sample = await sampleImage(path === '#convert');
       if (ticket !== revision || route !== path || get('workspace').hidden) return;
       await inspect(sample);
       if (original() === sample && route === '#compress' && !get('workspace').hidden)

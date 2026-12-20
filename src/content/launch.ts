@@ -70,10 +70,10 @@ export const catalog = [
     'T04',
     'Image Format Converter',
     'Image',
-    'Change image formats.',
+    'Compare sizes and convert images.',
     'image',
     'purple',
-    'jpg jpeg png webp photo heic heif avif gif bmp tiff transparent background convert',
+    'jpg jpeg png webp photo heic heif avif gif bmp tiff transparent background convert batch zip bulk',
   ],
   ['T06', 'Split & Extract PDF', 'PDF', 'Save selected pages.', 'split', 'red', 'separate range'],
   [

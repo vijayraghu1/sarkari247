@@ -3,7 +3,7 @@ export const choices: Record<string, [input: string, output: string]> = {
   T01: ['A photo and a maximum size in KB or MB', 'A compressed copy or a ZIP of multiple images'],
   T02: ['A photo, target dimensions and optional size cap', 'A resized image or a batch ZIP'],
   T03: ['An image that needs trimming or straightening', 'A cropped or rotated image'],
-  T04: ['An image such as HEIC, PNG, JPG or WebP', 'JPEG, PNG or WebP'],
+  T04: ['Images such as HEIC, PNG, JPG or WebP', 'JPEG, PNG or WebP, individually or in a ZIP'],
   T05: ['Two to ten static PDFs', 'One PDF in the chosen page order'],
   T06: ['A PDF and the page numbers to keep', 'One extract or a ZIP of separate PDFs'],
   T07: ['Up to 20 photos in reading order', 'One PDF with one photo per page'],

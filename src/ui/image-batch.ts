@@ -59,8 +59,8 @@ export function imageBatch(
             continue;
           }
           total += blob.size;
-          items['image-' + (i + 1) + (params.format === 'image/jpeg' ? '.jpg' : '.webp')] =
-            new Uint8Array(await blob.arrayBuffer());
+          const extension = params.format === 'image/jpeg' ? 'jpg' : params.format.slice(6);
+          items['image-' + (i + 1) + '.' + extension] = new Uint8Array(await blob.arrayBuffer());
         } catch (error) {
           signal.throwIfAborted();
           failed.push(file.name + ' (' + problem(error) + ')');

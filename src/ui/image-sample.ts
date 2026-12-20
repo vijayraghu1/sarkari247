@@ -1,9 +1,14 @@
 // A reproducible, synthetic test chart with gradients, edges and small print.
-export async function sampleImage() {
+export async function sampleImage(transparent = false) {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
   canvas.height = 640;
   const ctx = canvas.getContext('2d')!;
+  if (transparent) {
+    ctx.beginPath();
+    ctx.roundRect(26, 18, 908, 604, 55);
+    ctx.clip();
+  }
   const sky = ctx.createLinearGradient(0, 0, 0, 500);
   sky.addColorStop(0, '#3548aa');
   sky.addColorStop(0.45, '#c484bd');

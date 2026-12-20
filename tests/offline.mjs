@@ -83,6 +83,13 @@ try {
       await page.locator('#image-download').waitFor();
       assert.equal(await page.locator('#result-dimensions').innerText(), '480 × 640 px');
       console.log('Offline crop and locked ratio passed.');
+      await page.goto(origin + '/tools/image-format-converter/');
+      await page.locator('#image-sample').click();
+      await page.locator('#compare-formats').click();
+      await page.locator('[data-output="image/png"]').click();
+      await page.locator('#image-download').waitFor();
+      assert.equal(await page.locator('#image-download').getAttribute('download'), 'converted.png');
+      console.log('Offline format comparison and conversion passed.');
     }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();
