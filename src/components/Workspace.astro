@@ -91,8 +91,30 @@ const Heading = active ? 'h1' : 'h2';
               aria-label="Crop preview. Use the pixel fields to select a region."
               hidden
             ></canvas>
-            <img id="photo" alt="Original image" hidden />
-            <img id="compressed-photo" alt="Compressed image" hidden />
+            <div id="image-view">
+              <div class="image-half">
+                <img id="photo" alt="Original image" draggable="false" hidden />
+              </div>
+              <div class="image-half">
+                <img id="compressed-photo" alt="Compressed image" draggable="false" hidden />
+              </div>
+              <div id="wipe" hidden>
+                <span aria-hidden="true">Original</span>
+                <span aria-hidden="true">Result</span>
+                <input
+                  id="wipe-range"
+                  type="range"
+                  aria-label="Original image visible"
+                  aria-describedby="wipe-help"
+                  min="0"
+                  max="100"
+                  value="50"
+                />
+                <div class="wipe-line" aria-hidden="true">
+                  <b>‹&nbsp;›</b>
+                </div>
+              </div>
+            </div>
             <div id="prompt">
               <DropArt type="image" />
               <p id="prompt-text">
@@ -104,6 +126,9 @@ const Heading = active ? 'h1' : 'h2';
               </p>
               <button data-pick class="primary">
                 Choose a file
+              </button>
+              <button class="link" id="image-sample" hidden={view !== '#compress'}>
+                Try a sample image
               </button>
             </div>
             <div id="metadata" hidden>
@@ -119,9 +144,22 @@ const Heading = active ? 'h1' : 'h2';
             <button id="show-original" aria-pressed="false">
               Original
             </button>
+            <button id="show-split" aria-pressed="false" hidden>
+              Compare
+            </button>
             <button id="show-output" aria-pressed="true">
               Result
             </button>
+          </div>
+          <div id="wipe-settings" hidden>
+            <div role="group" aria-label="Preview zoom">
+              {[1, 2, 4].map((n) => (
+                <button data-magnify={n} aria-pressed={n === 1 ? 'true' : 'false'}>
+                  {n === 1 ? 'Fit' : n + '×'}
+                </button>
+              ))}
+            </div>
+            <p id="wipe-help">Drag the divider to compare.</p>
           </div>
           <p id="source" hidden>
             Original <strong></strong>
@@ -129,6 +167,9 @@ const Heading = active ? 'h1' : 'h2';
           </p>
           <p id="dimensions"></p>
           <p id="result-dimensions" hidden></p>
+          <button id="quick-download" hidden class="primary">
+            Save result
+          </button>
         </div>
         <div class="settings">
           <div id="check-settings" hidden>
@@ -435,6 +476,18 @@ const Heading = active ? 'h1' : 'h2';
                 <option value="1000">KB</option>
                 <option value="1000000">MB</option>
               </select>
+            </div>
+            <div
+              id="size-presets"
+              role="group"
+              aria-label="Quick size limits"
+              hidden={view !== '#compress'}
+            >
+              {[20, 50, 100, 200].map((n) => (
+                <button data-cap={n} aria-pressed={n === 20 ? 'true' : 'false'}>
+                  {n} KB
+                </button>
+              ))}
             </div>
             <p id="limit-note"></p>
           </div>

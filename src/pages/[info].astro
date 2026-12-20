@@ -57,6 +57,17 @@ const tasks = [
         )}
       </section>
     ))}
+    {page.path === '/about/' && (
+      <section>
+        <h2>How we test image compression</h2>
+        <p>
+          Our browser tests download JPEG files in Chrome and Firefox, check their format and byte
+          count against the selected limit, and compare the pixel dimensions with the original. The
+          sample is drawn on your device, so you can try the tool without a personal photo.
+          <a href="/workflows/photo-size-and-format/">Repeat the 20 KB and 50 KB checks</a>.
+        </p>
+      </section>
+    )}
   </main>
   <Footer />
 </Site>

@@ -13,6 +13,7 @@ import { chromium, firefox } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { PDFDocument } from 'pdf-lib';
 import { compressorChecks } from './compressor.mjs';
+import { compareChecks } from './image-compare.mjs';
 import { resizeChecks } from './resizer.mjs';
 import { cropChecks } from './crop.mjs';
 import { converterChecks } from './converter.mjs';
@@ -80,6 +81,7 @@ try {
     (m) => m[1],
   );
   await journeys(page, origin, fit);
+  await compareChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

@@ -38,6 +38,45 @@ const { page, lesson } = Astro.props;
     ))}
     <h2>Final check</h2>
     <p>{lesson.check}</p>
+    {Astro.params.slug === 'photo-size-and-format' && (
+      <section>
+        <h2>What changes between 20 KB and 50 KB?</h2>
+        <p>
+          Open the <a href={byId('T01').path}>Image Compressor</a>, choose JPEG with a 92% quality
+          ceiling, select 20 KB and click <strong>Try a sample image</strong>. Zoom to 4× and slide
+          the divider over the small numbers at the bottom. Look for fuzzy edges around the digits
+          and bands of colour in the sky. Select 50 KB to repeat from the original.
+        </p>
+        <table>
+          <caption>JPEG downloads from the 960 × 640 sample on Windows</caption>
+          <thead>
+            <tr>
+              <th scope="col">Browser</th>
+              <th scope="col">20 KB cap</th>
+              <th scope="col">50 KB cap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Chrome 159</th>
+              <td>19,782 B</td>
+              <td>49,819 B</td>
+            </tr>
+            <tr>
+              <th scope="row">Firefox 159</th>
+              <td>19,973 B</td>
+              <td>49,680 B</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          We measured the downloads in bytes (1 KB = 1,000 bytes). All four kept the same pixel
+          dimensions. Each browser draws the sample and encodes its own JPEG, so your numbers may
+          differ. For a strict “under 50 KB” rule, check that the download is smaller than 50,000
+          bytes.
+        </p>
+      </section>
+    )}
     <div class="related">
       <a href="/workflows/">More step-by-step guides</a>
       <a href="/privacy/">How local processing works</a>
@@ -45,3 +84,29 @@ const { page, lesson } = Astro.props;
   </main>
   <Footer />
 </Site>
+
+<style>
+  table {
+    width: 100%;
+    max-width: 36rem;
+    border-collapse: collapse;
+    font-size: clamp(0.78rem, 3vw, 1rem);
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    text-align: left;
+    padding: 1rem 0 0.5rem;
+  }
+  th,
+  td {
+    text-align: right;
+    border-bottom: 1px solid var(--edge);
+    padding: 0.65rem 0.25rem;
+  }
+  th:first-child {
+    text-align: left;
+  }
+  thead {
+    background: var(--ice);
+  }
+</style>

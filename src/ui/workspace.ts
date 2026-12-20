@@ -1,4 +1,5 @@
 import { offerResult } from './results';
+import { attachComparison } from './image-comparison';
 import { imageBatch } from './image-batch';
 import { sharedMode } from './shared';
 import { printSize, density } from '../core/print-size';
@@ -61,6 +62,10 @@ export function attachWorkspace(
     clear = get<HTMLButtonElement>('clear'),
     drop = get('drop');
   const metadata = get('metadata');
+  const comparison = attachComparison();
+  const quickSizes = get('size-presets').querySelectorAll<HTMLButtonElement>('button');
+  const demo = get<HTMLButtonElement>('image-sample');
+  const quickDownload = get<HTMLButtonElement>('quick-download');
   const session = new Session<ReturnType<typeof fileArtifact>>();
   const read = get<HTMLButtonElement>('read-text'),
     note = get('import-status');
@@ -260,6 +265,8 @@ export function attachWorkspace(
       file = original();
     get('limit-note').textContent =
       max === null ? 'Enter a limit from 0.001 to 1,000,000.' : format(max) + ' maximum';
+    for (const option of quickSizes)
+      option.setAttribute('aria-pressed', String(max === Number(option.dataset['cap']) * 1000));
     get('quality-label').textContent = quality.value + '%';
     get('settings-summary').textContent =
       (codec.value === 'image/jpeg' ? 'JPEG' : 'WebP') + ' · ≤ ' + quality.value + '%';
@@ -366,6 +373,7 @@ export function attachWorkspace(
       checkedDownload.download = file.name;
     }
     get('compare').hidden = download.hidden = !compressor || !outputUrl;
+    quickDownload.hidden = download.hidden || route !== '#compress';
     get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
     if (checking) {
       const report = checker.render(
@@ -400,9 +408,18 @@ export function attachWorkspace(
       size > max,
     );
   }
-  function compare(show: boolean) {
+  function compare(show: boolean, split = false) {
     const after = show && !!outputUrl;
-    photo.hidden = !prepared || after || cropping;
+    const compatible =
+      !!outputUrl &&
+      !!prepared &&
+      (route === '#compress' || converting) &&
+      photo.naturalWidth === output.naturalWidth &&
+      photo.naturalHeight === output.naturalHeight;
+    const sideBySide = compatible && after && split;
+    get('show-split').hidden = !compatible;
+    get('show-split').setAttribute('aria-pressed', String(sideBySide));
+    photo.hidden = !prepared || (after && !sideBySide) || cropping;
     crop.show(cropping && !!prepared && !after);
     const edited = resizing || cropping;
     output.hidden = !after;
@@ -411,8 +428,10 @@ export function attachWorkspace(
     get('result-dimensions').textContent =
       after && edited ? output.naturalWidth + ' × ' + output.naturalHeight + ' px' : '';
     get('show-original').setAttribute('aria-pressed', String(!after));
-    get('show-output').setAttribute('aria-pressed', String(after));
+    get('show-output').setAttribute('aria-pressed', String(after && !sideBySide));
+    comparison(sideBySide, photo);
   }
+  get('show-split').onclick = () => compare(true, true);
   get('show-original').onclick = () => compare(false);
   get('show-output').onclick = () => compare(true);
   function invalidate() {
@@ -480,6 +499,7 @@ export function attachWorkspace(
       }
     }
     route = path;
+    get('size-presets').hidden = demo.hidden = route !== '#compress';
     get('check-settings').hidden = get('check-notice').hidden = !checking;
     cropping = path === '#crop';
     converting = path === '#convert';
@@ -724,6 +744,7 @@ export function attachWorkspace(
       download.download = name;
       offerResult(download, out.blob);
       download.textContent = 'Download ' + ext.toUpperCase();
+      quickDownload.textContent = 'Save ' + ext.toUpperCase() + ' · ' + fileSize(out.blob.size);
       get('output-size').textContent = ' → Result ' + fileSize(out.blob.size);
       const percent = Math.round((Math.abs(file.size - out.blob.size) / file.size) * 100);
       const delta =
@@ -731,7 +752,7 @@ export function attachWorkspace(
           ? 'No size saving. Your original already fits.'
           : percent + '% smaller.';
       busy = false;
-      compare(true);
+      compare(true, route === '#compress');
       check();
       if (converting) {
         message(
@@ -817,6 +838,38 @@ export function attachWorkspace(
     paint();
   }
   submit.onclick = () => void compress();
+  quickDownload.onclick = () => {
+    if (outputUrl && !download.hidden) download.click();
+  };
+  for (const button of quickSizes) {
+    button.onclick = () => {
+      const amount = button.dataset['cap']!;
+      if (unit.value === '1000' && limit.value === amount) return;
+      limit.value = amount;
+      unit.value = '1000';
+      const repeat = !!outputUrl || busy;
+      invalidate();
+      if (repeat) void compress();
+    };
+  }
+  demo.onclick = async () => {
+    if (original() || route !== '#compress') return;
+    const ticket = revision;
+    demo.disabled = true;
+    try {
+      const { sampleImage } = await import('./image-sample');
+      const sample = await sampleImage();
+      if (ticket !== revision || route !== '#compress' || get('workspace').hidden) return;
+      await inspect(sample);
+      if (original() === sample && route === '#compress' && !get('workspace').hidden)
+        await compress();
+    } catch {
+      if (ticket === revision && route === '#compress')
+        message('Sample unavailable. Choose an image to continue.', true);
+    } finally {
+      demo.disabled = false;
+    }
+  };
   get('send-check').onclick = () => {
     if (generated) {
       checker.setOutput(

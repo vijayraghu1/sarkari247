@@ -58,9 +58,9 @@ export const guides = [
     'Image Compressor – Reduce Photo Size in KB or MB',
     'Compress a photo to a maximum size such as 20 KB, 50 KB or 100 KB. Compare the original and final file sizes and save a JPEG or WebP on your device.',
     [
-      'Choose one image and enter the maximum file size in KB or MB.',
+      'Choose a photo and enter a maximum in KB or MB, or pick 20, 50, 100 or 200 KB. To try it first, select a limit and choose Try a sample image.',
       'Open Format & quality to choose JPEG or WebP. Use JPEG for a form that requires JPG.',
-      'Select Compress image. Check the preview and final size before downloading.',
+      'Select Compress image. Drag the divider between Original and Result. Zoom to 2× or 4× to inspect fine details, then check the file size before downloading.',
     ],
     'For a 50 KB upload limit, enter 50 and select KB. For multiple photos, expand Process more images as ZIP and choose up to 12 images. A result of 48.6 KB fits because the limit is a ceiling. The tool does not add padding to reach 50 KB.',
     'Compression keeps the pixel dimensions. If a detailed photo cannot fit into 20 KB, resize it first if the form allows smaller dimensions. JPEG replaces transparency with white.',

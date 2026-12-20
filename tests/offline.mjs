@@ -56,6 +56,19 @@ try {
     await page.evaluate(() => globalThis.navigator.serviceWorker.ready.then(() => true));
     await page.reload();
     await context.setOffline(true);
+    if (!full) {
+      await page.goto(origin + '/tools/image-compressor/');
+      await page.locator('#image-sample').click();
+      await page.locator('#wipe').waitFor();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#image-download').click({ noWaitAfter: true }),
+      ]);
+      const bytes = readFileSync(await download.path());
+      assert.equal(bytes.readUInt16BE(0), 0xffd8);
+      assert(bytes.length <= 20_000);
+      console.log('Offline sample compression and JPEG download passed.');
+    }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();
     await page.locator('#draft').fill('one two three');
