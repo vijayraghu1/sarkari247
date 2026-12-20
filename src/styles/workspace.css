@@ -72,6 +72,102 @@
   cursor: crosshair;
   touch-action: none;
 }
+#crop-canvas:focus-visible {
+  outline-offset: -3px;
+}
+#crop-actions {
+  margin-top: 0.8rem;
+  text-align: center;
+}
+.crop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.crop-toolbar button,
+.crop-ratios button,
+#crop-trim {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--ink);
+  min-height: 2.65rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.crop-ratios button {
+  min-width: 0;
+  padding-inline: 0;
+}
+.crop-toolbar button[aria-pressed='true'],
+.crop-ratios button[aria-pressed='true'],
+#crop-trim {
+  background: var(--ice);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.crop-toolbar button:enabled:hover,
+.crop-ratios button:hover {
+  border-color: var(--blue);
+}
+.aspect-title {
+  font-weight: 650;
+  margin-top: 1rem;
+}
+.crop-ratios {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0.5rem 0 1.1rem;
+}
+#crop-instruction {
+  color: var(--text);
+  font-size: 0.9rem;
+  margin-top: 0.55rem;
+}
+#crop-size {
+  margin-inline: 0.25rem;
+  color: var(--blue);
+  font-size: 0.92rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.crop-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+  justify-content: center;
+}
+.crop-commands button {
+  min-height: 2.8rem;
+  font-size: 0.92rem;
+}
+#crop-go {
+  min-width: 9rem;
+  justify-content: center;
+}
+@media (max-width: 43rem) {
+  #crop-go {
+    flex: 1;
+    min-width: 7rem;
+    padding-inline: 0.4rem;
+  }
+  #crop-trim {
+    padding-inline: 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 25rem) {
+  .crop-ratios button {
+    font-size: 0.78rem;
+  }
+  .crop-toolbar button {
+    padding-inline: 0.5rem;
+  }
+}
 #drop:has(#crop-canvas:not([hidden])) {
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;

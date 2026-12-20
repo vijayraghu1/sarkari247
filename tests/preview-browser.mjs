@@ -15,7 +15,7 @@ import { PDFDocument } from 'pdf-lib';
 import { compressorChecks } from './compressor.mjs';
 import { compareChecks, resizeToFitChecks } from './image-compare.mjs';
 import { resizeChecks, frameChecks } from './resizer.mjs';
-import { cropChecks } from './crop.mjs';
+import { cropChecks, cropFrameChecks } from './crop.mjs';
 import { converterChecks } from './converter.mjs';
 import { checkerChecks } from './checker.mjs';
 import { ocrChecks } from './pdf-ocr.mjs';
@@ -84,6 +84,7 @@ try {
   await compareChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await resizeToFitChecks(page, origin, fit, accessibility);
   await frameChecks(page, origin, fit, accessibility);
+  await cropFrameChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

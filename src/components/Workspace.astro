@@ -3,6 +3,12 @@ import DropArt from './DropArt.astro';
 import Icon from './Icon.astro';
 const { active = false, title = '', view = '' } = Astro.props;
 const Heading = active ? 'h1' : 'h2';
+const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16', '16:9'].map(
+  (name) => {
+    const [w, h] = name.split(':');
+    return { name, aspect: name === 'Free' ? 0 : Number(w) / Number(h) };
+  },
+);
 ---
 
 <section id="workspace" hidden={!active} aria-labelledby="workspace-heading">
@@ -88,7 +94,9 @@ const Heading = active ? 'h1' : 'h2';
           <div id="drop">
             <canvas
               id="crop-canvas"
-              aria-label="Crop preview. Use the pixel fields to select a region."
+              aria-label="Crop selection. Drag a frame, move it with the arrow keys or use the pixel fields."
+              aria-describedby="crop-instruction"
+              tabindex="0"
               hidden
             ></canvas>
             <div id="image-view">
@@ -130,7 +138,7 @@ const Heading = active ? 'h1' : 'h2';
               <button
                 class="link"
                 id="image-sample"
-                hidden={view !== '#compress' && view !== '#resize'}
+                hidden={!['#compress', '#resize', '#crop'].includes(view)}
               >
                 Try a sample image
               </button>
@@ -141,6 +149,29 @@ const Heading = active ? 'h1' : 'h2';
               <p id="missing-image">Size only · No image preview</p>
               <button class="primary" data-pick id="try-other" hidden>
                 Choose another image
+              </button>
+            </div>
+          </div>
+          <div id="crop-actions" hidden>
+            <div class="crop-toolbar" role="group" aria-label="Crop controls">
+              <button id="crop-undo" disabled>
+                Undo
+              </button>
+              <button id="crop-redo" disabled>
+                Redo
+              </button>
+              <button id="crop-grid" aria-pressed="true">
+                Grid
+              </button>
+              <output id="crop-size" aria-label="Selection size"></output>
+            </div>
+            <p id="crop-instruction"></p>
+            <div class="crop-commands">
+              <button id="crop-trim" hidden>
+                Trim empty corners
+              </button>
+              <button class="primary" id="crop-go">
+                Apply crop
               </button>
             </div>
           </div>
@@ -330,11 +361,13 @@ const Heading = active ? 'h1' : 'h2';
               </button>
               <button id="crop-reset">Reset</button>
             </div>
-            <div class="scales" role="group" aria-label="Centered crop presets">
-              <button data-aspect="1">1:1</button>
-              <button data-aspect="0.75">3:4</button>
-              <button data-aspect="1.5">3:2</button>
-              <button data-aspect="1.7777777777777777">16:9</button>
+            <p class="aspect-title">Aspect ratio</p>
+            <div class="crop-ratios" role="group" aria-label="Crop aspect ratio">
+              {ratios.map(({ name, aspect }) => (
+                <button data-aspect={aspect} aria-pressed={aspect === 0 ? 'true' : 'false'}>
+                  {name}
+                </button>
+              ))}
             </div>
             <div class="resize-fields">
               {['Left', 'Top', 'Width', 'Height'].map((label, index) => (

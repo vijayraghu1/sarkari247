@@ -10,7 +10,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T03: [
     'How can I straighten a scan without losing a corner?',
-    'Adjust the rotation first. Then move the crop edges inward until no blank triangles remain. If that cuts off a stamp or signature, go back to the original and use a smaller angle.',
+    'Adjust the rotation in 0.1° steps with the arrow keys on the slider. Trim empty corners removes the blank triangles by cropping inward. If a stamp gets cut off, choose Undo, then move the frame or use a smaller angle.',
   ],
   T04: [
     'Why did my transparent background turn white?',

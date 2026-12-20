@@ -121,6 +121,7 @@ for (const path of assets) {
   if (path.endsWith('.html')) {
     const html = data.toString();
     assert(!html.includes('/_astro/resize-preview.'), 'Resizer controls must not be preloaded');
+    assert(!html.includes('/_astro/crop.'), 'Crop editor must not be preloaded');
     assert.match(html, /<html lang="en"/);
     assert.equal((html.match(/<footer\b/g) ?? []).length, 1, path);
     assert.match(
@@ -264,6 +265,10 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/crop\.[\w-]+\.js$/.test(path)) {
+    const bytes = gzipSync(data).length;
+    assert(bytes <= 6000, 'On-demand crop controls exceed 6 KB');
+    console.log('On-demand crop controls (gzip)', bytes);
   } else if (/^_astro\/resize-preview\.[\w-]+\.js$/.test(path)) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 3000, 'On-demand resizer controls exceed 3 KB');
@@ -310,6 +315,7 @@ assert(headers.includes("worker-src 'self';") && headers.includes("connect-src '
 assert(assets.some((file) => file.includes('text.worker') && file.endsWith('.js')));
 assert(assets.some((file) => file.includes('image.worker') && file.endsWith('.js')));
 assert.equal(assets.filter((file) => /^_astro\/resize-preview\.[\w-]+\.js$/.test(file)).length, 1);
+assert.equal(assets.filter((file) => /^_astro\/crop\.[\w-]+\.js$/.test(file)).length, 1);
 for (const [type, size] of Object.entries(totals))
   assert(size > 0 && size <= budgets[type], type + ' missing or over budget');
 console.log(totals);

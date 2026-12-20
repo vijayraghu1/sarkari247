@@ -2,6 +2,139 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import console from 'node:console';
+export async function cropFrameChecks(page, origin, fit, accessibility, chrome = false) {
+  const el = (id) => page.locator('#' + id);
+  await page.setViewportSize({ width: 1360, height: 920 });
+  await page.goto(origin + '/tools/image-cropper-rotator/');
+  const loaded = () =>
+    page.evaluate(() =>
+      globalThis.performance
+        .getEntriesByType('resource')
+        .some((r) => r.name.includes('/_astro/crop.')),
+    );
+  assert.equal(await loaded(), false);
+  await el('image-sample').click();
+  const canvas = el('crop-canvas');
+  await canvas.waitFor();
+  assert(await loaded());
+  const read = async () =>
+    page
+      .locator('#crop-settings input[type=number]')
+      .evaluateAll((all) => all.map((i) => i.valueAsNumber));
+  const ratio = page.locator('[data-aspect="0.75"]');
+  await ratio.click();
+  assert.deepEqual(await read(), [240, 0, 480, 640]);
+  const drag = async (from, to) => {
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const move = ([x, y]) =>
+      page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 5 });
+    await move(from);
+    await page.mouse.down();
+    await move(to);
+    await page.mouse.up();
+  };
+  await drag([0.5, 0.5], [0.625, 0.5]);
+  const moved = await read();
+  assert(Math.abs(moved[0] - 360) <= 2);
+  assert.deepEqual(moved.slice(1), [0, 480, 640]);
+  await drag([0.87, 0.99], [0.745, 0.74]);
+  const shrunk = await read();
+  assert(shrunk[2] < 400 && shrunk[2] > 330);
+  assert(Math.abs(shrunk[2] - shrunk[3] * 0.75) <= 1);
+  assert.deepEqual(shrunk.slice(0, 2), moved.slice(0, 2));
+  await el('crop-undo').click();
+  assert.deepEqual(await read(), moved);
+  await el('crop-redo').click();
+  assert.deepEqual(await read(), shrunk);
+  await canvas.press('Shift+ArrowDown');
+  assert.equal((await read())[1], 10);
+  await canvas.press('Control+z');
+  assert.deepEqual(await read(), shrunk);
+  await el('crop-right').click();
+  assert.equal(await page.locator('[data-aspect][aria-pressed=true]').innerText(), '4:3');
+  await el('crop-left').click();
+  assert.deepEqual(await read(), shrunk);
+  await el('crop-grid').click();
+  assert.equal(await el('crop-grid').getAttribute('aria-pressed'), 'false');
+  await el('crop-reset').click();
+  await page.setViewportSize({ width: 320, height: 830 });
+  await ratio.click();
+  await fit();
+  if (chrome) {
+    await canvas.scrollIntoViewIfNeeded();
+    const rect = await canvas.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    for (const [type, x] of [
+      ['touchStart', 0.5],
+      ['touchMove', 0.55],
+      ['touchMove', 0.6],
+      ['touchEnd', 0.6],
+    ]) {
+      await session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd' ? [] : [{ x: rect.x + rect.width * x, y: rect.y + rect.height / 2 }],
+      });
+    }
+    await session.detach();
+    const touched = await read();
+    assert(Math.abs(touched[0] - 336) < 5);
+    assert.equal(touched[2], 480);
+  }
+  await el('crop-angle').fill('18');
+  await el('crop-trim').click();
+  const [, , width, height] = await read();
+  assert(width < 480 && Math.abs(width - height * 0.75) <= 1);
+  await fit();
+  await accessibility();
+  await el('crop-go').click();
+  await el('quick-download').waitFor();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    el('quick-download').click(),
+  ]);
+  const values = await page.evaluate(
+    async (data) => {
+      const img = await globalThis.createImageBitmap(
+        new globalThis.Blob([new Uint8Array(data)], { type: 'image/jpeg' }),
+      );
+      const c = globalThis.document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const white = (x, y) => Math.min(...ctx.getImageData(x, y, 1, 1).data) > 245;
+      const result = [
+        c.width,
+        c.height,
+        white(1, 1),
+        white(c.width - 2, 1),
+        white(1, c.height - 2),
+        white(c.width - 2, c.height - 2),
+      ];
+      img.close();
+      return result;
+    },
+    Array.from(readFileSync(await download.path())),
+  );
+  assert.deepEqual(values, [width, height, false, false, false, false]);
+  await el('show-original').click();
+  await el('crop-undo').click();
+  assert(await el('image-download').isHidden());
+  await el('clear').click();
+  assert(await canvas.isHidden());
+  await el('image-sample').click();
+  await canvas.waitFor();
+  assert.deepEqual(await read(), [0, 0, 960, 640]);
+  assert(await el('crop-undo').isDisabled());
+  console.log(
+    'Crop sample, handles, move, ratios, keyboard, undo, reset and trimmed JPEG corners passed.',
+    width,
+    height,
+  );
+  await page.goto(origin);
+}
 export async function cropChecks(page) {
   const el = (id) => page.locator('#' + id);
   await page.locator('[data-id="T03"] .details').click();

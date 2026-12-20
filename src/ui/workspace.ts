@@ -6,7 +6,6 @@ import { printSize, density } from '../core/print-size';
 import type { Intent } from '../core/tool-search';
 import { requirementDesk } from './requirements';
 import { pdfSignature } from '../core/requirements';
-import { cropEditor } from './crop';
 import { byteLimit, fileSize } from './logic';
 import { Session, fileArtifact } from '../core/session';
 import { checkText, maxBytes } from '../core/text';
@@ -123,7 +122,26 @@ export function attachWorkspace(
   const cap = () => byteLimit(limit.valueAsNumber, Number(unit.value));
   const original = () => session.original?.value;
   let prepared: File | undefined;
-  const crop = cropEditor(photo, invalidate);
+  let crop: ReturnType<typeof import('./crop').cropEditor> | undefined;
+  let loadingCrop = false;
+  function loadCrop() {
+    if (!prepared || loadingCrop || crop) return;
+    loadingCrop = true;
+    get('crop-hint').textContent = 'Opening the crop editor…';
+    void import('./crop')
+      .then(({ cropEditor }) => {
+        crop = cropEditor(photo, invalidate);
+        crop.reset();
+        if (cropping) {
+          compare(false);
+          check();
+        }
+      })
+      .catch(() => {
+        loadingCrop = false;
+        get('crop-hint').textContent = 'Crop editor unavailable. Reload the page to retry.';
+      });
+  }
   let route = '#workspace',
     cropping = false,
     restoreRoute = '#resize';
@@ -288,7 +306,11 @@ export function attachWorkspace(
       : 'Apply this size limit and format to new images. Dimensions stay unchanged.';
     get('send-resized').hidden = !resized;
     get('send-crop').hidden = !cropping || !resized;
-    if (cropping && !crop.check(!!prepared)) submit.disabled = true;
+    if (cropping) {
+      loadCrop();
+      if (!crop?.check(!!prepared)) submit.disabled = true;
+      get('crop-go').hidden = finishing() || busy || submit.disabled;
+    }
     get('finish-photo').hidden = !cropping || !workflow;
     get('finish-fields').hidden = !automatic.checked;
     if (cropping)
@@ -369,7 +391,7 @@ export function attachWorkspace(
       checkedDownload.download = file.name;
     }
     get('compare').hidden = download.hidden = !compressor || !outputUrl;
-    quickDownload.hidden = download.hidden || !(resizing || route === '#compress');
+    quickDownload.hidden = download.hidden || !(cropping || resizing || route === '#compress');
     updateFrame();
     get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
     if (checking) {
@@ -414,8 +436,8 @@ export function attachWorkspace(
     const sideBySide = compatible && after && split;
     get('show-split').hidden = !compatible;
     get('show-split').setAttribute('aria-pressed', String(sideBySide));
-    photo.hidden = !prepared || (after && !sideBySide) || cropping;
-    crop.show(cropping && !!prepared && !after);
+    photo.hidden = !prepared || (after && !sideBySide) || (cropping && !!crop);
+    crop?.show(cropping && !!prepared && !after);
     const reduced =
       route === '#compress' &&
       after &&
@@ -469,7 +491,7 @@ export function attachWorkspace(
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = '';
     photo.removeAttribute('src');
-    crop.reset();
+    crop?.reset();
     error = '';
     get('dimensions').textContent = '';
     invalidate();
@@ -506,7 +528,7 @@ export function attachWorkspace(
     }
     route = path;
     get('size-presets').hidden = route !== '#compress';
-    demo.hidden = !resize && route !== '#compress';
+    demo.hidden = !resize && route !== '#compress' && route !== '#crop';
     get('check-settings').hidden = get('check-notice').hidden = !checking;
     cropping = path === '#crop';
     converting = path === '#convert';
@@ -618,7 +640,7 @@ export function attachWorkspace(
       readDpi = resolution;
       prepared = source.file;
       detected = source.kind;
-      crop.reset();
+      crop?.reset();
       scale(100);
       if (suggested && route === '#resize') {
         lock.checked = false;
@@ -693,13 +715,13 @@ export function attachWorkspace(
     try {
       const target = finishing()
         ? {
-            selection: crop.read(),
+            selection: crop!.read(),
             width: finishWidth.valueAsNumber,
             height: finishHeight.valueAsNumber,
             fit: finishFit.value,
           }
         : cropping
-          ? crop.read()
+          ? crop!.read()
           : resizing
             ? targetSize()
             : undefined;
@@ -889,6 +911,7 @@ export function attachWorkspace(
     paint();
   }
   submit.onclick = () => void compress();
+  get('crop-go').onclick = () => submit.click();
   smaller.onclick = () => void compress(true);
   quickDownload.onclick = () => {
     if (outputUrl && !download.hidden) download.click();
@@ -905,7 +928,7 @@ export function attachWorkspace(
     };
   }
   demo.onclick = async () => {
-    if (original() || (route !== '#compress' && !resizing)) return;
+    if (original() || (route !== '#compress' && !resizing && !cropping)) return;
     const path = route;
     const ticket = revision;
     demo.disabled = true;

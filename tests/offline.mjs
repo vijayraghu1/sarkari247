@@ -75,6 +75,14 @@ try {
       await page.locator('#image-download').waitFor();
       assert.equal(await page.locator('#result-dimensions').innerText(), '413 × 531 px');
       console.log('Offline frame preview and print resize passed.');
+      await page.goto(origin + '/tools/image-cropper-rotator/');
+      await page.locator('#image-sample').click();
+      await page.locator('#crop-canvas').waitFor();
+      await page.locator('[data-aspect="0.75"]').click();
+      await page.locator('#crop-go').click();
+      await page.locator('#image-download').waitFor();
+      assert.equal(await page.locator('#result-dimensions').innerText(), '480 × 640 px');
+      console.log('Offline crop and locked ratio passed.');
     }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();

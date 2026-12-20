@@ -90,12 +90,12 @@ export const guides = [
     'Crop & Rotate Images Online – Custom Angles and Ratios',
     'Crop a photo to a square, portrait or custom frame. Straighten a tilted scan with the rotation slider or turn it 90 degrees, then save a new image.',
     [
-      'Choose a photo and rotate it before setting the final crop.',
-      'Drag the rotation scale or focus it and use the arrow keys. Select a ratio or edit the pixel fields.',
-      'Check the corners, apply the crop and rotation, then download or resize the result.',
+      'Choose a photo or try the sample. Drag a frame or choose a ratio. Drag inside the selection to move it and use the handles to resize it.',
+      'Use the rotation slider to straighten a scan. Select Trim empty corners for a centred crop. Undo and Redo let you review changes.',
+      'Check the pixel dimensions, apply the crop and rotation, then download or resize the result.',
     ],
     'For a 3:4 portrait, frame the face with space above the head, then resize the cropped photo to 300 × 400 pixels. A square crop would cut off more of the portrait.',
-    'A tilted image may leave empty corners. Move the crop inward to exclude them. Reset restores the starting frame if you trim too much.',
+    'Trim empty corners centres the selection and can cut off details near the edges. Check the preview first. Choose Free to unlock the aspect ratio or Reset to restore the starting frame.',
     ['T02', 'T01', 'T07'],
   ),
   tool(
