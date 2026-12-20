@@ -2,7 +2,7 @@
 export const toolHelp: Record<string, [string, string]> = {
   T01: [
     'What if my photo still exceeds the KB limit?',
-    'Choose Resize to fit to make a smaller copy without cropping. Check the new dimensions and zoom in on small text. If your form requires the original dimensions, try another allowed format or a higher size limit instead.',
+    'If fewer pixels are allowed, choose Resize to fit. The tool compares different sizes against the original when possible. Zoom in to check small text. For fixed dimensions, try another allowed format or a higher size limit. A very small file may lose detail.',
   ],
   T02: [
     'Why does changing the width also change the height?',

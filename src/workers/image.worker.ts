@@ -1,8 +1,35 @@
 import { setDensity } from '../core/print-size';
-import { fit, inspectImage, oriented, options, resizeTarget } from '../core/image';
+import { fit, inspectImage, oriented, options, resizeTarget, type Size } from '../core/image';
 import { rotateContext, validateCrop } from '../core/crop';
 import { ToolError } from '../core/errors';
 import { fitSmaller } from '../core/image-fit';
+import { detailError, refineCopy } from '../core/image-detail';
+
+function compareTo(source: ImageBitmap, jpeg: boolean) {
+  const scale = Math.min(1, 1280 / Math.max(source.width, source.height));
+  const w = Math.max(1, Math.round(source.width * scale));
+  const h = Math.max(1, Math.round(source.height * scale));
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new ToolError('codec');
+  ctx.imageSmoothingQuality = 'high';
+  const pixels = (image: ImageBitmap) => {
+    if (jpeg) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+    } else ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(image, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+  const reference = pixels(source);
+  return async (blob: Blob) => {
+    const decoded = await createImageBitmap(blob);
+    try {
+      return detailError(reference, pixels(decoded), w);
+    } finally {
+      decoded.close();
+    }
+  };
+}
 
 globalThis.onmessage = async ({ data }: MessageEvent) => {
   try {
@@ -81,10 +108,24 @@ globalThis.onmessage = async ({ data }: MessageEvent) => {
       };
       if (data.smaller === true) {
         if (data.target) throw new ToolError('invalid');
-        smaller = await fitSmaller(source, opts, ({ width: w, height: h }, q) => {
+        const render = ({ width: w, height: h }: Size, q: number) => {
           if (canvas.width !== w || canvas.height !== h) draw(w, h);
           return encode(q);
-        });
+        };
+        smaller = await fitSmaller(source, opts, render);
+        if (smaller.width * smaller.height <= 2_000_000) {
+          try {
+            smaller = await refineCopy(
+              source,
+              opts,
+              smaller,
+              render,
+              compareTo(source, opts.format === 'image/jpeg'),
+            );
+          } catch {
+            // Pixel inspection can be blocked. Keep the already fitting copy.
+          }
+        }
         ({ width, height } = smaller);
       } else draw(width, height);
     } finally {

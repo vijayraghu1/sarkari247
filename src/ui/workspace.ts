@@ -67,6 +67,7 @@ export function attachWorkspace(
   const demo = get<HTMLButtonElement>('image-sample');
   const quickDownload = get<HTMLButtonElement>('quick-download');
   const smaller = get<HTMLButtonElement>('fit-smaller');
+  const exact = get<HTMLAnchorElement>('save-original');
   const session = new Session<ReturnType<typeof fileArtifact>>();
   const read = get<HTMLButtonElement>('read-text'),
     note = get('import-status');
@@ -272,6 +273,23 @@ export function attachWorkspace(
     get('settings-summary').textContent =
       (codec.value === 'image/jpeg' ? 'JPEG' : 'WebP') + ' · ≤ ' + quality.value + '%';
     get('background-note').hidden = converting || codec.value !== 'image/jpeg';
+    const keep =
+      route === '#compress' &&
+      !busy &&
+      prepared &&
+      prepared.type === codec.value &&
+      max !== null &&
+      prepared.size <= max;
+    get('original-fit').hidden = !keep;
+    if (keep && prepared && file) {
+      exact.href = objectUrl;
+      exact.download = codec.value === 'image/jpeg' ? 'original.jpg' : 'original.webp';
+      get('fit-note').textContent =
+        (prepared.size === file.size
+          ? 'This file already fits.'
+          : 'Fits after removing trailing data.') + ' Save with the original quality and metadata.';
+    } else exact.removeAttribute('href');
+    if (route === '#compress') submit.textContent = keep ? 'Compress anyway' : 'Compress image';
     get('fill-label').hidden = convertFormat.value !== 'image/jpeg';
     get('convert-lossy').hidden = convertFormat.value === 'image/png';
     get('convert-value').textContent = convertQuality.value + '%';
@@ -822,12 +840,16 @@ export function attachWorkspace(
             header.width +
             ' × ' +
             header.height +
-            ' px. Check small text before saving.',
+            ' px. Zoom in to check small text before saving.',
         );
         return;
       }
       message(
-        'Within limit · Dimensions unchanged · Quality ' + out.quality + '%. ' + delta,
+        'Within limit · Dimensions unchanged · Quality ' +
+          out.quality +
+          '%. ' +
+          delta +
+          (out.quality < 35 ? ' Zoom in to check detail or raise the size limit.' : ''),
         out.blob.size >= file.size,
       );
     } catch (reason) {
@@ -897,7 +919,7 @@ export function attachWorkspace(
       unit.value = '1000';
       const repeat = !!outputUrl || busy;
       invalidate();
-      if (repeat) void compress();
+      if (repeat && !exact.hasAttribute('href')) void compress();
     };
   }
   demo.onclick = async () => {

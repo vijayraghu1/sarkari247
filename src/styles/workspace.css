@@ -373,6 +373,30 @@ bdi {
 #dimensions {
   font-size: 0.94rem;
 }
+#fit-note {
+  background: var(--ice);
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+}
+#save-original {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-top: 0.75rem;
+  min-height: 3rem;
+  font-size: 0.92rem;
+  padding-inline: 0.4rem;
+}
+#original-fit:not([hidden]) + #compress-button {
+  background: transparent;
+  color: var(--blue);
+  border: 1px solid var(--line);
+  margin-top: 0;
+}
+#original-fit:not([hidden]) + #compress-button:hover {
+  background: var(--ice);
+}
 #result-dimensions,
 #dimensions {
   text-align: center;

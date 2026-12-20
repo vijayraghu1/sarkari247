@@ -2,9 +2,39 @@ import { describe, it, expect } from 'vitest';
 import { fit, inspectImage, options, type Options } from '../src/core/image';
 import { messages } from '../src/core/errors';
 import { fitSmaller } from '../src/core/image-fit';
+import { detailError, refineCopy } from '../src/core/image-detail';
 const settings: Options = { cap: 20000, quality: 92, format: 'image/jpeg' };
 const blob = (bytes: number, type = 'image/jpeg') => new Blob([new Uint8Array(bytes)], { type });
 describe('image safety and byte cap', () => {
+  it('penalises blurred line edges more than a uniform offset of equal magnitude', () => {
+    const line = new Uint8ClampedArray([10, 10, 10, 255, 245, 245, 245, 255]);
+    const blurred = new Uint8ClampedArray([20, 20, 20, 255, 235, 235, 235, 255]);
+    const brighter = new Uint8ClampedArray([20, 20, 20, 255, 255, 255, 255, 255]);
+    expect(detailError(line, line, 2)).toBe(0);
+    expect(detailError(line, blurred, 2)).toBeGreaterThan(detailError(line, brighter, 2));
+  });
+  it('only replaces a checked copy with a closer match within the same byte and quality limits', async () => {
+    const source = { width: 2400, height: 1695 };
+    const first = { width: 400, height: 283, quality: 48, blob: blob(19999) };
+    const encode = async ({ width }: { width: number }, q: number) => blob(width * q);
+    const sharper = await refineCopy(source, settings, first, encode, async (b) =>
+      b === first.blob ? 200 : b.size === 20000 ? 80 : 120,
+    );
+    expect(sharper.width).toBe(500);
+    expect(sharper.height).toBe(353);
+    expect(sharper.quality).toBe(40);
+    expect(sharper.blob.size).toBe(20000);
+    expect(await refineCopy(source, settings, first, encode, async () => 5)).toBe(first);
+    expect(
+      await refineCopy(
+        source,
+        settings,
+        first,
+        async () => blob(20001),
+        async () => 1,
+      ),
+    ).toBe(first);
+  });
   it('adapts the longer edge, respects the quality ceiling and retains the whole portrait', async () => {
     const opts: Options = { ...settings, quality: 35, format: 'image/webp' };
     let calls = 0;

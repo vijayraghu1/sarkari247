@@ -87,6 +87,33 @@ export async function resizeToFitChecks(page, origin, fit, accessibility) {
   await el('clear').click();
   assert(await offer.isHidden());
   assert(await link.isHidden());
+  const original = el('save-original');
+  await el('picker').setInputFiles({
+    name: 'already-fits.jpg',
+    mimeType: 'image/jpeg',
+    buffer: bytes,
+  });
+  await original.waitFor();
+  assert.equal(await submit.innerText(), 'Compress anyway');
+  await fit();
+  await accessibility();
+  const [copy] = await Promise.all([
+    page.waitForEvent('download'),
+    original.click({ noWaitAfter: true }),
+  ]);
+  assert(readFileSync(await copy.path()).equals(bytes));
+  await el('encoding').locator('summary').click();
+  await el('image-format').selectOption('image/webp');
+  assert(await original.isHidden());
+  assert.equal(await original.getAttribute('href'), null);
+  await el('image-format').selectOption('image/jpeg');
+  await el('limit').fill('1');
+  assert(await original.isHidden());
+  await el('limit').fill('20');
+  assert(await original.isVisible());
+  await el('clear').click();
+  assert.equal(await original.getAttribute('href'), null);
+  console.log('Byte-identical JPEG download, format, limit and reset passed.');
   await page.goto(origin);
 }
 export async function compareChecks(page, origin, fit, accessibility, chrome = false) {

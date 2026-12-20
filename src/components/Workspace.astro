@@ -513,6 +513,12 @@ const Heading = active ? 'h1' : 'h2';
               </div>
             </details>
             <p id="background-note">JPEG replaces transparency with white.</p>
+            <div id="original-fit" hidden>
+              <p id="fit-note"></p>
+              <a id="save-original" class="primary" aria-describedby="fit-note" download>
+                Save without recompressing
+              </a>
+            </div>
             <button class="primary" id="compress-button" disabled>
               Compress image
             </button>
