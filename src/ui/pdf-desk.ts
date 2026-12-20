@@ -8,7 +8,6 @@ import {
   type PdfMode,
   type Sheet,
 } from '../core/pdf-pages';
-import { attachInk } from './pdf-ink';
 import { maxText } from '../core/text';
 import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
@@ -180,7 +179,18 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     refresh();
     if (mode === 'annotate') btn('run').disabled = !pages.some((p) => p.ink?.length);
   }
-  const ink = attachInk(inkChanged);
+  let ink: ReturnType<typeof import('./pdf-ink').attachInk> | undefined;
+  async function loadEditor() {
+    try {
+      const { attachInk } = await import('./pdf-ink');
+      if (ink || mode !== 'annotate' || !pages.length) return;
+      ink = attachInk(inkChanged);
+      render();
+    } catch {
+      if (mode === 'annotate')
+        note('Cannot load the editor. Check your connection and reopen the PDF.', true);
+    }
+  }
   document.getElementById('ink-exit')!.onclick = () => {
     if (
       pages.some((p) => p.ink?.length) &&
@@ -221,9 +231,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     refresh();
     const editor = mode === 'annotate';
     get('desk').classList.toggle('editor-mode', editor);
-    get('desk').classList.toggle('reading', editor && !!pages.length);
+    get('desk').classList.toggle('reading', editor && !!pages.length && !!ink);
     get('prompt').textContent = editor ? 'Open a PDF to start editing' : 'Drop PDF files here';
-    ink(editor, files, pages);
+    if (ink) ink(editor, files, pages);
+    else if (editor && pages.length) void loadEditor();
     if (mode !== 'annotate' && pages.some((p) => p.ink?.length))
       note(
         'Draft marks are only included in PDF Editor exports. Save there and choose Continue with this PDF.',

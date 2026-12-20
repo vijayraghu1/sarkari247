@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import '../styles/pdf-reader.css';
 const tools = [
+  ['select', 'Select & move', 'M4 3l16 10-7 1 4 6-3 2-4-7-5 5z'],
   [
     'hand',
     'Pan',
@@ -73,8 +74,9 @@ const tools = [
       <canvas
         id="ink-layer"
         tabindex="0"
-        aria-label="Use arrow keys to move, Enter to start or finish a mark and Escape to cancel."
+        aria-label="PDF page. In Select and move, press Enter to cycle marks and arrow keys to move. When drawing, press Enter to start or finish. Escape cancels."
       ></canvas>
+      <div id="ink-selection" aria-hidden="true" hidden></div>
     </div>
   </div>
   <div class="reader-tools">
@@ -151,6 +153,7 @@ const tools = [
       <button id="ink-apply" class="primary">
         Apply changes
       </button>
+      <button id="ink-select">Select &amp; move</button>
       <button id="ink-delete">Delete mark</button>
       <button id="ink-done">Cancel</button>
     </dialog>

@@ -280,6 +280,23 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
 #ink-layer.pan:active {
   cursor: grabbing;
 }
+#ink-layer.selecting {
+  cursor: default;
+}
+#ink-layer.selecting.over-mark {
+  cursor: grab;
+}
+#ink-layer.selecting.over-mark:active {
+  cursor: grabbing;
+}
+#ink-selection {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px dashed #1456eb;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #fffd;
+  border-radius: 2px;
+}
 .reader-tools {
   grid-area: tools;
   overflow: auto;
@@ -366,11 +383,12 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
     display: none;
   }
   #ink-tools {
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 1px;
   }
   #ink-tools button {
     justify-content: center;
+    padding-inline: 3px;
     min-height: 38px;
     gap: 0;
   }

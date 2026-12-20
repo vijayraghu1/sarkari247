@@ -1,4 +1,5 @@
 import type { Ink, Sheet } from '../core/pdf-pages';
+import { position } from '../core/ink-position';
 export function attachInk(changed: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
@@ -19,9 +20,53 @@ export function attachInk(changed: () => void) {
     draft: Ink | undefined,
     removed: Ink[][] = [],
     past: Ink[][] = [];
+  const histories = new WeakMap<Sheet, { past: Ink[][]; removed: Ink[][] }>();
   const dialog = get<HTMLDialogElement>('marks'),
     list = get<HTMLSelectElement>('list');
   const manage = get<HTMLButtonElement>('manage');
+  const selection = get('selection');
+  let selected = -1;
+  let drag:
+    | { id: number; start: typeof cursor; layout: ReturnType<typeof position>; preview: Ink }
+    | undefined;
+  let layouts = new WeakMap<Ink, ReturnType<typeof position>>();
+  function layout(mark: Ink) {
+    const cached = layouts.get(mark);
+    if (cached) return cached;
+    const result = position(
+      mark,
+      { width: layer.width, height: layer.height, turn: active!.turn },
+      (value, size) => {
+        ctx.font = size + 'px Arial, sans-serif';
+        return ctx.measureText(value);
+      },
+    );
+    layouts.set(mark, result);
+    return result;
+  }
+  function pick(p: typeof cursor, radius: number) {
+    const marks = active?.ink;
+    if (!marks?.length) return -1;
+    const tolerance = (radius * layer.width) / layer.getBoundingClientRect().width;
+    if (selected >= 0 && layout(marks[selected]!).hit(p, tolerance)) return selected;
+    for (let i = marks.length - 1; i >= 0; i--) if (layout(marks[i]!).hit(p, tolerance)) return i;
+    return -1;
+  }
+  function cancelDrag() {
+    drag = undefined;
+    layer.classList.remove('over-mark');
+  }
+  function select(index: number) {
+    selected = index;
+    paint();
+    hint();
+  }
+  function place(mark: Ink) {
+    if (!active?.ink || selected < 0 || mark === active.ink[selected]) return;
+    const marks = [...active.ink];
+    marks[selected] = mark;
+    commit(marks, true, selected);
+  }
   function resetMarks() {
     dialog.close();
     list.replaceChildren();
@@ -47,10 +92,18 @@ export function attachInk(changed: () => void) {
     list.replaceChildren(
       ...active.ink.map((m, i) => new Option(i + 1 + '. ' + (m.text || m.tool), String(i))),
     );
+    list.selectedIndex = Math.max(0, selected);
     edit();
     dialog.showModal();
   };
   get('done').onclick = () => dialog.close();
+  get('select').onclick = () => {
+    const index = list.selectedIndex;
+    dialog.close();
+    get('tools').querySelector<HTMLButtonElement>('[data-ink="select"]')!.click();
+    select(index);
+    layer.focus({ preventScroll: true });
+  };
   function adjust(remove: boolean) {
     if (!active?.ink) return;
     const i = list.selectedIndex,
@@ -76,7 +129,7 @@ export function attachInk(changed: () => void) {
       }
       marks[i] = { ...mark, color: input('tint').value, text: value };
     }
-    commit(marks);
+    commit(marks, true, !remove && tool.value === 'select' ? i : -1);
     dialog.close();
   }
   get('apply').onclick = () => adjust(false);
@@ -87,22 +140,43 @@ export function attachInk(changed: () => void) {
   function hint() {
     if (!active) return;
     const help =
-      tool.value === 'hand'
-        ? 'Drag to pan.'
-        : tool.value === 'text'
-          ? 'Enter text, then tap where its baseline should start.'
-          : tool.value === 'sign'
-            ? 'Draw your signature. Visual only, without a certificate.'
-            : 'Drag on the page to add a mark.';
-    info(help + ' Page ' + (page.selectedIndex + 1) + ' · ' + (active.ink?.length ?? 0) + ' marks');
+      tool.value === 'select'
+        ? selected < 0
+          ? 'Drag a mark to move it. Press Enter to cycle marks.'
+          : 'Mark ' + (selected + 1) + ' selected. Drag or use arrow keys. Esc clears.'
+        : tool.value === 'hand'
+          ? 'Drag to pan.'
+          : tool.value === 'text'
+            ? 'Enter text, then tap where its baseline should start.'
+            : tool.value === 'sign'
+              ? 'Draw your signature. Visual only, without a certificate.'
+              : 'Drag on the page to add a mark.';
+    const count = active.ink?.length ?? 0;
+    const tip =
+      count && !['hand', 'select'].includes(tool.value)
+        ? ' Use Select & move to reposition marks.'
+        : '';
+    info(help + tip + ' Page ' + (page.selectedIndex + 1) + ' · ' + count + ' marks');
   }
   function paint() {
     ctx.clearRect(0, 0, layer.width, layer.height);
+    selection.hidden = true;
     if (!active) return;
     manage.disabled = !active.ink?.length;
     undo.disabled = !past.length && !active.ink?.length;
     redo.disabled = !removed.length;
-    for (const m of [...(active.ink ?? []), draft]) {
+    const visible = [...(active.ink ?? [])];
+    if (drag) visible[selected] = drag.preview;
+    const mark = visible[selected];
+    if (mark) {
+      const { left, top, width, height } = layout(mark).bounds;
+      selection.style.left = left * 100 + '%';
+      selection.style.top = top * 100 + '%';
+      selection.style.width = width * 100 + '%';
+      selection.style.height = height * 100 + '%';
+      selection.hidden = false;
+    }
+    for (const m of [...visible, draft]) {
       if (!m) continue;
       ctx.save();
       const angle = (active.turn - m.turn + 360) % 360;
@@ -285,6 +359,11 @@ export function attachInk(changed: () => void) {
   };
   function close() {
     controller?.abort();
+    if (active) histories.set(active, { past, removed });
+    cancelDrag();
+    selected = -1;
+    layouts = new WeakMap();
+    selection.hidden = true;
     active = draft = undefined;
     resetMarks();
     past = [];
@@ -316,6 +395,8 @@ export function attachInk(changed: () => void) {
       layer.width = base.naturalWidth;
       layer.height = base.naturalHeight;
       active = sheet;
+      const history = histories.get(sheet);
+      if (history) ({ past, removed } = history);
       get('stage').hidden = false;
       naturalWidth = (result.images[0]!.width * 96) / 72;
       fit();
@@ -349,11 +430,15 @@ export function attachInk(changed: () => void) {
   };
   for (const button of get('tools').querySelectorAll<HTMLButtonElement>('button')) {
     button.onclick = () => {
+      cancelDrag();
+      selected = -1;
+      keyboard = false;
       tool.value = button.dataset.ink!;
       for (const option of get('tools').querySelectorAll('button'))
         option.setAttribute('aria-pressed', String(option === button));
       layer.classList.toggle('pan', tool.value === 'hand');
-      get('properties').hidden = tool.value === 'hand';
+      layer.classList.toggle('selecting', tool.value === 'select');
+      get('properties').hidden = tool.value === 'hand' || tool.value === 'select';
       get('label').hidden = tool.value !== 'text';
       get('weight').hidden = tool.value === 'highlight';
       color.value =
@@ -364,8 +449,10 @@ export function attachInk(changed: () => void) {
       if (tool.value === 'text') text.focus();
     };
   }
-  function commit(marks: Ink[], remember = true) {
+  function commit(marks: Ink[], remember = true, index = -1) {
     if (!active) return;
+    cancelDrag();
+    selected = index;
     if (remember) {
       past.push(active.ink ?? []);
       removed = [];
@@ -462,40 +549,70 @@ export function attachInk(changed: () => void) {
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   function point(e: PointerEvent) {
     const r = layer.getBoundingClientRect();
-    cursor = { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+    return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
   }
   layer.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!active || !e.isPrimary || e.button !== 0 || drag) return;
     keyboard = false;
+    layer.focus({ preventScroll: true });
     layer.setPointerCapture(e.pointerId);
     if (tool.value === 'hand') {
       pan = { x: e.clientX + view.scrollLeft, y: e.clientY + view.scrollTop };
       return;
     }
-    point(e);
+    cursor = point(e);
+    if (tool.value === 'select') {
+      select(pick(cursor, e.pointerType === 'touch' ? 10 : 5));
+      const mark = active.ink?.[selected];
+      layer.classList.toggle('over-mark', !!mark);
+      if (mark) drag = { id: e.pointerId, start: cursor, layout: layout(mark), preview: mark };
+      return;
+    }
     start();
   };
   layer.onpointermove = (e) => {
+    if (tool.value === 'select') {
+      if (drag) {
+        if (drag.id !== e.pointerId) return;
+        drag.preview = drag.layout.shift(drag.start, point(e));
+        paint();
+      } else if (e.pointerType !== 'touch')
+        layer.classList.toggle('over-mark', pick(point(e), 5) !== -1);
+      return;
+    }
     if (pan && layer.hasPointerCapture(e.pointerId)) {
       view.scrollTo(pan.x - e.clientX, pan.y - e.clientY);
       return;
     }
     if (draft && layer.hasPointerCapture(e.pointerId)) {
-      point(e);
+      cursor = point(e);
       move();
     }
   };
-  layer.onlostpointercapture = () => {
+  layer.onlostpointercapture = (e) => {
     pan = undefined;
+    if (drag?.id === e.pointerId) {
+      cancelDrag();
+      paint();
+    }
   };
   layer.onpointerup = (e) => {
+    if (drag?.id === e.pointerId) {
+      const mark = drag.layout.shift(drag.start, point(e));
+      drag = undefined;
+      place(mark);
+      paint();
+      return;
+    }
     if (draft && layer.hasPointerCapture(e.pointerId)) {
-      point(e);
+      cursor = point(e);
       move();
       finish();
     }
   };
-  layer.onpointercancel = () => {
+  layer.onpointercancel = (e) => {
+    if (!e.isPrimary) return;
+    cancelDrag();
     draft = undefined;
     paint();
   };
@@ -504,6 +621,29 @@ export function attachInk(changed: () => void) {
       return;
     e.preventDefault();
     e.stopPropagation();
+    if (tool.value === 'select') {
+      const marks = active?.ink;
+      if (!marks?.length) return;
+      if (e.key === 'Escape') {
+        cancelDrag();
+        select(-1);
+      } else if (!drag) {
+        if (e.key === 'Enter') {
+          select(
+            (e.shiftKey ? Math.max(0, selected) - 1 + marks.length : selected + 1) % marks.length,
+          );
+        } else if (selected >= 0) {
+          const step = e.shiftKey ? 10 : 1;
+          const r = layer.getBoundingClientRect();
+          const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
+          const dy = e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0;
+          place(
+            layout(marks[selected]!).shift({ x: 0, y: 0 }, { x: dx / r.width, y: dy / r.height }),
+          );
+        }
+      }
+      return;
+    }
     keyboard = true;
     const step = e.shiftKey ? 0.05 : 0.01;
     if (e.key === 'Enter') {
@@ -527,6 +667,7 @@ export function attachInk(changed: () => void) {
     move();
   };
   layer.onblur = () => {
+    cancelDrag();
     keyboard = false;
     draft = undefined;
     paint();

@@ -219,7 +219,7 @@ export const catalog = [
     'Add text, draw and highlight.',
     'text',
     'red',
-    'sign signature pen rectangle circle annotate markup notes shapes',
+    'sign signature pen rectangle circle annotate markup notes shapes move annotations',
   ],
   [
     'T23',

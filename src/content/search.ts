@@ -298,7 +298,7 @@ export const guides = [
     'Write notes, highlight lines, draw shapes and add a handwritten signature to PDF pages locally. Save a new PDF without uploading your file.',
     [
       'Choose a static PDF and select a page in the editor.',
-      'Type a note and tap the page to place it, or drag to draw, highlight, outline a shape or sign. Choose Manage marks to edit a note, recolour a mark or delete it.',
+      'Tap to add a note or drag to draw, highlight or sign. Choose Select & move and drag a mark to reposition it. Use Manage marks to select overlapping marks, edit a note, change colours or delete a mark.',
       'Choose Save PDF and download the copy. To use it in another tool, choose Continue with this PDF.',
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',

@@ -86,6 +86,7 @@ for (const path of assets) {
       'hin.traineddata',
       'pdf.worker.min',
       'pdf-render',
+      'pdf-ink',
       'pdf-protect.worker',
     ])
       assert(data.includes(part));
@@ -227,7 +228,9 @@ for (const path of assets) {
     assert(data.length < 6000000);
     console.log('OCR on demand', path, gzipSync(data).length);
   } else if (
-    /\/(?:pdf\.worker|pdf-render|pdf-docx|pdf-protect\.worker|pdf\.worker\.min)[.-]/.test(path)
+    /\/(?:pdf\.worker|pdf-render|pdf-ink|pdf-docx|pdf-protect\.worker|pdf\.worker\.min)[.-]/.test(
+      path,
+    )
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);

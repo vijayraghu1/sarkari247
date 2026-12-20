@@ -19,6 +19,7 @@ import { converterChecks } from './converter.mjs';
 import { checkerChecks } from './checker.mjs';
 import { ocrChecks } from './pdf-ocr.mjs';
 import { editingChecks } from './pdf-edit.mjs';
+import { moveChecks } from './move-marks.mjs';
 import { pdfChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
 
@@ -167,6 +168,7 @@ try {
   assert(await page.locator('#workspace-pdf').isHidden());
   console.log('Filtered search, history, live directory and PDF handoff passed.');
   await editingChecks(page, origin, fit, accessibility);
+  await moveChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await ocrChecks(page, origin, fit, accessibility);
   await page.goto(origin + '/tools/');
   assert(await page.locator('#directory-summary').isVisible());
