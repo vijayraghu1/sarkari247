@@ -262,7 +262,7 @@ function changePage(path: string, directEntry = false) {
     path === '#check';
   files.setWorkflow(flow[0] === 'T03');
   if (desk) files.mode(path);
-  else one<HTMLInputElement>('#picker').accept = '';
+  else files.leaveChecker();
   const text = path === '#text' || path === '#count';
   const pdf = path === '#images-pdf';
   const docx = path === '#word-pdf';

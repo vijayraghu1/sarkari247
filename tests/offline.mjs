@@ -96,6 +96,12 @@ try {
       await page.locator('#pdf-download').waitFor();
       assert.match(await page.locator('#pdf-status').innerText(), /1 page/);
       console.log('Offline photo sheet creation passed.');
+      await page.goto(origin + '/tools/document-requirement-checker/');
+      await page.locator('#image-sample').click();
+      await page.locator('#photo').waitFor();
+      await page.locator('#check-example').selectOption('photo');
+      await page.locator('#check-report').filter({ hasText: 'KB over' }).waitFor();
+      console.log('Offline requirement report passed.');
     }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();

@@ -5,7 +5,7 @@ import { sharedMode } from './shared';
 import { printSize, density } from '../core/print-size';
 import type { Intent } from '../core/tool-search';
 import { requirementDesk } from './requirements';
-import { pdfSignature } from '../core/requirements';
+import { pdfSignature, resizeSuggestion } from '../core/requirements';
 import { byteLimit, fileSize } from './logic';
 import { Session, fileArtifact } from '../core/session';
 import { checkText, maxBytes } from '../core/text';
@@ -97,7 +97,7 @@ export function attachWorkspace(
   const convertFormat = get<HTMLSelectElement>('convert-format'),
     fill = get<HTMLInputElement>('convert-fill'),
     convertQuality = get<HTMLInputElement>('convert-quality');
-  const checker = requirementDesk(check);
+  const checker = requirementDesk(check, inspect);
   const checkedDownload = get<HTMLAnchorElement>('checked-download');
   let detected = '',
     generated: File | undefined;
@@ -430,6 +430,11 @@ export function attachWorkspace(
     updateFrame();
     get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
     if (checking) {
+      if (file && !detected && !error) {
+        checker.render();
+        message('Checking file on this device…');
+        return;
+      }
       const report = checker.render(
         file
           ? {
@@ -440,6 +445,7 @@ export function attachWorkspace(
               height: prepared ? photo.naturalHeight : 0,
             }
           : undefined,
+        file,
       );
       message(report.text, report.bad);
       return;
@@ -554,16 +560,23 @@ export function attachWorkspace(
         minimum.value = r.minimum ? String((Number(r.minimum) * r.unit) / 1000) : '';
       }
       if (['JPEG', 'WEBP'].includes(r.format)) codec.value = 'image/' + r.format.toLowerCase();
-      if (path === '#resize' && (r.width || r.height)) {
-        lock.checked = !(r.width && r.height);
-        if (r.width) width.value = r.width;
-        if (r.height) height.value = r.height;
-        sync(!!r.width);
+      if (path === '#resize' && (r.width || r.height || r.maxWidth || r.maxHeight)) {
+        const target = resizeSuggestion(photo.naturalWidth, photo.naturalHeight, r);
+        if (target) {
+          lock.checked = false;
+          fit.value = 'contain';
+          width.value = String(target.width);
+          height.value = String(target.height);
+        }
       }
     }
     route = path;
     get('size-presets').hidden = route !== '#compress';
-    demo.hidden = !resize && route !== '#compress' && route !== '#crop' && route !== '#convert';
+    demo.hidden =
+      !checking && !resize && route !== '#compress' && route !== '#crop' && route !== '#convert';
+    filePicker.multiple = checking;
+    if (checking) void checker.load();
+    else if (switched) checker.stop();
     get('check-settings').hidden = get('check-notice').hidden = !checking;
     cropping = path === '#crop';
     converting = path === '#convert';
@@ -608,7 +621,7 @@ export function attachWorkspace(
     get('compress-settings').hidden = get('image-notice').hidden = !image;
     get('file-notice').hidden = image || checking;
     get('prompt-text').textContent = checking
-      ? 'Drop an image or PDF to check your requirements.'
+      ? 'Drop images or PDFs here. Check up to 12 files together.'
       : image
         ? 'Drop an image here, including HEIC, GIF or TIFF.'
         : 'Drop a file here or choose one to check its size.';
@@ -955,7 +968,11 @@ export function attachWorkspace(
     };
   }
   demo.onclick = async () => {
-    if (original() || (route !== '#compress' && !resizing && !cropping && !converting)) return;
+    if (
+      original() ||
+      (route !== '#check' && route !== '#compress' && !resizing && !cropping && !converting)
+    )
+      return;
     const path = route;
     const ticket = revision;
     demo.disabled = true;
@@ -1023,8 +1040,10 @@ export function attachWorkspace(
     .querySelectorAll<HTMLElement>('[data-pick]')
     .forEach((el) => (el.onclick = () => filePicker.click()));
   filePicker.onchange = () => {
-    const file = filePicker.files?.[0];
+    const files = Array.from(filePicker.files ?? []);
+    const file = files[0];
     filePicker.value = '';
+    if (file && route === '#check' && !get('workspace').hidden) return void checker.open(files);
     if (file && get('workspace').hidden && /\.docx?$/i.test(file.name)) openWord(file);
     else if (file) void inspect(file);
   };
@@ -1035,7 +1054,8 @@ export function attachWorkspace(
   drop.ondrop = (e) => {
     drop.classList.remove('dragging');
     const files = e.dataTransfer?.files;
-    if (files?.length === 1 && files[0]) void inspect(files[0]);
+    if (files?.length && route === '#check') void checker.open(Array.from(files));
+    else if (files?.length === 1 && files[0]) void inspect(files[0]);
     else {
       result.dataset['error'] = 'true';
       result.textContent = 'Choose one file at a time.';
@@ -1045,6 +1065,11 @@ export function attachWorkspace(
   return {
     reset,
     mode,
+    leaveChecker() {
+      if (route === '#check') checker.stop();
+      filePicker.multiple = false;
+      filePicker.accept = '';
+    },
     setWorkflow(active: boolean) {
       if (active === workflow) return;
       workflow = active;

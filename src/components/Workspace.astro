@@ -127,7 +127,7 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
               <DropArt type="image" />
               <p id="prompt-text">
                 {view === '#check'
-                  ? 'Drop an image or PDF to check your requirements.'
+                  ? 'Drop images or PDFs here. Check up to 12 files together.'
                   : active
                     ? 'Drop an image here, including HEIC, GIF or TIFF.'
                     : 'Drop a file here or choose one to check its size.'}
@@ -138,7 +138,7 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
               <button
                 class="link"
                 id="image-sample"
-                hidden={!['#compress', '#resize', '#crop', '#convert'].includes(view)}
+                hidden={!['#compress', '#resize', '#crop', '#convert', '#check'].includes(view)}
               >
                 Try a sample image
               </button>
@@ -203,6 +203,26 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
           </p>
           <p id="dimensions"></p>
           <p id="result-dimensions" hidden></p>
+          <section id="check-summary" hidden aria-label="Requirement results" tabindex="-1">
+            <div class="check-heading">
+              <strong id="check-score"></strong>
+              <button class="link" id="check-save" hidden>
+                Save report
+              </button>
+            </div>
+            <bdi id="check-name"></bdi>
+            <ul id="check-report"></ul>
+            <p id="check-advice"></p>
+          </section>
+          <section id="check-group" hidden aria-label="Files to check">
+            <div class="check-heading">
+              <strong id="check-progress" role="status"></strong>
+              <button id="check-stop" class="link">
+                Stop
+              </button>
+            </div>
+            <ul id="check-list"></ul>
+          </section>
           <button id="quick-download" hidden class="primary">
             Save result
           </button>
@@ -227,6 +247,22 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
         </div>
         <div class="settings">
           <div id="check-settings" hidden>
+            <div class="check-heading">
+              <strong>Requirements</strong>
+              <button id="check-reset" class="link">
+                Reset rules
+              </button>
+            </div>
+            <label for="check-example">Start with an example</label>
+            <select id="check-example">
+              <option value="">Custom rules</option>
+              <option value="photo">Photo · 300 × 400 px · 50 KB</option>
+              <option value="sign">Signature · 140 × 60 px · 20 KB</option>
+              <option value="pdf">PDF · 1 MB</option>
+            </select>
+            <p id="check-example-note" hidden>
+              Example only. Confirm the limits on your form.
+            </p>
             <label for="check-max">Maximum file size</label>
             <div class="units">
               <input
@@ -292,7 +328,7 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
                 />
               </label>
             </div>
-            <details>
+            <details id="check-range">
               <summary>Allow a pixel range</summary>
               <div class="resize-fields">
                 <label>
@@ -313,7 +349,9 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
               Some rules come from your image settings. Compare them with the requirements on your
               form.
             </p>
-            <ul id="check-report"></ul>
+            <button id="check-review" class="link" hidden>
+              Review results ↑
+            </button>
           </div>
           <div id="convert-settings" hidden>
             <label for="convert-format">Convert to</label>
@@ -723,8 +761,8 @@ const ratios = ['Free', '1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16',
         </div>
       </div>
       <p class="notice" id="check-notice" hidden={view !== '#check'}>
-        Only the rules you enter are checked. PDF checks read the file signature and size only.
-        Results do not guarantee acceptance by a portal.
+        Check up to 12 files together (36 MB total) against the same rules. PDF checks read the file
+        signature and size only. Results do not guarantee acceptance by a portal.
       </p>
       <p class="notice" id="file-notice" hidden={active}>
         Check any file’s size. Open a PDF in the page organizer, compress an image or send a plain

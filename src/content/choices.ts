@@ -11,8 +11,8 @@ export const choices: Record<string, [input: string, output: string]> = {
   T09: ['A draft, including spaces and line breaks', 'Word, character and Unicode counts'],
   T10: ['Pasted text with extra spaces or blank lines', 'Cleaned text to review and copy'],
   T11: [
-    'An image or PDF and your upload rules',
-    'File checks showing matches, mismatches or unknowns',
+    'Up to 12 images or PDFs and the same upload rules',
+    'A downloadable report showing matches, mismatches and unknowns',
   ],
   T12: ['Marks, a total, or values to compare', 'A percentage or amount with the calculation'],
   T13: [

@@ -702,9 +702,81 @@ bdi {
   margin-top: 0.5rem;
   font-size: 0.86rem;
 }
-#check-format {
+#check-format,
+#check-example {
   width: 100%;
+  min-width: 0;
   margin: 0.6rem 0 1rem;
+}
+#check-example {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.55rem;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+#check-settings {
+  min-width: 0;
+}
+.check-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.check-heading button {
+  font-size: 0.88rem;
+}
+#check-summary,
+#check-group {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  padding: 1rem;
+  background: var(--paper);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+#check-advice:not(:empty) {
+  margin: 0.9rem 0 0;
+  padding: 0.85rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  background: var(--ice);
+}
+#check-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#check-list button {
+  display: flex;
+  width: 100%;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-radius: 0.6rem;
+  text-align: left;
+  font-size: 0.9rem;
+  padding: 0.65rem;
+}
+#check-list [aria-pressed='true'] {
+  background: var(--ice);
+  color: var(--blue);
+}
+#check-list strong {
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  max-width: 45%;
+}
+#check-report small {
+  display: block;
+  color: var(--text);
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
 }
 #check-settings .units {
   margin: 0.55rem 0 1rem;
@@ -728,16 +800,19 @@ bdi {
   border-bottom: 1px solid var(--line);
 }
 #check-report strong {
+  flex-shrink: 0;
   color: var(--text);
+  font-size: 0.85rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.45rem;
 }
 #check-report [data-status='Pass'] {
   color: var(--accent);
+  background: var(--ok);
 }
 #check-report :is([data-status='Fail'], [data-status='Invalid'], [data-status='Unknown']) {
-  color: var(--ink);
-  background: var(--ice);
-  padding: 0.25rem 0.45rem;
-  border-radius: 0.5rem;
+  color: var(--warn);
+  background: var(--alert);
 }
 #check-format,
 #convert-format,

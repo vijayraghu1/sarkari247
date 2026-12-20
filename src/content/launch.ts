@@ -98,10 +98,10 @@ export const catalog = [
     'T11',
     'Document Requirement Checker',
     'Documents',
-    'Check size and format.',
+    'Check files against upload rules.',
     'shield',
     'teal',
-    'check application signature photo file kb dimensions',
+    'check application signature photo file kb dimensions dpi batch upload requirements report',
   ],
   [
     'T14',

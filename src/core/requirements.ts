@@ -19,7 +19,11 @@ export type Rules = {
 };
 export function requirementReport(file: Facts, rules: Rules) {
   const maximum = byteLimit(Number(rules.maximum), rules.unit);
-  const minimum = byteLimit(Number(rules.minimum), rules.unit);
+  const raw = Number(rules.minimum) * rules.unit;
+  const minimum =
+    byteLimit(Number(rules.minimum), rules.unit) === null
+      ? null
+      : Math.ceil(raw - Number.EPSILON * raw);
   const pixels = (input: string, actual: number, upper = '') => {
     if (upper) {
       const low = Number(input || 1),
@@ -77,7 +81,29 @@ export function requirementReport(file: Facts, rules: Rules) {
   const active = rows.filter((row) => row.status !== 'Skipped');
   const invalid = active.some((row) => row.status === 'Invalid');
   const passed = active.filter((row) => row.status === 'Pass').length;
-  return { rows, maximum, invalid, passed, count: active.length, format, size };
+  return { rows, minimum, maximum, invalid, passed, count: active.length, format, size };
+}
+
+// Keep the original scale when possible. A fixed box can use padding if the ratios differ.
+export function resizeSuggestion(width: number, height: number, rules: Rules) {
+  const range = (value: string, upper?: string) => {
+    const low = Number(value || 1),
+      high = Number(upper || value || 8192);
+    return [low, Math.min(8192, high)] as const;
+  };
+  const [left, right] = range(rules.width, rules.maxWidth);
+  const [top, bottom] = range(rules.height, rules.maxHeight);
+  if (
+    ![left, right, top, bottom].every((n) => Number.isInteger(n) && n > 0) ||
+    left > right ||
+    top > bottom
+  )
+    return;
+  const scale = Math.min(Math.max(1, left / width, top / height), right / width, bottom / height);
+  return {
+    width: Math.max(left, Math.round(width * scale)),
+    height: Math.max(top, Math.round(height * scale)),
+  };
 }
 export async function pdfSignature(file: Blob) {
   if (file.size < 16) return false;
