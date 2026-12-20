@@ -18,6 +18,18 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              '@libpdf/core/LICENSE.md',
+              '@libpdf/core/node_modules/pako/LICENSE',
+              '@noble/ciphers/LICENSE',
+              '@noble/hashes/LICENSE',
+              '@scure/base/LICENSE',
+              'pkijs/LICENSE',
+              'pkijs/node_modules/@noble/hashes/LICENSE',
+              'asn1js/LICENSE',
+              'bytestreamjs/LICENSE',
+              'lru-cache/LICENSE.md',
+              'pvtsutils/LICENSE',
+              'pvutils/LICENSE',
               'tesseract.js-core/LICENSE',
               'pdfjs-dist/LICENSE',
               'fflate/LICENSE',

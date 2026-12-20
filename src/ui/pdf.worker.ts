@@ -1,10 +1,17 @@
-import { preparePdf, writePages } from '../core/pdf-edit';
+import { preparePdf, writePages, openForm } from '../core/pdf-edit';
 import type { PdfJob } from '../core/pdf-pages';
 import { wordDocument } from '../core/pdf-word';
 import { unpackDocx } from '../core/docx';
 import { fillForm, type FormJob } from '../core/pdf-form';
-globalThis.onmessage = async ({ data }: MessageEvent<PdfJob | FormJob | { unpack: File }>) => {
+globalThis.onmessage = async ({
+  data,
+}: MessageEvent<PdfJob | FormJob | { unpack: File } | { checkPdf: File }>) => {
   try {
+    if ('checkPdf' in data) {
+      const doc = await openForm(data.checkPdf);
+      globalThis.postMessage({ count: doc.getPageCount() });
+      return;
+    }
     if ('formFile' in data) {
       globalThis.postMessage(await fillForm(data));
       return;

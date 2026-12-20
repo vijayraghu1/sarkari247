@@ -1,0 +1,99 @@
+---
+import Icon from './Icon.astro';
+import DropArt from './DropArt.astro';
+import '../styles/protect.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+---
+
+<section id="protect-pdf" class="wrap text-desk" hidden={!active} aria-labelledby="protect-title">
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / PDF
+  </div>
+  <div class="text-head">
+    <Heading id="protect-title" class="page-title" tabindex="-1">
+      Protect PDF
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="protect-grid">
+    <div>
+      <div id="protect-drop">
+        <DropArt type="pdf" />
+        <strong id="protect-name">Drop a PDF here</strong>
+        <span id="protect-info">One unprotected PDF · Up to 30 MB</span>
+        <button class="primary" id="protect-add">
+          Choose PDF
+        </button>
+        <input type="file" accept=".pdf,application/pdf" id="protect-picker" hidden />
+      </div>
+      <div id="protect-preview" hidden>
+        <p id="protect-caption" class="notice">
+          First page
+        </p>
+        <img hidden id="protect-image" alt="First page of your original PDF" />
+      </div>
+    </div>
+    <div class="age-inputs" id="protect-panel">
+      <div class="protect-label">
+        <Icon name="shield" /> AES-256 encryption
+      </div>
+      <p>Require a password to open a new copy. Your original stays unchanged.</p>
+      <div id="protect-fields">
+        <label for="protect-password">New password</label>
+        <div class="protect-entry">
+          <input
+            id="protect-password"
+            type="password"
+            autocomplete="new-password"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="protect-hint"
+          />
+          <button
+            class="link"
+            id="protect-show"
+            aria-controls="protect-password protect-confirm"
+            aria-pressed="false"
+          >
+            Show
+          </button>
+        </div>
+        <p id="protect-hint" class="notice">
+          At least 8 characters. Use a long, unique passphrase.
+        </p>
+        <label for="protect-confirm">Confirm password</label>
+        <input
+          id="protect-confirm"
+          type="password"
+          autocomplete="new-password"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <button class="link" id="protect-generate">
+          Generate a password
+        </button>
+        <p class="notice">Save your password somewhere safe. We cannot recover it.</p>
+      </div>
+      <p id="protect-status" role="status"></p>
+      <button class="primary" id="protect-run" disabled>
+        Protect PDF
+      </button>
+      <button class="link" id="protect-cancel" hidden>
+        Cancel
+      </button>
+      <a class="primary" id="protect-download" download="protected.pdf" hidden>
+        Download protected PDF
+      </a>
+      <button class="link" id="protect-clear" hidden>
+        Clear document
+      </button>
+    </div>
+  </div>
+  <p class="notice">
+    Up to 300 pages. Use an unsigned PDF without scripts or attachments. Send the password
+    separately from the file.
+  </p>
+</section>

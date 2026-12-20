@@ -1,7 +1,7 @@
 import type { ToolId } from '../content/launch';
 import { ToolError } from './errors';
 
-const ports = ['image', 'pdf', 'text', 'date', 'number', 'report', 'docx'] as const;
+const ports = ['image', 'pdf', 'text', 'date', 'number', 'report', 'docx', 'protectedPdf'] as const;
 type Port = (typeof ports)[number];
 export type Contract = Readonly<{
   id: ToolId;
@@ -38,6 +38,7 @@ const definitions = {
   T26: ['pdf', 'docx'],
   T27: ['docx', 'pdf'],
   T28: ['pdf', 'pdf'],
+  T29: ['pdf', 'protectedPdf'],
   T24: ['pdf', 'pdf'],
   T23: ['pdf', 'pdf'],
 } as const satisfies Record<ToolId, readonly [Port, Port]>;
@@ -74,6 +75,7 @@ export const contracts: readonly Contract[] = (Object.keys(definitions) as ToolI
       'T26',
       'T27',
       'T28',
+      'T29',
       'T24',
       'T23',
     ].includes(id)

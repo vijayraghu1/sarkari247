@@ -96,6 +96,10 @@ export const toolHelp: Record<string, [string, string]> = {
     'Will the Word document look exactly like the PDF?',
     'The DOCX contains editable text. Use paragraphs for prose or keep lines for lists and addresses. Word may wrap text onto additional pages. Images, table grids, signatures and original fonts are not reproduced. Check columns, spelling and numbers before sharing.',
   ],
+  T29: [
+    'What happens if I forget the PDF password?',
+    'Sarkari247 does not keep your password. Keep the original in a safe place and save the password in your password manager. Send the password separately from the PDF. Anyone with the password can open and copy the contents.',
+  ],
   T28: [
     'Why does my PDF have no fields?',
     'A printed line or a box on a scanned page may be part of the page image. Open a static form in PDF Editor to place text manually. For interactive forms, save an editable copy to revise later or a flattened copy to keep the answers on the page.',

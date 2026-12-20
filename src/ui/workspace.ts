@@ -348,7 +348,10 @@ export function attachWorkspace(
       get('resize-tip').textContent = tip;
     }
     get('compress-link').hidden = compressor || !prepared;
-    get('workspace-form').hidden = get('workspace-pdf').hidden = !file || detected !== 'PDF';
+    get('workspace-protect').hidden =
+      get('workspace-form').hidden =
+      get('workspace-pdf').hidden =
+        !file || detected !== 'PDF';
     get('send-pdf').hidden = get('send-check').hidden = !generated;
     const checking = route === '#check';
     get('check-preset').hidden = !checking || !previous;

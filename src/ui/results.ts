@@ -1,14 +1,14 @@
 import { fileSize } from './logic';
 import { sharedMode } from './shared';
 
-const saved = new Map<Blob, { name: string; url: string }>();
+const saved = new Map<Blob, { name: string; url: string; downloadOnly: boolean }>();
 const limit = 50_000_000;
 const controls = new WeakMap<HTMLElement, HTMLElement>();
 const notices = new WeakMap<Blob, HTMLElement>();
 const get = (id: string) => document.getElementById(id)!;
 const size = () => Array.from(saved.keys()).reduce((sum, file) => sum + file.size, 0);
 
-export function offerResult(anchor: HTMLAnchorElement, blob?: Blob) {
+export function offerResult(anchor: HTMLAnchorElement, blob?: Blob, downloadOnly = false) {
   controls.get(anchor)?.remove();
   controls.delete(anchor);
   if (!blob || blob.size > limit || sharedMode()) return;
@@ -26,7 +26,7 @@ export function offerResult(anchor: HTMLAnchorElement, blob?: Blob) {
         note.textContent = 'Workspace full. Remove a result to make room.';
         return;
       }
-      saved.set(blob, { name: anchor.download, url: URL.createObjectURL(blob) });
+      saved.set(blob, { name: anchor.download, url: URL.createObjectURL(blob), downloadOnly });
     }
     note.textContent = 'Kept in this tab until reload.';
     notices.set(blob, note);
@@ -62,7 +62,7 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
     total.textContent = saved.size
       ? saved.size + ' of 8 · ' + fileSize(size()) + ' of 50 MB'
       : 'Choose “Keep in workspace” after creating a file. You can download it again or open it in another tool.';
-    for (const [blob, { name, url }] of Array.from(saved).reverse()) {
+    for (const [blob, { name, url, downloadOnly }] of Array.from(saved).reverse()) {
       const item = document.createElement('li');
       const info = document.createElement('div'),
         type = document.createElement('span'),
@@ -88,10 +88,11 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
       };
       item.append(type, info);
       let routes: string[][] = [];
-      if (blob.type === 'application/pdf' && blob.size <= 30000000)
+      if (!downloadOnly && blob.type === 'application/pdf' && blob.size <= 30000000)
         routes = [
           ['#organize', 'Organize pages'],
           ['#pdf-form', 'Fill form'],
+          ['#protect-pdf', 'Protect PDF'],
           ['#merge', 'Merge PDF'],
           ['#compressPdf', 'Compress PDF'],
           ['#annotate', 'PDF editor'],

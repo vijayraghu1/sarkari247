@@ -86,6 +86,7 @@ for (const path of assets) {
       'hin.traineddata',
       'pdf.worker.min',
       'pdf-render',
+      'pdf-protect.worker',
     ])
       assert(data.includes(part));
     assert(!data.includes('decode.worker-'));
@@ -225,7 +226,9 @@ for (const path of assets) {
   if (/\/(?:ocr\.worker-|eng\.traineddata\.|hin\.traineddata\.)/.test(path)) {
     assert(data.length < 6000000);
     console.log('OCR on demand', path, gzipSync(data).length);
-  } else if (/\/(?:pdf\.worker|pdf-render|pdf-docx|pdf\.worker\.min)[.-]/.test(path)) {
+  } else if (
+    /\/(?:pdf\.worker|pdf-render|pdf-docx|pdf-protect\.worker|pdf\.worker\.min)[.-]/.test(path)
+  ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
   } else if (path.includes('decode.worker-')) {

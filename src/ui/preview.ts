@@ -12,6 +12,7 @@ import { pdfModes, type PdfMode } from '../core/pdf-pages';
 import { attachPhotoPdf } from './photo-pdf';
 import { attachWordPdf } from './word-pdf';
 import { attachForm } from './form-desk';
+import { attachProtect } from './protect';
 import { searchIntent, toolScore } from '../core/tool-search';
 import { storedIds } from './logic';
 import { attachWorkspace } from './workspace';
@@ -266,6 +267,9 @@ function changePage(path: string, directEntry = false) {
   const pdf = path === '#images-pdf';
   const docx = path === '#word-pdf';
   const filling = path === '#pdf-form';
+  const protecting = path === '#protect-pdf';
+  one('#protect-pdf').hidden = !protecting;
+  if (!protecting) protectDesk.leave();
   one('#pdf-form').hidden = !filling;
   if (!filling) formDesk.stop();
   else formDesk.show();
@@ -289,6 +293,7 @@ function changePage(path: string, directEntry = false) {
   if (editing) pdfDesk.show(pdfView);
   else pdfDesk.stop();
   home.hidden =
+    protecting ||
     filling ||
     docx ||
     editing ||
@@ -314,27 +319,29 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      filling
-        ? '#form-title'
-        : docx
-          ? '#word-title'
-          : editing
-            ? '#pages-title'
-            : json
-              ? '#json-title'
-              : percent
-                ? '#pct-title'
-                : units
-                  ? '#unit-title'
-                  : difference
-                    ? '#diff-title'
-                    : age
-                      ? '#age-title'
-                      : pdf
-                        ? '#pdf-title'
-                        : text
-                          ? '#text-title'
-                          : '#workspace-heading',
+      protecting
+        ? '#protect-title'
+        : filling
+          ? '#form-title'
+          : docx
+            ? '#word-title'
+            : editing
+              ? '#pages-title'
+              : json
+                ? '#json-title'
+                : percent
+                  ? '#pct-title'
+                  : units
+                    ? '#unit-title'
+                    : difference
+                      ? '#diff-title'
+                      : age
+                        ? '#age-title'
+                        : pdf
+                          ? '#pdf-title'
+                          : text
+                            ? '#text-title'
+                            : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -667,6 +674,7 @@ function openWord(file: File) {
 }
 const files = attachWorkspace(navigate, sendText, openWord);
 const pdfDesk = attachPdfDesk(navigate, sendText);
+const protectDesk = attachProtect();
 const formDesk = attachForm((file) => {
   if (pdfDesk.hasFiles()) {
     if (!confirm('Replace the PDF list and its unsaved edits with this document?')) return;
@@ -680,6 +688,13 @@ const wordPdf = attachWordPdf((file) => {
   navigate('#organize');
   void pdfDesk.add([file]);
 });
+one('#workspace-protect').onclick = () => {
+  const file = files.pdf();
+  if (file) {
+    navigate('#protect-pdf');
+    void protectDesk.add(file);
+  }
+};
 one('#workspace-form').onclick = () => {
   const file = files.pdf();
   if (file) {
@@ -747,6 +762,11 @@ hero.ondrop = (event) => {
 const results = attachResults(
   (file, view) => {
     if (shared) return;
+    if (view === '#protect-pdf') {
+      navigate(view);
+      void protectDesk.add(file);
+      return;
+    }
     if (view === '#pdf-form') {
       navigate(view);
       void formDesk.add(file);
@@ -806,6 +826,7 @@ function resetSession(enabled: boolean) {
   photoPdf.reset();
   wordPdf.reset();
   formDesk.reset();
+  protectDesk.reset();
   shared = enabled;
   files.setWorkflow(false);
   files.reset();

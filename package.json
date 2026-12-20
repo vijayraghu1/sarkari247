@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@imagemagick/magick-wasm": "0.0.47",
+    "@libpdf/core": "0.5.4",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/hin": "1.0.0",
     "fflate": "0.8.4",

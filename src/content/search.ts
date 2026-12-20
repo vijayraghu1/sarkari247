@@ -226,6 +226,22 @@ export const guides = [
     ['T27', 'T21', 'T25', 'T08'],
   ),
   tool(
+    'T29',
+    'protect-pdf',
+    'protect-pdf',
+    'Protect PDF',
+    'Protect PDF – Add an Open Password with AES-256',
+    'Password protect a PDF on your device. Encrypt a copy with AES-256, verify that it opens with your password and download it without uploading the file.',
+    [
+      'Choose an unprotected PDF and check the file name and page preview.',
+      'Enter the same new password twice. Use a long, unique passphrase and store it somewhere safe.',
+      'Select Protect PDF. After verification, download the protected copy and open it in your PDF reader.',
+    ],
+    'Before sharing a completed form, protect a copy and send its password to the recipient through a separate channel.',
+    'One PDF up to 30 MB and 300 pages. Signed, encrypted and scripted files are unsupported. Some links, attachments and complex forms are unsupported. The original stays unchanged. Protection does not stop an authorized reader from copying or sharing the contents.',
+    ['T28', 'T05', 'T19', 'T24'],
+  ),
+  tool(
     'T28',
     'pdf-form',
     'pdf-form-filler',
@@ -239,7 +255,7 @@ export const guides = [
     ],
     'Fill in a name and address, choose a district and tick a declaration. Keep an editable copy for corrections. For submission, check which format the recipient accepts.',
     'One AcroForm PDF up to 30 MB, 300 pages and 250 fields. Signed, encrypted, scripted and XFA forms are unsupported. Use PDF Editor for static pages. Flattening removes interactive controls and is not secure redaction.',
-    ['T24', 'T08', 'T11', 'T05'],
+    ['T29', 'T24', 'T08', 'T11'],
   ),
   tool(
     'T27',

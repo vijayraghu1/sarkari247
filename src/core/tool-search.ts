@@ -33,6 +33,8 @@ const synonyms: Record<string, string> = {
   गिनती: 'count',
   शब्द: 'word',
   वर्ड: 'word',
+  पासवर्ड: 'password',
+  लॉक: 'lock',
   फॉर्म: 'form',
   फ़ॉर्म: 'form',
   भरें: 'fill',
@@ -119,6 +121,12 @@ export function searchIntent(raw: string) {
   let id = '';
   const word = words.findIndex((w) => ['word', 'docx', 'doc'].includes(w));
   if (
+    (pdf >= 0 || has('encrypt')) &&
+    ['protect', 'encrypt', 'password', 'lock', 'secure'].some(has) &&
+    !['unlock', 'remove', 'decrypt', 'forgot', 'reset'].some(has)
+  )
+    id = 'T29';
+  else if (
     has('form') ||
     has('forms') ||
     has('fillable') ||

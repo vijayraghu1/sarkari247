@@ -3,6 +3,45 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import type { Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
+// Verify with a second implementation. Never offer a file that opens without a prompt.
+export async function verifyProtected(
+  blob: Blob,
+  password: string,
+  pages: number,
+  signal: AbortSignal,
+) {
+  const data = await blob.arrayBuffer();
+  signal.throwIfAborted();
+  const task = getDocument({
+    data,
+    stopAtErrors: true,
+    enableXfa: false,
+    disableWorkerRendering: true,
+    useWasm: false,
+    disableFontFace: true,
+  });
+  let prompted = false;
+  const stop = () => void task.destroy();
+  const timer = setTimeout(stop, 45000);
+  signal.addEventListener('abort', stop, { once: true });
+  task.onPassword = (provide: (value: string | Error) => void, reason: number) => {
+    if (prompted || reason !== 1) {
+      provide(new Error('Password validation failed.'));
+      return;
+    }
+    prompted = true;
+    provide(password);
+  };
+  try {
+    const pdf = await task.promise;
+    if (!prompted || pdf.numPages !== pages) throw new Error('Invalid protected PDF.');
+    await pdf.getPage(1);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+    await task.destroy();
+  }
+}
 type Action =
   | 'scanCheck'
   | 'ocr'

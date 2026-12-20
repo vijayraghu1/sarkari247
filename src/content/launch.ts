@@ -159,6 +159,15 @@ export const catalog = [
   ],
   ['T21', 'PDF to Text', 'PDF', 'Extract selectable text.', 'text', 'red', 'extract txt copy'],
   [
+    'T29',
+    'Protect PDF',
+    'PDF',
+    'Require a password to open.',
+    'shield',
+    'red',
+    'password lock encrypt encryption secure privacy add set protect pdf lagao lagana',
+  ],
+  [
     'T28',
     'PDF Form Filler',
     'PDF',

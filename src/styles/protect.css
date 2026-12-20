@@ -1,0 +1,127 @@
+.protect-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(20rem, 1fr);
+  align-items: start;
+  gap: 1.45rem;
+  overflow-wrap: anywhere;
+  margin-bottom: 1.3rem;
+}
+#protect-drop,
+#protect-preview {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  border-radius: 1rem;
+  background: var(--ice);
+  padding: 1.25rem;
+  gap: 0.9rem;
+}
+#protect-drop {
+  border: 2px dashed var(--line);
+  align-content: center;
+  min-height: 21rem;
+}
+#protect-drop.dragging {
+  border-color: var(--blue);
+}
+#protect-drop.compact {
+  min-height: 0;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+}
+#protect-drop.compact svg {
+  display: none;
+}
+#protect-preview {
+  margin-top: 1rem;
+}
+#protect-image {
+  max-width: 100%;
+  max-height: 58vh;
+  box-shadow: 0 1px 7px #101c3d26;
+}
+#protect-panel,
+#protect-fields {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+}
+#protect-panel {
+  padding: 1.3rem;
+}
+#protect-panel .notice,
+#protect-preview .notice {
+  margin: 0;
+}
+.protect-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--blue);
+  font-weight: 700;
+}
+.protect-entry {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  min-width: 0;
+}
+#protect-panel input {
+  font: inherit;
+  font-size: 1rem;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 0.6rem;
+  min-height: 46px;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+}
+#protect-panel .protect-entry input {
+  border: 0;
+}
+#protect-panel .link {
+  color: var(--blue);
+  min-height: 44px;
+}
+#protect-show {
+  flex: none;
+  white-space: nowrap;
+  padding-inline: 0.8rem;
+}
+#protect-generate {
+  justify-self: start;
+}
+#protect-status:empty {
+  display: none;
+}
+#protect-status:not(:empty) {
+  padding: 0.8rem;
+  background: var(--ice);
+  border-radius: 0.6rem;
+}
+#protect-status.bad {
+  border-left: 4px solid #c9660a;
+}
+@media (max-width: 50rem) {
+  .protect-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  #protect-drop {
+    min-height: 14rem;
+  }
+  #protect-panel {
+    padding: 1rem;
+  }
+  #protect-image {
+    max-height: 30vh;
+  }
+}

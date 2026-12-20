@@ -168,7 +168,12 @@ async function readDocument(file: Blob) {
     updateMetadata: false,
     throwOnInvalidObject: true,
   }).catch((error) => {
-    if (error instanceof EncryptedPDFError)
+    // Encrypted object streams can fail parsing before pdf-lib reports encryption.
+    // Use the trailer hint only for the error message, never to accept a file.
+    if (
+      error instanceof EncryptedPDFError ||
+      /\/Encrypt\b/.test(decoder.decode(bytes.subarray(-65536)))
+    )
       throw new Error('Password-protected PDFs are not supported.');
     throw error;
   });
