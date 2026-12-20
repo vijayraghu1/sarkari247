@@ -6,7 +6,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T02: [
     'Why does changing the width also change the height?',
-    'The aspect ratio lock keeps the original proportions. To turn a square into a 300 × 400 portrait, unlock the ratio and choose Fit with padding or Center crop. Stretching the original would change the shape of the subject.',
+    'The aspect ratio lock keeps the original proportions. To turn a square into a 300 × 400 portrait, choose the Photo preset. Check the padding in the preview or select Center crop to trim the sides. Stretch changes the shape of the subject.',
   ],
   T03: [
     'How can I straighten a scan without losing a corner?',

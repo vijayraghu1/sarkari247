@@ -157,49 +157,29 @@ export function attachWorkspace(
       min: resizing ? minimum.valueAsNumber * 1000 : 0,
     };
   });
-  const presetFields = [measure, dpi, width, height, fit, minimum, maximum, codec, quality];
-  const presetKey = 's247.resize';
-  function preset(action: string) {
-    if (sharedMode()) return;
-    const note = get('preset-note');
-    try {
-      if (action === 'clear') {
-        localStorage.removeItem(presetKey);
-        note.textContent = 'Preset deleted.';
-        return;
-      }
-      if (!prepared) {
-        note.textContent = 'Choose an image first.';
-        return;
-      }
-      if (action === 'save') {
-        if (submit.disabled) throw new Error();
-        const values = presetFields.map((f) => (f === fit && lock.checked ? 'contain' : f.value));
-        localStorage.setItem(presetKey, JSON.stringify(values));
-        note.textContent = 'Preset saved.';
-        return;
-      }
-      const values: unknown = JSON.parse(localStorage.getItem(presetKey) ?? 'null');
-      if (
-        !Array.isArray(values) ||
-        values.length !== presetFields.length ||
-        !values.every((v) => typeof v === 'string' && v.length < 32)
-      ) {
-        note.textContent = 'Save a preset first.';
-        return;
-      }
-      lock.checked = false;
-      presetFields.forEach((f, i) => (f.value = values[i]));
-      width.step = height.step = measure.value === 'px' ? '1' : 'any';
-      width.min = height.min = measure.value === 'px' ? '1' : '0.00001';
-      invalidate();
-      note.textContent = 'Preset applied. Review the settings.';
-    } catch {
-      note.textContent = 'Check the settings and browser storage permissions.';
+  let refreshFrame: ReturnType<typeof import('./resize-preview').attachResizePreview> | undefined;
+  let loadingFrame = false;
+  function updateFrame() {
+    if (refreshFrame) refreshFrame(resizing && !!prepared, !!outputUrl);
+    else if (
+      resizing &&
+      (prepared || get<HTMLDetailsElement>('image-presets').open) &&
+      !loadingFrame
+    ) {
+      loadingFrame = true;
+      void import('./resize-preview')
+        .then(({ attachResizePreview }) => {
+          refreshFrame = attachResizePreview(get, scale, invalidate, targetSize, sharedMode);
+          updateFrame();
+        })
+        .catch(() => {
+          loadingFrame = false;
+          get('resize-tip').textContent =
+            'Frame preview unavailable. Resize with the pixel fields or reload to retry.';
+        });
     }
   }
-  for (const action of ['save', 'use', 'clear'])
-    get('preset-' + action).onclick = () => preset(action);
+  get('image-presets').ontoggle = updateFrame;
   let readDpi: number | undefined;
   const toUnit = (v: number) =>
     String(
@@ -244,23 +224,20 @@ export function attachWorkspace(
     }
     invalidate();
   }
-  measure.onchange = () => {
-    width.min = height.min = measure.value === 'px' ? '1' : '0.00001';
-    width.step = height.step = measure.value === 'px' ? '1' : 'any';
-    scale(100);
-    invalidate();
-  };
   dpi.oninput = fit.onchange = minimum.oninput = maximum.oninput = invalidate;
   width.oninput = lock.onchange = () => sync(true);
   height.oninput = () => sync(false);
   for (const button of scales)
     button.onclick = () => {
+      lock.checked = true;
       scale(Number(button.dataset['scale']));
       invalidate();
     };
   function message(text: string, bad = false) {
     result.dataset['error'] = String(bad);
     result.textContent = text;
+    get('frame-error').textContent = resizing && bad ? text : '';
+    get('frame-error').hidden = !resizing || !bad;
   }
   function check() {
     const max = cap(),
@@ -392,7 +369,8 @@ export function attachWorkspace(
       checkedDownload.download = file.name;
     }
     get('compare').hidden = download.hidden = !compressor || !outputUrl;
-    quickDownload.hidden = download.hidden || route !== '#compress';
+    quickDownload.hidden = download.hidden || !(resizing || route === '#compress');
+    updateFrame();
     get('webp-help').hidden = download.hidden || !download.download.endsWith('.webp');
     if (checking) {
       const report = checker.render(
@@ -429,7 +407,10 @@ export function attachWorkspace(
   }
   function compare(show: boolean, split = false) {
     const after = show && !!outputUrl;
-    const compatible = !!outputUrl && !!prepared && (route === '#compress' || converting);
+    const compatible =
+      !!outputUrl &&
+      !!prepared &&
+      (route === '#compress' || converting || (resizing && !!refreshFrame));
     const sideBySide = compatible && after && split;
     get('show-split').hidden = !compatible;
     get('show-split').setAttribute('aria-pressed', String(sideBySide));
@@ -524,7 +505,8 @@ export function attachWorkspace(
       }
     }
     route = path;
-    get('size-presets').hidden = demo.hidden = route !== '#compress';
+    get('size-presets').hidden = route !== '#compress';
+    demo.hidden = !resize && route !== '#compress';
     get('check-settings').hidden = get('check-notice').hidden = !checking;
     cropping = path === '#crop';
     converting = path === '#convert';
@@ -923,18 +905,19 @@ export function attachWorkspace(
     };
   }
   demo.onclick = async () => {
-    if (original() || route !== '#compress') return;
+    if (original() || (route !== '#compress' && !resizing)) return;
+    const path = route;
     const ticket = revision;
     demo.disabled = true;
     try {
       const { sampleImage } = await import('./image-sample');
       const sample = await sampleImage();
-      if (ticket !== revision || route !== '#compress' || get('workspace').hidden) return;
+      if (ticket !== revision || route !== path || get('workspace').hidden) return;
       await inspect(sample);
       if (original() === sample && route === '#compress' && !get('workspace').hidden)
         await compress();
     } catch {
-      if (ticket === revision && route === '#compress')
+      if (ticket === revision && route === path)
         message('Sample unavailable. Choose an image to continue.', true);
     } finally {
       demo.disabled = false;

@@ -68,6 +68,13 @@ try {
       assert.equal(bytes.readUInt16BE(0), 0xffd8);
       assert(bytes.length <= 20_000);
       console.log('Offline sample compression and JPEG download passed.');
+      await page.goto(origin + '/tools/image-resizer/');
+      await page.locator('#image-sample').click();
+      await page.locator('#frame-size').selectOption('35x45mm');
+      await page.locator('#apply-frame').click();
+      await page.locator('#image-download').waitFor();
+      assert.equal(await page.locator('#result-dimensions').innerText(), '413 × 531 px');
+      console.log('Offline frame preview and print resize passed.');
     }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();

@@ -294,6 +294,112 @@ bdi {
   font-size: 0.93rem;
   margin-top: 0.8rem;
 }
+#resize-scale {
+  margin: 1rem auto 0;
+  max-width: 32rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 1rem;
+  padding: 0.85rem 1rem 1rem;
+}
+.scale-row,
+.frame-actions {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.scale-row {
+  font-weight: 620;
+  font-size: 0.93rem;
+}
+#scale-label {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+#resize-percent {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: 2.75rem;
+  accent-color: var(--blue);
+  cursor: ew-resize;
+}
+#resize-scale [data-scale] {
+  min-width: 0;
+  padding-inline: 0.15rem;
+  border: 1px solid transparent;
+  font-size: 0.92rem;
+}
+#resize-scale [data-scale]:is([aria-pressed='true'], :hover) {
+  border-color: var(--blue);
+}
+.frame-actions {
+  margin-top: 0.55rem;
+}
+#swap-frame {
+  flex: 0 0 3rem;
+  min-height: 3rem;
+  border-radius: 0.65rem;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: var(--ice);
+}
+#frame-caption {
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 0.7rem auto 0;
+  color: var(--blue);
+}
+#resize-settings .resize-fields select,
+#resize-settings #resize-fit {
+  margin-top: 0.55rem;
+  height: 3rem;
+}
+#apply-frame,
+#workspace .file-panel:has(.frame-active) #quick-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0.75rem auto 0;
+  min-height: 3rem;
+}
+#frame-error:not([hidden]) {
+  margin-top: 0.6rem;
+  color: var(--warn);
+}
+#drop:has(.frame-active:not(.frame-done)) {
+  padding: 0.8rem;
+  border-radius: 1rem;
+}
+#image-view.frame-active:is(:not(.frame-done), .split) {
+  display: block;
+  width: min(100%, calc(min(47vh, 31rem) * var(--frame-ratio)));
+  aspect-ratio: var(--frame-ratio);
+  margin: auto;
+  background: repeating-conic-gradient(#e0e4ed 0 25%, white 0 50%) 0 0/16px 16px;
+  box-shadow: 0 1px 5px #0d1a3b26;
+}
+#image-view.frame-active:is(:not(.frame-done), .split) #photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: var(--frame-fit);
+  background: var(--frame-paper);
+}
+@media (max-width: 43rem) {
+  #image-view.frame-active:is(:not(.frame-done), .split) {
+    width: min(100%, calc(33vh * var(--frame-ratio)));
+  }
+  #resize-scale {
+    padding: 0.8rem;
+  }
+}
 .resize-fields input,
 .units > *,
 #clear {

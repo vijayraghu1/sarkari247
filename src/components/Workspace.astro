@@ -127,7 +127,11 @@ const Heading = active ? 'h1' : 'h2';
               <button data-pick class="primary">
                 Choose a file
               </button>
-              <button class="link" id="image-sample" hidden={view !== '#compress'}>
+              <button
+                class="link"
+                id="image-sample"
+                hidden={view !== '#compress' && view !== '#resize'}
+              >
                 Try a sample image
               </button>
             </div>
@@ -140,6 +144,7 @@ const Heading = active ? 'h1' : 'h2';
               </button>
             </div>
           </div>
+          <p id="frame-caption" hidden></p>
           <div id="compare" hidden role="group" aria-label="Compare image">
             <button id="show-original" aria-pressed="false">
               Original
@@ -170,6 +175,24 @@ const Heading = active ? 'h1' : 'h2';
           <button id="quick-download" hidden class="primary">
             Save result
           </button>
+          <div id="resize-scale" hidden>
+            <div class="scale-row">
+              <label for="resize-percent">Scale from original</label>
+              <output for="resize-percent" id="scale-label">
+                100%
+              </output>
+            </div>
+            <input type="range" id="resize-percent" min="1" max="200" value="100" />
+            <div class="scales" aria-label="Scale from original" role="group">
+              {[25, 50, 75, 100].map((n) => (
+                <button data-scale={n}>{n}%</button>
+              ))}
+            </div>
+            <button id="apply-frame" class="primary" hidden>
+              Resize
+            </button>
+            <p id="frame-error" hidden></p>
+          </div>
         </div>
         <div class="settings">
           <div id="check-settings" hidden>
@@ -384,6 +407,40 @@ const Heading = active ? 'h1' : 'h2';
             </div>
           </div>
           <div id="resize-settings" hidden>
+            <div id="frame-options" hidden>
+              <label for="frame-size">Target size</label>
+              <div class="frame-actions">
+                <select id="frame-size">
+                  <option value="">Custom size</option>
+                  <option value="300x400">Photo · 300 × 400 px</option>
+                  <option value="140x60">Signature · 140 × 60 px</option>
+                  <option value="35x45mm">Print · 35 × 45 mm</option>
+                  <option value="1080x1080">Square · 1080 × 1080 px</option>
+                  <option value="1080x1350">Portrait · 1080 × 1350 px</option>
+                  <option value="1280x720">HD · 1280 × 720 px</option>
+                  <option value="1920x1080">Full HD · 1920 × 1080 px</option>
+                </select>
+                <button
+                  id="swap-frame"
+                  aria-label="Swap width and height"
+                  title="Swap width and height"
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 7h17l-4-4M21 17H4l4 4" />
+                  </svg>
+                </button>
+              </div>
+            </div>
             <div class="resize-fields">
               <label>
                 Measure in
@@ -412,11 +469,6 @@ const Heading = active ? 'h1' : 'h2';
             <label class="lock">
               <input id="ratio" type="checkbox" checked /> Keep aspect ratio
             </label>
-            <div class="scales" aria-label="Scale from original" role="group">
-              <button data-scale="25">25%</button>
-              <button data-scale="50">50%</button>
-              <button data-scale="100">100%</button>
-            </div>
             <label id="fit-label">
               Fit to frame
               <select id="resize-fit">
