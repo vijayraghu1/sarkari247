@@ -1,5 +1,5 @@
 import { offerResult } from './results';
-import { photoPDF, placement, type Page } from '../core/photo-pdf';
+import type { Photo, attachSheets } from './photo-sheets';
 import { tools, recipeFor } from '../core/registry';
 import { imageAccept } from '../core/inputs';
 import { prepareImage } from './import-image';
@@ -9,9 +9,10 @@ import { problem, ToolError } from '../core/errors';
 export function attachPhotoPdf(send: (file: File) => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('pdf-' + id) as T;
-  const pages: (Page & { name: string; thumb: HTMLCanvasElement })[] = [];
+  const pages: Photo[] = [];
+  let sheets: ReturnType<typeof attachSheets> | undefined;
   const picker = get<HTMLInputElement>('picker'),
-    list = get('pages'),
+    sample = get<HTMLButtonElement>('sample'),
     drop = get('drop'),
     status = get('status');
   const addButton = get<HTMLButtonElement>('add'),
@@ -20,6 +21,7 @@ export function attachPhotoPdf(send: (file: File) => void) {
   const controls = Array.from(get('layout').querySelectorAll('select'));
   const value = (id: string) => get<HTMLSelectElement>(id).value;
   const layout = () => ({
+    perPage: Number(value('count')),
     paper: value('paper'),
     direction: value('direction'),
     margin: Number(value('margin')),
@@ -42,62 +44,32 @@ export function attachPhotoPdf(send: (file: File) => void) {
     addButton.disabled = !!job || pages.length >= 20;
     addButton.textContent = pages.length ? 'Add images' : 'Choose images';
     for (const control of controls) control.disabled = !!job;
-    list.replaceChildren();
-    pages.forEach((page, index) => {
-      const row = document.createElement('li'),
-        label = document.createElement('bdi'),
-        actions = document.createElement('div'),
-        canvas = document.createElement('canvas');
-      const p = placement(page, layout()),
-        factor = 200 / p.width;
-      canvas.width = 200;
-      canvas.height = Math.round(p.height * factor);
-      const ctx = canvas.getContext('2d')!;
-      ctx.scale(factor, factor);
-      ctx.fillStyle = 'white';
-      ctx.fillRect(0, 0, p.width, p.height);
-      ctx.beginPath();
-      ctx.rect(p.m, p.m, p.innerWidth, p.innerHeight);
-      ctx.clip();
-      ctx.drawImage(page.thumb, p.x, p.y, p.w, p.h);
-      label.textContent = index + 1 + '. ' + page.name;
-      for (const direction of [-1, 1, 0]) {
-        const button = document.createElement('button'),
-          next = index + direction;
-        button.textContent = direction === 0 ? 'Remove' : direction < 0 ? '↑' : '↓';
-        button.setAttribute(
-          'aria-label',
-          (direction === 0 ? 'Remove page ' : direction < 0 ? 'Move up page ' : 'Move down page ') +
-            (index + 1),
-        );
-        button.disabled = !!job || next < 0 || next >= pages.length;
-        button.onclick = () => {
-          pages.splice(index, 1);
-          if (direction) pages.splice(next, 0, page);
-          render();
-          const focus =
-            list.children[Math.min(next, pages.length - 1)]?.querySelector<HTMLButtonElement>(
-              'button:enabled',
-            );
-          (focus ?? addButton).focus();
-        };
-        actions.append(button);
-      }
-      row.append(canvas, label, actions);
-      list.append(row);
-    });
+    const count = Math.ceil(pages.length / layout().perPage);
+    drop.classList.toggle('has-images', !!pages.length);
+    sample.hidden = !!pages.length;
+    sample.disabled = !!job;
+    get('layout-note').textContent = [
+      layout().perPage > 1 ? 'Images are spaced 4 mm apart.' : '',
+      layout().fit === 'cover' ? 'Check the preview for cropped edges.' : '',
+    ]
+      .join(' ')
+      .trim();
+    sheets?.render(!!job);
     note(
       pages.length
         ? pages.length +
-            (pages.length === 1 ? ' page' : ' pages') +
+            (pages.length === 1 ? ' image' : ' images') +
+            ' · ' +
+            count +
+            (count === 1 ? ' page' : ' pages') +
             ' · ' +
             fileSize(pages.reduce((s, p) => s + p.blob.size, 0)) +
             ' of image data'
         : 'Choose one or more images to begin.',
     );
   }
-  async function add(files: File[]) {
-    if (job || !files.length) return;
+  async function add(files: File[], demo = false) {
+    if (job || (!files.length && !demo)) return;
     if (files.length + pages.length > 20) {
       note('Choose up to 20 images in total.', true);
       return;
@@ -108,6 +80,15 @@ export function attachPhotoPdf(send: (file: File) => void) {
     const signal = controller.signal;
     let count = 0;
     try {
+      note('Preparing images…');
+      const { attachSheets } = await import('./photo-sheets');
+      if (signal.aborted) return;
+      sheets ??= attachSheets(pages, layout, render);
+      if (demo) {
+        files = await sheets.samples();
+        if (signal.aborted) return;
+        get<HTMLSelectElement>('count').value = '2';
+      }
       for (const file of files) {
         note('Preparing image ' + (count + 1) + ' of ' + files.length + '…');
         const source = await prepareImage(file, signal, () =>
@@ -125,14 +106,15 @@ export function attachPhotoPdf(send: (file: File) => void) {
         const thumb = document.createElement('canvas');
         try {
           if (signal.aborted) return;
-          const factor = Math.min(1, 400 / Math.max(bmp.width, bmp.height));
+          const factor = Math.min(1, 640 / Math.max(bmp.width, bmp.height));
           thumb.width = Math.max(1, Math.round(bmp.width * factor));
           thumb.height = Math.max(1, Math.round(bmp.height * factor));
           thumb.getContext('2d')!.drawImage(bmp, 0, 0, thumb.width, thumb.height);
         } finally {
           bmp.close();
         }
-        pages.push({ ...image, name: file.name, thumb });
+        if (!count) sheets.reset(pages.length);
+        pages.push({ ...image, name: file.name, thumb, turns: 0 });
         count++;
       }
       job = undefined;
@@ -159,6 +141,7 @@ export function attachPhotoPdf(send: (file: File) => void) {
     job?.abort();
     job = undefined;
     pages.length = 0;
+    sheets?.reset(0);
     picker.value = '';
     for (const field of controls) field.selectedIndex = field.id === 'pdf-margin' ? 2 : 0;
     drop.classList.remove('dragging');
@@ -167,7 +150,8 @@ export function attachPhotoPdf(send: (file: File) => void) {
   create.onclick = () => {
     try {
       tools.validate('image', pages.length, recipeFor(['T07']));
-      const pdf = photoPDF(pages, layout());
+      if (!sheets || job) return;
+      const pdf = sheets.exportPdf();
       link.href = URL.createObjectURL(pdf);
       offerResult(link, pdf);
       link.hidden = false;
@@ -177,8 +161,8 @@ export function attachPhotoPdf(send: (file: File) => void) {
       create.hidden = true;
       note(
         'PDF ready · ' +
-          pages.length +
-          (pages.length === 1 ? ' page' : ' pages') +
+          Math.ceil(pages.length / layout().perPage) +
+          (pages.length <= layout().perPage ? ' page' : ' pages') +
           ' · ' +
           fileSize(pdf.size),
       );
@@ -195,6 +179,7 @@ export function attachPhotoPdf(send: (file: File) => void) {
     void add(files);
   };
   addButton.onclick = () => picker.click();
+  sample.onclick = () => void add([], true);
   drop.ondragover = (e) => {
     e.preventDefault();
     drop.classList.add('dragging');

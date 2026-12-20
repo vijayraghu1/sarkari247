@@ -21,7 +21,7 @@ import { checkerChecks } from './checker.mjs';
 import { ocrChecks } from './pdf-ocr.mjs';
 import { editingChecks } from './pdf-edit.mjs';
 import { moveChecks } from './move-marks.mjs';
-import { pdfChecks } from './photo-pdf.mjs';
+import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
 
 // Fulfil every request locally and apply the static headers to the test preview.
@@ -86,6 +86,7 @@ try {
   await frameChecks(page, origin, fit, accessibility);
   await cropFrameChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await formatChecks(page, origin, fit, accessibility);
+  await sheetChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

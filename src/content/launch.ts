@@ -33,10 +33,10 @@ export const catalog = [
     'T07',
     'Images to PDF',
     'PDF',
-    'Convert images to PDF.',
+    'Arrange photos on PDF pages.',
     'convert',
     'red',
-    'photos jpeg jpg png picture',
+    'photos jpeg jpg png picture contact sheet grid print multiple images per page',
   ],
   [
     'T09',

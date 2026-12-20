@@ -26,7 +26,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T07: [
     'Why are there white borders around my photo?',
-    'The photo and the sheet may have different proportions. Fit keeps the entire picture on the sheet. To use more of the page, choose a matching orientation or crop the photo before conversion.',
+    'Fit entire image keeps the full photo visible, so some space may be left over. Fill and crop edges trims the photo to fill its area. Multi-image layouts keep a 4 mm gap between photos even with margins set to None.',
   ],
   T08: [
     'How do I fix a scan that starts with the last page?',

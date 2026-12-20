@@ -192,7 +192,7 @@
   height: auto;
   margin-bottom: 0.2rem;
 }
-#main :is(#pdf-drop, #pages-drop, #drop:has(#prompt:not([hidden]))) {
+#main :is(#pdf-drop:not(.has-images), #pages-drop, #drop:has(#prompt:not([hidden]))) {
   border: 1.5px dashed color-mix(in srgb, var(--blue) 44%, var(--line));
   border-radius: 1rem;
   background: radial-gradient(circle at 50% 60%, var(--soft), var(--ice));
@@ -207,14 +207,12 @@
   border-color: var(--blue);
 }
 #main #pages-desk:not(.editor-mode) #pages-drop:has(+ #pages-files:not(:empty)),
-#main #pdf-drop:has(+ #pdf-pages:not(:empty)) {
+#main #images-pdf #pdf-drop.has-images {
   min-height: auto;
   padding: 1rem;
   gap: 0.72rem;
 }
-#main
-  :is(#pages-drop:has(+ #pages-files:not(:empty)), #pdf-drop:has(+ #pdf-pages:not(:empty)))
-  .drop-art {
+#main :is(#pages-drop:has(+ #pages-files:not(:empty)), #pdf-drop.has-images) .drop-art {
   display: none;
 }
 #main .editor-mode:not(.reading) #pages-drop {
@@ -269,7 +267,7 @@
     font-size: 0.78rem;
     padding: 0.35rem 0.65rem;
   }
-  #main :is(#pdf-drop, #pages-drop, #drop:has(#prompt:not([hidden]))) {
+  #main :is(#pdf-drop:not(.has-images), #pages-drop, #drop:has(#prompt:not([hidden]))) {
     min-height: 14rem;
     padding: 1.2rem 0.85rem;
     gap: 0.76rem;

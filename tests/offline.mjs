@@ -90,6 +90,12 @@ try {
       await page.locator('#image-download').waitFor();
       assert.equal(await page.locator('#image-download').getAttribute('download'), 'converted.png');
       console.log('Offline format comparison and conversion passed.');
+      await page.goto(origin + '/tools/images-to-pdf/');
+      await page.locator('#pdf-sample').click();
+      await page.locator('#pdf-create').click();
+      await page.locator('#pdf-download').waitFor();
+      assert.match(await page.locator('#pdf-status').innerText(), /1 page/);
+      console.log('Offline photo sheet creation passed.');
     }
     await page.goto(origin + '/tools/word-character-counter/');
     await page.locator('#offline-notice').waitFor();

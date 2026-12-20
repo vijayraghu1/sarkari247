@@ -39,20 +39,51 @@ const Heading = active ? 'h1' : 'h2';
             <button class="primary" id="pdf-add">
               Choose images
             </button>
+            <button class="link" id="pdf-sample">
+              Try sample images
+            </button>
             <input type="file" multiple hidden id="pdf-picker" />
           </div>
-          <ol id="pdf-pages" aria-label="Page order"></ol>
+          <div id="pdf-preview" hidden>
+            <div class="sheet-bar">
+              <button id="pdf-prev" aria-label="Previous PDF page">
+                ←
+              </button>
+              <strong id="pdf-position" aria-live="polite"></strong>
+              <button id="pdf-next" aria-label="Next PDF page">
+                →
+              </button>
+            </div>
+            <canvas id="pdf-sheet" role="img" aria-label="PDF page preview"></canvas>
+          </div>
+          <div id="pdf-tools" class="sheet-bar" hidden>
+            <strong>Images</strong>
+            <button id="pdf-reverse">Reverse</button>
+            <button id="pdf-sort">Sort by name</button>
+            <button id="pdf-undo">Undo</button>
+          </div>
+          <ol id="pdf-pages" aria-label="Image order"></ol>
         </div>
         <div class="settings">
           <div id="pdf-layout">
+            <label for="pdf-count">Images per page</label>
+            <select id="pdf-count">
+              <option value="1">1 · Full page</option>
+              <option value="2">2 · Pair</option>
+              <option value="4">4 · Grid</option>
+              <option value="6">6 · Grid</option>
+              <option value="9">9 · Grid</option>
+            </select>
             <label for="pdf-paper">Page size</label>
             <select id="pdf-paper">
               <option value="a4">A4</option>
+              <option value="a5">A5</option>
               <option value="letter">US Letter</option>
+              <option value="legal">US Legal</option>
             </select>
             <label for="pdf-direction">Orientation</label>
             <select id="pdf-direction">
-              <option value="auto">Match each image</option>
+              <option value="auto">Auto per page</option>
               <option value="portrait">Portrait</option>
               <option value="landscape">Landscape</option>
             </select>
@@ -71,6 +102,7 @@ const Heading = active ? 'h1' : 'h2';
               <option value="cover">Fill and crop edges</option>
             </select>
           </div>
+          <p id="pdf-layout-note"></p>
           <p role="status" id="pdf-status"></p>
           <button class="primary" id="pdf-create" disabled>
             Create PDF
@@ -85,7 +117,7 @@ const Heading = active ? 'h1' : 'h2';
         </div>
       </div>
       <p class="notice">
-        Up to 20 images, 12 MB and 12 megapixels each. One still image per page. Images are
+        Up to 20 images, 12 MB and 12 megapixels each. Only the displayed frame is used. Images are
         converted to JPEG with a white background. The combined JPEG limit is 50 MB.
       </p>
     </div>

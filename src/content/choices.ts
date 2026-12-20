@@ -6,7 +6,7 @@ export const choices: Record<string, [input: string, output: string]> = {
   T04: ['Images such as HEIC, PNG, JPG or WebP', 'JPEG, PNG or WebP, individually or in a ZIP'],
   T05: ['Two to ten static PDFs', 'One PDF in the chosen page order'],
   T06: ['A PDF and the page numbers to keep', 'One extract or a ZIP of separate PDFs'],
-  T07: ['Up to 20 photos in reading order', 'One PDF with one photo per page'],
+  T07: ['Up to 20 photos in reading order', 'One PDF with 1, 2, 4, 6 or 9 photos per page'],
   T08: ['PDF pages to rearrange, rotate or remove', 'A new PDF in the revised order'],
   T09: ['A draft, including spaces and line breaks', 'Word, character and Unicode counts'],
   T10: ['Pasted text with extra spaces or blank lines', 'Cleaned text to review and copy'],
