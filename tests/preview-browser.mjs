@@ -98,7 +98,15 @@ try {
       assert.equal(await page.locator('.category-links a').count(), data.mainEntity.numberOfItems);
       await accessibility();
     }
+    if (path.startsWith('/workflows/')) await accessibility();
     if (path.startsWith('/tools/') && path !== '/tools/') {
+      assert.equal(await page.locator('#guide-summary').innerText(), data.description);
+      assert(await page.locator('#guide-input').isVisible());
+      assert(await page.locator('#guide-output').isVisible());
+      assert.equal(
+        new URL(data.relatedLink[0]).pathname,
+        await page.locator('#guide-route').getAttribute('href'),
+      );
       assert(await page.locator('#guide').isVisible());
       assert(await page.locator('#guide-answer').isVisible());
       assert.equal(
@@ -119,6 +127,10 @@ try {
   await page.locator('#search').fill('join pdf');
   await page.keyboard.press('Enter');
   await page.locator('#pages-title').waitFor();
+  assert.equal(
+    await page.locator('#guide-route').getAttribute('href'),
+    '/workflows/combine-documents/',
+  );
   await click('#switch-tool');
   await page.locator('#quick-query').fill('json');
   await page.keyboard.press('ArrowDown');

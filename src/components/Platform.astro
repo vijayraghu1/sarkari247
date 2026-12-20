@@ -1,6 +1,7 @@
 ---
 import { categories, categoryFor } from '../content/categories';
 import { toolHelp } from '../content/tool-help';
+import { choices, routeFor } from '../content/choices';
 import Footer from './Footer.astro';
 import { guides, pageFor, byId, featuredTools } from '../content/search';
 import Age from './Age.astro';
@@ -301,6 +302,12 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         </div>
       </nav>
       <section class="wrap guide" id="site-summary" hidden={isDirectory}>
+        <h2>Free tools that run in your browser</h2>
+        <p>
+          Sarkari247 processes your files on this device. You can use all {guides.length} tools
+          without an account. Start with a task below or browse{' '}
+          <a href="/tools/">the full directory</a>.
+        </p>
         <h2>Choose the right tool for an upload</h2>
         <p>
           For a photo with fixed dimensions, start with{' '}
@@ -319,8 +326,9 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
           <a href="/privacy/">How local processing works</a>
         </p>
         <div class="related">
-          <a href="/tools/">Browse all tools</a>
-          <a href="/workflows/">Step-by-step workflows</a>
+          <a href="/workflows/photo-size-and-format/">Photo dimensions and file size</a>
+          <a href="/workflows/searchable-pdf/">Searchable scans</a>
+          <a href="/workflows/">All step-by-step guides</a>
         </div>
       </section>
       <section class="wrap guide" id="directory-summary" hidden={!isDirectory}>
@@ -378,6 +386,17 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         / <span id="guide-name">{guide?.name}</span>
       </nav>
       <noscript>Enable JavaScript to run this tool on your device.</noscript>
+      <p id="guide-summary">{guide?.description}</p>
+      <dl class="guide-facts">
+        <div>
+          <dt>What you need</dt>
+          <dd id="guide-input">{guide && choices[guide.id]![0]}</dd>
+        </div>
+        <div>
+          <dt>What you get</dt>
+          <dd id="guide-output">{guide && choices[guide.id]![1]}</dd>
+        </div>
+      </dl>
       <h2 id="guide-heading">How to use {guide?.name}</h2>
       <ol>
         {guide?.steps.map((step) => (
@@ -390,6 +409,13 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
       <p id="guide-limit">{guide?.limit}</p>
       <h2 id="guide-question">{guide && toolHelp[guide.id]![0]}</h2>
       <p id="guide-answer">{guide && toolHelp[guide.id]![1]}</p>
+      <p class="guide-next">
+        Step-by-step guide ·{' '}
+        <a id="guide-route" href={guide && routeFor(guide.id).path} target="_blank" rel="noopener">
+          {guide && routeFor(guide.id).name}
+        </a>{' '}
+        (opens in a new tab)
+      </p>
       <h2>Related tools</h2>
       <div class="related">
         {guide?.related.map((id) => (

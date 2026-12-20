@@ -4,6 +4,7 @@ import GuideHeader from '../components/GuideHeader.astro';
 import Footer from '../components/Footer.astro';
 import { infoPages } from '../content/info';
 import { byId } from '../content/search';
+import { paths } from '../content/choices';
 export function getStaticPaths() {
   return infoPages.map((page) => ({ params: { info: page.path.split('/')[1]! }, props: { page } }));
 }
@@ -24,6 +25,25 @@ const tasks = [
       <a href="/">Home</a> / {page.name}
     </nav>
     <h1>{page.name}</h1>
+    {page.path === '/workflows/' && (
+      <>
+        <p>
+          Choose a task for a worked example, the tools to use at each step and a final check before
+          you submit.
+        </p>
+        <ul class="route-links">
+          {paths.map((route) => (
+            <li>
+              <a href={route.path}>
+                {route.name}
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <h2>Quick instructions</h2>
+      </>
+    )}
     {page.sections.map(([title, body], index) => (
       <section>
         <h2>{title}</h2>

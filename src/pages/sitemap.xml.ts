@@ -1,8 +1,9 @@
 import { categories } from '../content/categories';
 import { base, home, directory, guides } from '../content/search';
 import { infoPages } from '../content/info';
+import { paths } from '../content/choices';
 export function GET() {
-  const urls = [home, directory, ...categories, ...guides, ...infoPages]
+  const urls = [home, directory, ...categories, ...guides, ...infoPages, ...paths]
     .map((p) => '<url><loc>' + base + p.path + '</loc></url>')
     .join('');
   return new Response(

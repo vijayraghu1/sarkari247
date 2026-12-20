@@ -6,6 +6,7 @@ import GuideHeader from '../../components/GuideHeader.astro';
 import Footer from '../../components/Footer.astro';
 import { categories } from '../../content/categories';
 import { byId } from '../../content/search';
+import { paths } from '../../content/choices';
 export function getStaticPaths() {
   return categories.map((group) => ({
     params: { category: group.path.split('/')[2]! },
@@ -81,6 +82,15 @@ const advice: Record<string, string[][]> = {
     </nav>
     <h1>{group.name}</h1>
     <p>{group.description}</p>
+    <div class="related">
+      {paths
+        .filter((p) => p.ids.some((id) => group.ids.includes(id)))
+        .map((p) => (
+          <a href={p.path}>
+            {p.name} <span aria-hidden="true">→</span>
+          </a>
+        ))}
+    </div>
     <ul class="category-links">
       {group.ids.map((id: string) => {
         const tool = byId(id);

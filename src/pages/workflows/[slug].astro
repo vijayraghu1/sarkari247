@@ -1,0 +1,47 @@
+---
+import Site from '../../layouts/Site.astro';
+import GuideHeader from '../../components/GuideHeader.astro';
+import Footer from '../../components/Footer.astro';
+import { walkthroughs } from '../../content/workflow-guides';
+import { byId } from '../../content/search';
+export function getStaticPaths() {
+  return walkthroughs.map(({ slug, page, lesson }) => ({
+    params: { slug },
+    props: { page, lesson },
+  }));
+}
+const { page, lesson } = Astro.props;
+---
+
+<Site page={page}>
+  <GuideHeader />
+  <main class="wrap guide">
+    <nav aria-label="Breadcrumb">
+      <a href="/">Home</a> / <a href="/workflows/">Workflows</a> / {page.name}
+    </nav>
+    <h1>{page.name}</h1>
+    <p>{lesson.example}</p>
+    {lesson.steps.map(([title, text, ...ids], index) => (
+      <section class="route-step">
+        <h2>
+          {index + 1}. {title}
+        </h2>
+        <p>{text}</p>
+        <div class="related">
+          {ids.map((id) => (
+            <a href={byId(id).path}>
+              {byId(id).name} <span aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <h2>Final check</h2>
+    <p>{lesson.check}</p>
+    <div class="related">
+      <a href="/workflows/">More step-by-step guides</a>
+      <a href="/privacy/">How local processing works</a>
+    </div>
+  </main>
+  <Footer />
+</Site>

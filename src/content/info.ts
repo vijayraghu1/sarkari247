@@ -91,9 +91,9 @@ export const infoPages: (Page & { sections: string[][] })[] = [
   {
     path: '/workflows/',
     name: 'Tool workflows',
-    title: 'Prepare Photos, PDFs, Signatures & Text for Online Forms',
+    title: 'Step-by-Step Guides for Photos, PDFs and Online Forms',
     description:
-      'Prepare application photos and signatures, combine documents, convert photos to PDF and check text limits with five step-by-step workflows.',
+      'Follow worked examples for photo uploads, searchable scans, PDF forms, document order, age cut-offs, percentages and character limits.',
     sections: [
       [
         'Prepare an application photo',

@@ -1,5 +1,6 @@
 import { categoryFor } from '../content/categories';
 import { toolHelp } from '../content/tool-help';
+import { choices, routeFor } from '../content/choices';
 import { base, byId, guides, pageFor, schema, viewFor } from '../content/search';
 const get = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 export function address(view: string) {
@@ -61,6 +62,13 @@ export function updatePage(view: string) {
   get('#guide-question').textContent = question;
   get('#guide-answer').textContent = answer;
   get('#guide-name').textContent = guide.name;
+  get('#guide-summary').textContent = guide.description;
+  const [input, output] = choices[guide.id]!;
+  get('#guide-input').textContent = input;
+  get('#guide-output').textContent = output;
+  const route = routeFor(guide.id);
+  get('#guide-route').textContent = route.name;
+  get('#guide-route').setAttribute('href', route.path);
   get('#guide-heading').textContent = 'How to use ' + guide.name;
   get('#guide-example').textContent = guide.example;
   get('#guide-limit').textContent = guide.limit;

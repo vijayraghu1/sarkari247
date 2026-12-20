@@ -78,6 +78,61 @@
 .guide ol {
   padding-left: 1.35rem;
 }
+#guide-summary,
+.guide-next,
+.guide-facts {
+  margin-top: 1.25rem;
+}
+.guide-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.guide-facts dt {
+  font-weight: 650;
+  color: var(--ink);
+}
+.guide-facts dd {
+  margin: 0.15rem 0 0;
+  color: var(--text);
+}
+.guide-next {
+  font-size: 0.94rem;
+}
+.guide .guide-next a {
+  font-weight: 600;
+}
+.guide .route-links {
+  list-style: none;
+  padding: 0;
+}
+.guide .route-links li {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.guide .route-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 0;
+  font-weight: 600;
+}
+.route-links a:hover {
+  text-decoration: underline;
+}
+.guide .route-step {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1rem;
+}
+.route-step p + p {
+  margin-top: 0.75rem;
+}
+.guide .route-step a {
+  font-weight: 600;
+}
 .guide .related {
   margin-top: 0.6rem;
 }

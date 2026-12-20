@@ -1,4 +1,5 @@
 import { categories, categoryFor } from './categories';
+import { paths, routeFor } from './choices';
 export const base = 'https://sarkari247.com';
 export type Page = { path: string; title: string; description: string; name: string };
 export type Guide = Page & {
@@ -502,6 +503,13 @@ export function schema(page: Page) {
     url,
     description: page.description,
     inLanguage: 'en',
+    publisher: {
+      '@type': 'Person',
+      '@id': base + '/#creator',
+      name: 'Vijay Raghuwanshi',
+      url: base + '/about/',
+    },
+    isAccessibleForFree: true,
   };
   if (page.path === '/')
     return {
@@ -512,10 +520,12 @@ export function schema(page: Page) {
     };
   const guide = guides.find((g) => g.path === page.path);
   const category = categories.find((c) => c.path === page.path);
+  const route = paths.find((p) => p.path === page.path);
   const items = [
     home,
     ...(guide || category ? [directory] : []),
     ...(guide ? [categoryFor(guide.id)] : []),
+    ...(route ? [{ path: '/workflows/', name: 'Workflows' }] : []),
     page,
   ];
   const breadcrumb = {
@@ -527,12 +537,30 @@ export function schema(page: Page) {
       item: base + item.path,
     })),
   };
-  const entries = category?.ids.map(byId) ?? (page.path === directory.path ? guides : undefined);
+  const entries =
+    category?.ids.map(byId) ??
+    (page.path === directory.path ? guides : page.path === '/workflows/' ? paths : undefined);
   return {
     ...common,
+    '@id': url + '#page',
     '@type': entries ? 'CollectionPage' : page.path === '/about/' ? 'AboutPage' : 'WebPage',
     isPartOf: site,
     breadcrumb,
+    ...(guide
+      ? {
+          relatedLink: [
+            base + routeFor(guide.id).path,
+            ...guide.related.map((id) => base + byId(id).path),
+          ],
+          hasPart: {
+            '@type': 'HowTo',
+            name: 'How to use ' + guide.name,
+            description: guide.description,
+            step: guide.steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text })),
+          },
+        }
+      : {}),
+    ...(route ? { relatedLink: route.ids.map((id) => base + byId(id).path) } : {}),
     ...(entries
       ? {
           mainEntity: {

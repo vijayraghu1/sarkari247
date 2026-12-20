@@ -38,6 +38,15 @@ for (const required of [
   assert(assets.includes(required), 'Missing ' + required);
 }
 const base = 'https://sarkari247.com';
+// Keep the deployment static and within the Workers Free asset limits.
+const config = readFileSync('wrangler.jsonc', 'utf8');
+assert(
+  !/"(?:main|run_worker_first|binding|services|d1_databases|kv_namespaces|r2_buckets)"\s*:/.test(
+    config,
+  ),
+);
+assert.match(config, /"directory"\s*:\s*"\.\/dist"/);
+assert(assets.length <= 20000, 'Too many files for the static deployment');
 const sitemapIndex = readFileSync('dist/sitemap-index.xml', 'utf8');
 assert(sitemapIndex.includes('<sitemap><loc>' + base + '/sitemap.xml</loc></sitemap>'));
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
@@ -64,9 +73,10 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|workflows|tools(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline(?:-documents)?\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
+    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|(?:workflows|tools)(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline(?:-documents)?\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
+  assert(data.length <= 25 * 1024 * 1024, 'Static asset too large ' + path);
   digest.update(path).update('\0').update(data);
   if (path.startsWith('_astro/offline-')) {
     assert(data.length < 801000 && data.toString().startsWith('assets["/_astro/'));
@@ -133,6 +143,14 @@ for (const path of assets) {
         html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1] ?? 'null',
       );
       assert.equal(schema.url, url);
+      assert.equal(schema.isAccessibleForFree, true);
+      assert.equal(schema.publisher.name, 'Vijay Raghuwanshi');
+      for (const related of schema.relatedLink ?? []) {
+        assert(
+          urls.includes(related) && html.includes('href="' + related.slice(base.length) + '"'),
+          related,
+        );
+      }
       assert.match(html, /rel="preload" [^>]*as="font"/);
       assert(html.includes('property="og:title" content="' + title + '"'), path);
       assert(html.includes('name="twitter:description" content="' + description + '"'), path);
@@ -156,6 +174,10 @@ for (const path of assets) {
         else assert.deepEqual(list.sort(), tools);
       }
       if (tools.includes(url)) {
+        assert.match(html, /id="guide-input">[^<]+<\/dd>/);
+        assert.match(html, /id="guide-output">[^<]+<\/dd>/);
+        assert.equal(schema.hasPart.step.length, 3);
+        assert.match(html, /id="guide-route" href="\/workflows\/[a-z-]+\//);
         assert.match(html, /id="guide-question">[^<]+<\/h2>/);
         assert.match(html, /id="guide-answer">[^<]+<\/p>/);
       }

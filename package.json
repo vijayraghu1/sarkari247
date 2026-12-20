@@ -21,6 +21,7 @@
     "build": "astro build",
     "test": "vitest run",
     "test:dist": "node scripts/check-dist.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "test:browser": "node tests/preview-browser.mjs",
     "verify": "npm run format:check && npm run lint && npm run check && npm test && npm run build && npm run test:dist"
   },
