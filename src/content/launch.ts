@@ -83,7 +83,15 @@ export const catalog = [
     'purple',
     'jpg jpeg png webp photo heic heif avif gif bmp tiff transparent background convert batch zip bulk',
   ],
-  ['T06', 'Split & Extract PDF', 'PDF', 'Save selected pages.', 'split', 'red', 'separate range'],
+  [
+    'T06',
+    'Split & Extract PDF',
+    'PDF',
+    'Extract pages or split into parts.',
+    'split',
+    'red',
+    'separate range divide every n pages odd even chapters zip',
+  ],
   [
     'T08',
     'PDF Page Organizer',

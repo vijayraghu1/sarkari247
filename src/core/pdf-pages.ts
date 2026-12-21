@@ -48,6 +48,7 @@ export type PdfJob = {
   mode: PdfMode | 'wordPdf';
   word?: { pages: string[]; lines: boolean; breaks: boolean };
   separate: boolean;
+  partLengths?: number[];
   numbers: boolean;
   mark: string;
   positions?: ScanWord[][];

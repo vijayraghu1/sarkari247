@@ -22,7 +22,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T06: [
     'How do I remove a cover page from a 12-page file?',
-    'Enter 2-12 and keep the separate files option off. The download will contain the remaining eleven pages in one document. Use separate files only if you want a ZIP.',
+    'Enter 2-12 and choose One PDF. You will get the other eleven pages in one file. To save them in smaller groups, choose Every N pages and set the group size.',
   ],
   T07: [
     'Why are there white borders around my photo?',

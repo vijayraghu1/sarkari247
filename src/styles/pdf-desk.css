@@ -30,6 +30,113 @@
 .pages-layout .age-inputs {
   padding: 1.2rem;
 }
+#pages-separate-wrap {
+  margin-bottom: 1rem;
+}
+#split-shortcuts {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: -0.4rem 0 1rem;
+}
+#split-shortcuts button {
+  flex: 1;
+  min-height: 42px;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--line);
+  color: var(--blue);
+  background: var(--paper);
+}
+#split-shortcuts button:disabled {
+  color: var(--text);
+  opacity: 0.65;
+}
+#split-modes {
+  display: grid;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr));
+  gap: 0.5rem;
+}
+#split-modes legend {
+  font-weight: 650;
+  padding: 0;
+  margin-bottom: 0.55rem;
+}
+#split-modes label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  min-height: 46px;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.6rem;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+#split-modes input {
+  margin: 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--blue);
+}
+#split-modes label:has(:checked) {
+  color: var(--blue);
+  background: var(--ice);
+  border-color: var(--blue);
+}
+#split-step-wrap {
+  display: block;
+  margin-top: 0.9rem;
+}
+#split-hint {
+  font-size: 0.89rem;
+  margin: 0.75rem 0;
+}
+#split-output {
+  background: var(--ice);
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+}
+#split-summary.bad {
+  color: var(--warn);
+}
+#pages-range[aria-invalid],
+#split-step[aria-invalid] {
+  border-color: var(--warn);
+}
+#split-parts {
+  list-style: none;
+  max-height: 9.5rem;
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+}
+#split-parts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+#split-parts span {
+  white-space: nowrap;
+}
+#split-parts bdi {
+  text-align: right;
+}
+#pages-grid .split-skipped img {
+  opacity: 0.4;
+}
+#pages-grid .split-skipped strong {
+  text-decoration: line-through;
+}
 #pages-plan {
   margin-bottom: 1rem;
   border: 1px solid var(--line);

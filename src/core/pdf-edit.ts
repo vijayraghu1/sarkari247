@@ -321,16 +321,30 @@ export async function writePages(job: PdfJob) {
       throw new Error('Output verification failed.');
     return data;
   }
-  if (job.mode === 'split' && job.separate && pages.length > 1) {
+  if (job.mode === 'split' && (job.separate || job.partLengths)) {
+    const lengths = job.separate ? pages.map(() => 1) : job.partLengths!;
+    if (
+      lengths.length > pages.length ||
+      lengths.some((n) => !Number.isSafeInteger(n) || n < 1) ||
+      lengths.reduce((sum, n) => sum + n, 0) !== pages.length
+    )
+      throw new Error('Choose valid split sizes for the selected pages.');
+    if (lengths.length === 1)
+      return new Blob([new Uint8Array(await build(pages))], { type: 'application/pdf' });
     const items: Record<string, Uint8Array> = {};
-    let total = 0;
-    for (const [i, page] of pages.entries()) {
-      const data = await build([page]);
+    let total = 0,
+      offset = 0;
+    for (const [i, length] of lengths.entries()) {
+      const data = await build(pages.slice(offset, offset + length));
+      offset += length;
       total += data.length;
       if (total > 60000000) throw new Error('Select fewer pages to keep the ZIP under 60 MB.');
-      items['page-' + String(i + 1).padStart(3, '0') + '.pdf'] = data;
+      items[(job.separate ? 'page-' : 'part-') + String(i + 1).padStart(3, '0') + '.pdf'] = data;
     }
-    return new Blob([new Uint8Array(zipSync(items, { level: 0 }))], { type: 'application/zip' });
+    const archive = zipSync(items, { level: 0 });
+    if (archive.byteLength > 60000000)
+      throw new Error('Select fewer pages to keep the ZIP under 60 MB.');
+    return new Blob([new Uint8Array(archive)], { type: 'application/zip' });
   }
   return new Blob([new Uint8Array(await build(pages))], { type: 'application/pdf' });
 }

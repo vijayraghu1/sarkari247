@@ -121,6 +121,15 @@ try {
       await page.locator('#pages-download').waitFor();
       assert.match(await page.locator('#pages-status').innerText(), /6 pages/);
       console.log('Offline duplex merge passed.');
+      await page.goto(origin + '/tools/split-extract-pdf/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#pages-grid li').nth(6).waitFor();
+      await page.locator('[name=split-mode][value=fixed]').check();
+      await page.locator('#split-step').fill('3');
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor();
+      assert.match(await page.locator('#pages-download').getAttribute('download'), /\.zip$/);
+      console.log('Offline split passed.');
       await ocrChecks(
         page,
         origin,

@@ -201,7 +201,8 @@ export async function editingChecks(page, origin, fit, accessibility) {
   assert.equal(await el('margin').inputValue(), '0');
   await mode('split');
   await el('range').fill('0');
-  await el('run').click();
+  assert(await el('run').isDisabled());
+  assert.equal(await el('range').getAttribute('aria-invalid'), 'true');
   assert(await el('download').isHidden());
   await el('range').fill('2-3, 5');
   assert.deepEqual(await widths(await download()), [

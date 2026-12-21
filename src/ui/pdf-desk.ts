@@ -20,7 +20,7 @@ const hints: Record<PdfMode, string> = {
     'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
   merge: 'Add at least two PDFs. Choose pages from each file or alternate pages from two scans.',
   organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
-  split: 'Select ranges to extract a PDF or save individual pages in a ZIP.',
+  split: 'Choose pages in the order you want. Multiple PDFs download together as a ZIP.',
   pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
   ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
   pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
@@ -29,7 +29,7 @@ const hints: Record<PdfMode, string> = {
   stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
-type SampleJob = { mergeSample: true };
+type SampleJob = { sample: 'merge' | 'split' };
 export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
@@ -91,8 +91,33 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   let previewTask: AbortController | undefined,
     previewLimit = 12;
   const chosen = new Set<Sheet>();
+  let split: ReturnType<typeof import('./split-output').attachSplit> | undefined;
+  let loadingSplit = false;
+  function updateSplit() {
+    if (mode !== 'split') return;
+    if (split) return split.render(pages.length);
+    btn('run').disabled = true;
+    if (loadingSplit) return;
+    loadingSplit = true;
+    void import('./split-output')
+      .then(({ attachSplit }) => {
+        split = attachSplit(
+          () => {
+            refresh();
+            updateSplit();
+          },
+          () => pages.flatMap((p, i) => (chosen.has(p) ? [i] : [])),
+        );
+        updateSplit();
+      })
+      .catch(() => {
+        loadingSplit = false;
+        if (mode === 'split') note('Split controls unavailable. Reload to retry.', true);
+      });
+  }
   let dragging: Sheet | undefined;
   function selection() {
+    btn('use-checked').hidden = mode !== 'split';
     get('selection').hidden = !chosen.size;
     get('chosen').textContent = chosen.size + ' selected';
     btn('remove').disabled = chosen.size >= pages.length;
@@ -105,26 +130,30 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     pages = pages.filter((p) => !chosen.has(p));
     pages.splice(position, 0, ...moving);
   }
-  function groupAction(action: () => void) {
+  function groupAction(action: () => void, keepRange = false) {
     if (task || !chosen.size) return;
     record();
     action();
-    range.value = '';
+    if (!keepRange) range.value = '';
     render();
   }
   btn('move').onclick = () => groupAction(() => moveGroup(field('position').valueAsNumber - 1));
   btn('turn').onclick = () =>
-    groupAction(() => chosen.forEach((p) => (p.turn = (p.turn + 90) % 360)));
+    groupAction(() => chosen.forEach((p) => (p.turn = (p.turn + 90) % 360)), mode === 'split');
   btn('remove').onclick = () =>
     groupAction(() => {
       pages = pages.filter((p) => !chosen.has(p));
     });
-  btn('deselect').onclick = () => {
+  function clearChecks() {
     chosen.clear();
     selection();
     get('grid')
       .querySelectorAll('input')
       .forEach((el) => (el.checked = false));
+  }
+  btn('deselect').onclick = () => {
+    clearChecks();
+    if (mode === 'split') split?.useChecked();
   };
   btn('jump').onclick = () => get('mode').focus();
   btn('review-order').onclick = () => {
@@ -219,6 +248,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     name: string,
     change: () => void,
     disabled = false,
+    keepRange = false,
   ) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -229,14 +259,15 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       if (task) return;
       record();
       change();
-      range.value = '';
+      if (!keepRange) range.value = '';
       render();
     };
     parent.append(el);
   }
   function render() {
     plan.close();
-    btn('sample').hidden = mode !== 'merge' || !!files.length;
+    btn('sample').hidden = (mode !== 'merge' && mode !== 'split') || !!files.length;
+    btn('sample').textContent = mode === 'split' ? 'Try a sample PDF' : 'Try two sample PDFs';
     btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
     const editor = mode === 'annotate';
@@ -315,6 +346,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           if (choose.checked) chosen.add(p);
           else chosen.delete(p);
           selection();
+          if (mode === 'split') split?.useChecked();
         };
         row.append(choose, label);
         row.draggable = true;
@@ -349,9 +381,16 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           () => move(1),
           number === pages.length,
         );
-        button(actions, '↻', 'Rotate page ' + number, () => {
-          p.turn = (p.turn + 90) % 360;
-        });
+        button(
+          actions,
+          '↻',
+          'Rotate page ' + number,
+          () => {
+            p.turn = (p.turn + 90) % 360;
+          },
+          false,
+          mode === 'split',
+        );
         button(
           actions,
           'Duplicate',
@@ -370,6 +409,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         return row;
       }),
     );
+    updateSplit();
     void previews();
   }
   async function previews() {
@@ -417,6 +457,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     }
   }
   function stop() {
+    get('separate-wrap').inert = false;
     plan.close();
     task?.abort();
     task = undefined;
@@ -428,6 +469,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   async function work(fn: (signal: AbortSignal) => Promise<void>) {
     if (task) return;
+    get('separate-wrap').inert = true;
     refresh();
     const current = new AbortController();
     task = current;
@@ -462,8 +504,9 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     if (!incoming.length && !sample) return;
     return work(async (signal) => {
       if (sample) {
-        note('Preparing two sample scans…');
-        incoming = (await process({ mergeSample: true }, signal)).samples;
+        note('Preparing sample…');
+        incoming = (await process({ sample: mode === 'split' ? 'split' : 'merge' }, signal))
+          .samples;
         signal.throwIfAborted();
       }
       if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
@@ -534,6 +577,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function show(next: PdfMode) {
     if (mode !== next) {
+      split?.reset();
       stop();
       refresh();
       range.value = '';
@@ -626,7 +670,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     field('fade').value = '0.3';
     field('start').value = '1';
     field('numbers').checked = true;
-    field('separate').checked = false;
+    split?.reset();
     get<HTMLSelectElement>('quality').selectedIndex = get<HTMLSelectElement>('type').selectedIndex =
       0;
     render();
@@ -708,7 +752,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   btn('run').onclick = () =>
     void work(async (signal) => {
       const request = job();
-      const selected = pageNumbers(get('range-wrap').hidden ? '' : range.value, pages.length);
+      const plan = mode === 'split' ? split?.plan() : undefined;
+      const selected =
+        plan?.selected ?? pageNumbers(get('range-wrap').hidden ? '' : range.value, pages.length);
+      if (plan) request.partLengths = plan.lengths;
       if (mode === 'layout') {
         const number = (id: string) => field(id).valueAsNumber;
         request.layout = {
@@ -1003,14 +1050,17 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     'dpi',
     'target',
     'language',
-    'range',
     'type',
     'quality',
     'mark',
     'numbers',
-    'separate',
   ])
     get(id).oninput = refresh;
+  range.oninput = () => {
+    if (mode === 'split' && chosen.size) clearChecks();
+    refresh();
+    updateSplit();
+  };
   window.addEventListener('pagehide', reset);
   return {
     show,

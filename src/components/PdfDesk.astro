@@ -75,6 +75,9 @@ const Heading = mode ? 'h1' : 'h2';
         <button id="pages-move">Move</button>
         <button id="pages-turn">Rotate</button>
         <button id="pages-remove">Remove</button>
+        <button id="pages-use-checked" hidden>
+          Review output
+        </button>
         <button id="pages-deselect">Deselect</button>
       </div>
       <ol id="pages-grid" tabindex="-1" aria-label="Page order"></ol>
@@ -146,12 +149,58 @@ const Heading = mode ? 'h1' : 'h2';
           type="text"
           placeholder="All pages or 1-3, 5"
           autocomplete="off"
-          maxlength="500"
+          maxlength="1500"
         />
       </div>
-      <label class="diff-option" id="pages-separate-wrap">
-        <input type="checkbox" id="pages-separate" /> Separate PDF per page (ZIP)
-      </label>
+      <div id="pages-separate-wrap" hidden>
+        <div id="split-shortcuts" role="group" aria-label="Choose pages">
+          <button type="button" id="split-all">
+            All
+          </button>
+          <button type="button" id="split-odd">
+            Odd
+          </button>
+          <button type="button" id="split-even">
+            Even
+          </button>
+        </div>
+        <fieldset id="split-modes">
+          <legend>Save as</legend>
+          <label>
+            <input type="radio" name="split-mode" value="single" checked />
+            One PDF
+          </label>
+          <label>
+            <input type="radio" name="split-mode" value="pages" id="pages-separate" />
+            One per page
+          </label>
+          <label>
+            <input type="radio" name="split-mode" value="fixed" />
+            Every N pages
+          </label>
+          <label>
+            <input type="radio" name="split-mode" value="ranges" />
+            One per range
+          </label>
+        </fieldset>
+        <label id="split-step-wrap" hidden>
+          Pages per PDF
+          <input
+            id="split-step"
+            type="number"
+            min="1"
+            max={maxPdfPages}
+            step="1"
+            value="2"
+            inputmode="numeric"
+          />
+        </label>
+        <p id="split-hint"></p>
+        <div id="split-output" hidden>
+          <strong id="split-summary" role="status"></strong>
+          <ol id="split-parts" aria-label="Output files"></ol>
+        </div>
+      </div>
       <div id="pages-compress">
         <label for="pages-policy">Compression method</label>
         <select id="pages-policy">

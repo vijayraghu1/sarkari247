@@ -5,10 +5,10 @@ import { unpackDocx } from '../core/docx';
 import { fillForm, type FormJob } from '../core/pdf-form';
 import { PDFDocument, rgb } from 'pdf-lib';
 
-async function sampleScan(back: boolean) {
+async function sampleScan(back: boolean, split = false) {
   const doc = await PDFDocument.create();
   const ink = back ? rgb(0.03, 0.39, 0.36) : rgb(0.12, 0.27, 0.76);
-  for (const n of back ? [6, 4, 2] : [1, 3, 5]) {
+  for (const n of split ? [1, 2, 3, 4, 5, 6, 7] : back ? [6, 4, 2] : [1, 3, 5]) {
     const page = doc.addPage([360, 480]);
     page.drawRectangle({ x: 0, y: 320, width: 360, height: 160, color: ink });
     page.drawText('SARKARI247    /    SAMPLE SCAN', {
@@ -17,30 +17,44 @@ async function sampleScan(back: boolean) {
       size: 12,
       color: rgb(1, 1, 1),
     });
-    page.drawText(back ? 'Back sides' : 'Front sides', {
+    page.drawText(split ? 'Split & extract' : back ? 'Back sides' : 'Front sides', {
       x: 28,
       y: 355,
       size: 38,
       color: rgb(1, 1, 1),
     });
     page.drawText('0' + n, { x: 28, y: 150, size: 120, color: ink });
-    page.drawText('Sheet ' + Math.ceil(n / 2) + ' of 3', { x: 32, y: 105, size: 20, color: ink });
-    page.drawText('Read the merged pages from 01 to 06.', { x: 32, y: 40, size: 14 });
+    page.drawText(split ? 'Page ' + n + ' of 7' : 'Sheet ' + Math.ceil(n / 2) + ' of 3', {
+      x: 32,
+      y: 105,
+      size: 20,
+      color: ink,
+    });
+    page.drawText(split ? 'Try splitting every 3 pages.' : 'Read the merged pages from 01 to 06.', {
+      x: 32,
+      y: 40,
+      size: 14,
+    });
   }
   return new File(
     [new Uint8Array(await doc.save())],
-    back ? 'Backs (reversed).pdf' : 'Fronts.pdf',
+    split ? 'Seven pages.pdf' : back ? 'Backs (reversed).pdf' : 'Fronts.pdf',
     { type: 'application/pdf' },
   );
 }
 globalThis.onmessage = async ({
   data,
 }: MessageEvent<
-  PdfJob | FormJob | { mergeSample: true } | { unpack: File } | { checkPdf: File }
+  PdfJob | FormJob | { sample: 'merge' | 'split' } | { unpack: File } | { checkPdf: File }
 >) => {
   try {
-    if ('mergeSample' in data) {
-      globalThis.postMessage({ samples: [await sampleScan(false), await sampleScan(true)] });
+    if ('sample' in data) {
+      globalThis.postMessage({
+        samples:
+          data.sample === 'split'
+            ? [await sampleScan(false, true)]
+            : [await sampleScan(false), await sampleScan(true)],
+      });
       return;
     }
     if ('checkPdf' in data) {
