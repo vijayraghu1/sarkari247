@@ -10,7 +10,15 @@ export const catalog = [
     'purple',
     'shrink photo batch zip jpg jpeg jfif png webp heic heif avif gif bmp tiff tif ico svg psd jxl jp2 raw dng kb reduce 20kb',
   ],
-  ['T05', 'Merge PDF', 'PDF', 'Combine PDF files.', 'copy', 'red', 'join combine documents'],
+  [
+    'T05',
+    'Merge PDF',
+    'PDF',
+    'Combine files or selected pages.',
+    'copy',
+    'red',
+    'join combine documents alternate interleave duplex scans odd even page ranges',
+  ],
   [
     'T13',
     'Age Calculator',

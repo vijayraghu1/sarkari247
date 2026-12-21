@@ -18,7 +18,7 @@ const hints: Record<PdfMode, string> = {
     'Add marks to static PDFs. Save and choose Continue with this PDF to carry marks into another tool.',
   layout:
     'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
-  merge: 'Add at least two PDFs. Move files or pages into the order you want.',
+  merge: 'Add at least two PDFs. Choose pages from each file or alternate pages from two scans.',
   organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
   split: 'Select ranges to extract a PDF or save individual pages in a ZIP.',
   pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
@@ -29,6 +29,8 @@ const hints: Record<PdfMode, string> = {
   stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
+type SampleJob = { mergeSample: true };
+export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
 export function runPdfTask(
@@ -40,12 +42,16 @@ export function runPdfTask(
   signal: AbortSignal,
 ): Promise<{ parts: import('../core/docx').Parts }>;
 export function runPdfTask(
-  job: PdfJob | FormJob | { unpack: File } | { checkPdf: File },
+  job: PdfJob | FormJob | SampleJob | { unpack: File } | { checkPdf: File },
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
   return new Promise<
-    PdfResult | FormResult | { parts: import('../core/docx').Parts } | { count: number }
+    | PdfResult
+    | FormResult
+    | { samples: File[] }
+    | { parts: import('../core/docx').Parts }
+    | { count: number }
   >((resolve, reject) => {
     const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
     const stop = () => {
@@ -127,6 +133,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   };
   const thumbs = new Map<string, string>();
   const counts = new WeakMap<File, number>();
+  const plan = document.querySelector<HTMLDialogElement>('#merge-dialog')!;
   const detached = new WeakMap<File, string>();
   let task: AbortController | undefined;
   const key = (p: Sheet) => p.file + '-' + p.index;
@@ -228,6 +235,9 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     parent.append(el);
   }
   function render() {
+    plan.close();
+    btn('sample').hidden = mode !== 'merge' || !!files.length;
+    btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
     const editor = mode === 'annotate';
     get('desk').classList.toggle('editor-mode', editor);
@@ -257,6 +267,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         const row = document.createElement('li'),
           name = document.createElement('bdi');
         name.textContent = i + 1 + '. ' + file.name + ' · ' + fileSize(file.size);
+        if (mode === 'merge') {
+          const used = pages.filter((p) => p.file === i).length;
+          name.textContent += ' · ' + used + (used === 1 ? ' page' : ' pages') + ' in output';
+        }
         if (detached.has(file))
           name.textContent += ' · Pages only (' + detached.get(file) + ' omitted)';
         row.append(name);
@@ -276,7 +290,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             .filter((p) => p.file !== i)
             .map((p) => ({ ...p, file: p.file > i ? p.file - 1 : p.file }));
           cleanup();
-          history = [];
+          if (mode !== 'merge' || !files.length) history = [];
         });
         return row;
       }),
@@ -403,10 +417,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     }
   }
   function stop() {
+    plan.close();
     task?.abort();
     task = undefined;
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run',
+      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run, #pages-plan',
     ))
       el.inert = false;
     get('cancel').hidden = true;
@@ -417,7 +432,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     const current = new AbortController();
     task = current;
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run',
+      '.pages-layout > div:first-child, .pages-layout input, .pages-layout select, #pages-run, #pages-plan',
     ))
       el.inert = true;
     get('cancel').hidden = false;
@@ -443,9 +458,14 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       firstPage: field('start').valueAsNumber,
     };
   }
-  function add(incoming: File[]) {
-    if (!incoming.length) return;
+  function add(incoming: File[], sample = false) {
+    if (!incoming.length && !sample) return;
     return work(async (signal) => {
+      if (sample) {
+        note('Preparing two sample scans…');
+        incoming = (await process({ mergeSample: true }, signal)).samples;
+        signal.throwIfAborted();
+      }
       if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
       const errors: string[] = [];
       const accepted: { source: File; count: number }[] = [];
@@ -936,6 +956,26 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     note('Cancelled.');
   };
   btn('add').onclick = () => picker.click();
+  btn('sample').onclick = () => void add([], true);
+  btn('plan').onclick = async () => {
+    const button = btn('plan');
+    button.disabled = true;
+    try {
+      const { editMerge } = await import('./merge-plan');
+      if (task || mode !== 'merge' || !files.length || get('desk').hidden) return;
+      editMerge(files, counts, pages, (draft) => {
+        record();
+        pages = draft;
+        range.value = '';
+        render();
+        btn('review-order').focus({ preventScroll: true });
+      });
+    } catch {
+      note('Page selection unavailable. Use the page controls or reload to retry.', true);
+    } finally {
+      button.disabled = false;
+    }
+  };
   picker.onchange = () => {
     void add(Array.from(picker.files ?? []));
     picker.value = '';

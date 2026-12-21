@@ -32,6 +32,9 @@ const Heading = mode ? 'h1' : 'h2';
         <button class="primary" id="pages-add">
           Choose PDFs
         </button>
+        <button class="link" id="pages-sample" hidden>
+          Try two sample PDFs
+        </button>
         <button class="link" id="pages-review-order" hidden>
           Review pages ↓
         </button>
@@ -93,6 +96,9 @@ const Heading = mode ? 'h1' : 'h2';
         ))}
       </select>
       <p id="pages-help"></p>
+      <button class="desk-tab" id="pages-plan" hidden>
+        Choose pages &amp; order
+      </button>
       <div id="pages-word" hidden>
         <label for="pages-word-source">Text source</label>
         <select id="pages-word-source">
@@ -331,4 +337,36 @@ const Heading = mode ? 'h1' : 'h2';
     without passwords, forms, signatures, comments or scripts. Check downloads before sharing.
     Bookmarks and document metadata may change.
   </p>
+  <dialog id="merge-dialog" aria-labelledby="merge-title">
+    <div>
+      <div class="merge-title">
+        <h2 id="merge-title">Choose pages &amp; order</h2>
+        <button type="button" id="merge-dismiss" class="link">
+          Cancel
+        </button>
+      </div>
+      <p>
+        Use original page numbers, for example 1-3, 5. Applying this plan replaces the current
+        order. You can undo it.
+      </p>
+      <div id="merge-sources"></div>
+      <div id="merge-order-wrap">
+        <label for="merge-order">Page order</label>
+        <select id="merge-order">
+          <option value="files">File 1, then file 2</option>
+          <option value="alternate">Alternate pages</option>
+          <option value="backs">Alternate · reverse file 2</option>
+        </select>
+        <p>
+          For double-sided scans, put the fronts first. Reverse file 2 if you scanned the backs last
+          to first.
+        </p>
+      </div>
+      <strong id="merge-status" role="status"></strong>
+      <div id="merge-preview" aria-label="Page order preview"></div>
+      <button type="button" class="primary" id="merge-apply">
+        Apply page order
+      </button>
+    </div>
+  </dialog>
 </section>

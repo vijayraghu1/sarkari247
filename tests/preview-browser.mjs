@@ -20,6 +20,7 @@ import { converterChecks, formatChecks } from './converter.mjs';
 import { checkerChecks, reportChecks } from './checker.mjs';
 import { ocrChecks } from './pdf-ocr.mjs';
 import { editingChecks } from './pdf-edit.mjs';
+import { mergeChecks } from './merge-plan.mjs';
 import { moveChecks } from './move-marks.mjs';
 import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
@@ -88,6 +89,7 @@ try {
   await formatChecks(page, origin, fit, accessibility);
   await sheetChecks(page, origin, fit, accessibility);
   await reportChecks(page, origin, fit, accessibility);
+  await mergeChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

@@ -17,8 +17,8 @@ export const toolHelp: Record<string, [string, string]> = {
     'JPEG replaces transparency with a solid colour. Preview a preset or pick a custom background. For a transparent logo or signature, choose PNG for lossless output or compare it with WebP.',
   ],
   T05: [
-    'Can I combine photos with an existing PDF?',
-    'Convert the photos to a PDF first. Add that document beside your existing PDF, check where the photo pages appear and move them into place before merging.',
+    'What happens if my two scans have different page counts?',
+    'Alternating starts with the first file and adds a page from each file in turn. Extra pages from the longer file go at the end. Review the previews for missing sides before downloading.',
   ],
   T06: [
     'How do I remove a cover page from a 12-page file?',

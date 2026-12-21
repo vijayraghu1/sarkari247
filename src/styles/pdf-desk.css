@@ -30,6 +30,106 @@
 .pages-layout .age-inputs {
   padding: 1.2rem;
 }
+#pages-plan {
+  margin-bottom: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+  width: 100%;
+  background: var(--ice);
+  color: var(--blue);
+  justify-content: center;
+}
+#merge-dialog {
+  width: min(94%, 37rem);
+  max-height: 90dvh;
+  padding: clamp(1rem, 3vw, 1.6rem);
+}
+#merge-dialog p,
+#merge-dialog small {
+  font-size: 0.9rem;
+  margin: 0.6rem 0 1rem;
+  color: var(--text);
+}
+#merge-dialog h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.merge-title,
+.merge-tools,
+#merge-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.merge-title {
+  justify-content: space-between;
+}
+.merge-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+#merge-dialog label {
+  font-weight: 600;
+  grid-column: 1/-1;
+}
+#merge-dialog :is(input, select, .merge-tools button) {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0.5rem 0.65rem;
+}
+#merge-dialog select {
+  width: 100%;
+  margin-top: 0.55rem;
+}
+#merge-dialog .merge-tools button {
+  color: var(--blue);
+  font-size: 0.9rem;
+  min-width: 44px;
+}
+#merge-dialog small:empty {
+  display: none;
+}
+#merge-dialog small:not(:empty) {
+  color: var(--warn);
+  grid-column: 1/-1;
+  margin: 0;
+}
+#merge-dialog input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+#merge-preview {
+  margin-top: 0.6rem;
+  font-size: 0.86rem;
+}
+#merge-preview span {
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.45rem;
+  background: var(--ice);
+  color: var(--blue);
+}
+@media (max-width: 32rem) {
+  #merge-dialog h2 {
+    font-size: 1.04rem;
+  }
+  #merge-dialog select {
+    font-size: 0.9rem;
+  }
+  .merge-source {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .merge-tools button {
+    flex: 1;
+  }
+}
 .print-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

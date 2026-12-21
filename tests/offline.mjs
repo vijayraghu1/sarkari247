@@ -112,6 +112,15 @@ try {
     await page.locator('#search').fill('pdf jodo');
     assert.equal(await page.locator('.card:visible').getAttribute('data-id'), 'T05');
     if (full) {
+      await page.goto(origin + '/tools/merge-pdf/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#pages-plan').click();
+      await page.locator('#merge-order').selectOption('backs');
+      await page.locator('#merge-apply').click();
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor();
+      assert.match(await page.locator('#pages-status').innerText(), /6 pages/);
+      console.log('Offline duplex merge passed.');
       await ocrChecks(
         page,
         origin,
