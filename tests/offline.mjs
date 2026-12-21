@@ -130,6 +130,14 @@ try {
       await page.locator('#pages-download').waitFor();
       assert.match(await page.locator('#pages-download').getAttribute('download'), /\.zip$/);
       console.log('Offline split passed.');
+      await page.goto(origin + '/tools/pdf-page-organizer/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#org-odd').click();
+      await page.locator('#org-keep').click();
+      assert.equal(await page.locator('#pages-grid li').count(), 3);
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor();
+      console.log('Offline organizer passed.');
       await ocrChecks(
         page,
         origin,

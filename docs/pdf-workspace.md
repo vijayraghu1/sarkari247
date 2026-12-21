@@ -1,5 +1,7 @@
 # Static PDF workspace
 
+In PDF Page Organizer, ranges, odd/even shortcuts and Shift-click use current thumbnail positions. The selection targets edits, while Save PDF exports the whole remaining list. Reverse selected swaps the selected slots without moving intervening pages. Duplicate group inserts independent copies after the last selected slot. Keep only removes the other pages. The workspace retains up to 15 page edits. A new edit clears redo, and adding documents or clearing the workspace resets both stacks. The six-page sample has positions 2–4 reversed for testing.
+
 The first sequence covers all four PDF tools in the launch blueprint plus scan compression, page images, selectable text and stamping. Operations share a file list and an ordered list of page references. Rotation, removal, duplication and reversing belong in the organizer. A mode switch reuses those edits. Use Continue with this PDF to replace the current workspace with a verified export after confirmation. Original files on disk stay untouched.
 
 ## Input and output boundaries

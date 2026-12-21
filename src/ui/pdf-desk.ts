@@ -19,7 +19,8 @@ const hints: Record<PdfMode, string> = {
   layout:
     'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
   merge: 'Add at least two PDFs. Choose pages from each file or alternate pages from two scans.',
-  organize: 'Move, rotate, duplicate or remove pages below. Save a new PDF when ready.',
+  organize:
+    'Select thumbnails or enter a range. Shift-click to select consecutive pages. Save PDF includes all remaining pages.',
   split: 'Choose pages in the order you want. Multiple PDFs download together as a ZIP.',
   pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
   ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
@@ -29,7 +30,7 @@ const hints: Record<PdfMode, string> = {
   stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
-type SampleJob = { sample: 'merge' | 'split' };
+type SampleJob = { sample: 'merge' | 'split' | 'organize' };
 export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
@@ -88,9 +89,28 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     pages: Sheet[] = [],
     mode: PdfMode = 'merge';
   let history: { files: File[]; pages: Sheet[] }[] = [];
+  let future: typeof history = [];
   let previewTask: AbortController | undefined,
     previewLimit = 12;
   const chosen = new Set<Sheet>();
+  let organizer: ReturnType<typeof import('./organizer').attachOrganizer> | undefined;
+  async function updateOrganizer() {
+    if (!organizer && mode === 'organize') {
+      try {
+        const { attachOrganizer } = await import('./organizer');
+        organizer ??= attachOrganizer(chosen, selection, (next) =>
+          groupAction(() => {
+            pages = next;
+          }),
+        );
+      } catch {
+        if (mode === 'organize')
+          note('Reload for group edits. Individual page controls are available.', true);
+        return;
+      }
+    }
+    organizer?.render(mode === 'organize' ? pages : []);
+  }
   let split: ReturnType<typeof import('./split-output').attachSplit> | undefined;
   let loadingSplit = false;
   function updateSplit() {
@@ -117,6 +137,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   let dragging: Sheet | undefined;
   function selection() {
+    organizer?.sync();
     btn('use-checked').hidden = mode !== 'split';
     get('selection').hidden = !chosen.size;
     get('chosen').textContent = chosen.size + ' selected';
@@ -238,8 +259,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     reset();
     btn('add').focus();
   };
+  const snapshot = () => ({ files: [...files], pages: pages.map((p) => ({ ...p })) });
   function record() {
-    history.push({ files: [...files], pages: pages.map((p) => ({ ...p })) });
+    future = [];
+    history.push(snapshot());
     if (history.length > 15) history.shift();
   }
   function button(
@@ -266,8 +289,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function render() {
     plan.close();
-    btn('sample').hidden = (mode !== 'merge' && mode !== 'split') || !!files.length;
-    btn('sample').textContent = mode === 'split' ? 'Try a sample PDF' : 'Try two sample PDFs';
+    btn('sample').hidden = !['merge', 'split', 'organize'].includes(mode) || !!files.length;
+    btn('sample').textContent = mode === 'merge' ? 'Try two sample PDFs' : 'Try a sample PDF';
     btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
     const editor = mode === 'annotate';
@@ -288,6 +311,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('actions').hidden = !pages.length;
 
     btn('undo').disabled = !history.length;
+    btn('redo').hidden = mode !== 'organize';
+    btn('redo').disabled = !future.length;
     btn('run').disabled =
       !pages.length ||
       (mode === 'annotate' && !pages.some((p) => p.ink?.length)) ||
@@ -410,6 +435,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       }),
     );
     updateSplit();
+    void updateOrganizer();
     void previews();
   }
   async function previews() {
@@ -505,8 +531,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     return work(async (signal) => {
       if (sample) {
         note('Preparing sample…');
-        incoming = (await process({ sample: mode === 'split' ? 'split' : 'merge' }, signal))
-          .samples;
+        incoming = (
+          await process(
+            { sample: mode === 'split' || mode === 'organize' ? mode : 'merge' },
+            signal,
+          )
+        ).samples;
         signal.throwIfAborted();
       }
       if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
@@ -553,6 +583,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         }
       }
       if (accepted.length) {
+        future = [];
         history = [];
         for (const entry of accepted) {
           const file = files.push(entry.source) - 1;
@@ -577,6 +608,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function show(next: PdfMode) {
     if (mode !== next) {
+      future = [];
       split?.reset();
       stop();
       refresh();
@@ -654,6 +686,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     cleanup();
     files = [];
     pages = [];
+    future = [];
     history = [];
     resetLayout();
     field('policy').value = 'auto';
@@ -987,16 +1020,19 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     range.value = '';
     render();
   };
-  btn('undo').onclick = () => {
-    const last = history.pop();
+  function restore(from: typeof history, to: typeof history) {
+    const last = from.pop();
     if (last) {
+      if (mode === 'organize') to.push(snapshot());
       files = last.files;
       pages = last.pages;
       cleanup();
       range.value = '';
       render();
     }
-  };
+  }
+  btn('undo').onclick = () => restore(history, future);
+  btn('redo').onclick = () => restore(future, history);
   btn('clear').onclick = reset;
   btn('cancel').onclick = () => {
     stop();

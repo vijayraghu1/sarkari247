@@ -66,6 +66,32 @@ const Heading = mode ? 'h1' : 'h2';
         <button class="link" id="pages-undo">
           Undo
         </button>
+        <button class="link" id="pages-redo" hidden>
+          Redo
+        </button>
+      </div>
+      <div id="organizer" hidden>
+        <div class="org-head">
+          <label for="org-range">Select pages</label>
+          <span id="org-count" role="status"></span>
+        </div>
+        <div class="org-range">
+          <input
+            id="org-range"
+            type="text"
+            autocomplete="off"
+            placeholder="e.g. 2-4, 6"
+            aria-describedby="org-error"
+          />
+          <button id="org-select">Select</button>
+        </div>
+        <p id="org-error" role="alert"></p>
+        <div class="org-quick" role="group" aria-label="Select by current page position">
+          <button id="org-all">All</button>
+          <button id="org-odd">Odd</button>
+          <button id="org-even">Even</button>
+          <button id="org-invert">Invert</button>
+        </div>
       </div>
       <div id="pages-selection" hidden>
         <strong id="pages-chosen"></strong>
@@ -73,12 +99,28 @@ const Heading = mode ? 'h1' : 'h2';
           Move to position <input type="number" id="pages-position" min="1" value="1" />
         </label>
         <button id="pages-move">Move</button>
+        <button id="org-left" hidden>
+          ↶ Left 90°
+        </button>
         <button id="pages-turn">Rotate</button>
+        <button id="org-flip" hidden>
+          Rotate 180°
+        </button>
+        <button id="org-reverse" hidden>
+          Reverse selected
+        </button>
+        <button id="org-copy" hidden>
+          Duplicate group
+        </button>
+        <button id="org-keep" hidden>
+          Keep only
+        </button>
         <button id="pages-remove">Remove</button>
         <button id="pages-use-checked" hidden>
           Review output
         </button>
         <button id="pages-deselect">Deselect</button>
+        <small id="org-note" hidden></small>
       </div>
       <ol id="pages-grid" tabindex="-1" aria-label="Page order"></ol>
       <button class="link" id="pages-jump" hidden>

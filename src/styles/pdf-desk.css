@@ -446,6 +446,123 @@
   max-width: 5rem;
   margin: 0;
 }
+#organizer {
+  order: 1;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+.org-head,
+.org-range,
+.org-quick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.org-head {
+  flex-wrap: wrap;
+  font-weight: 650;
+  justify-content: space-between;
+}
+#org-count {
+  font-size: 0.86rem;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.org-range {
+  margin: 0.55rem 0;
+}
+#org-range {
+  min-width: 0;
+  margin: 0;
+}
+#organizer button,
+#organizer:not([hidden]) + #pages-selection button {
+  border-radius: 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--blue);
+  font-size: 0.88rem;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+}
+#organizer #org-select {
+  flex: none;
+  white-space: nowrap;
+  background: var(--blue);
+  color: var(--paper);
+  min-height: 46px;
+  padding-inline: 1rem;
+}
+#organizer .org-quick button {
+  flex: 1;
+  padding-inline: 0.18rem;
+}
+#organizer:not([hidden]) + #pages-selection {
+  margin-top: 0.6rem;
+}
+#organizer:not([hidden]) + #pages-selection #pages-chosen {
+  display: none;
+}
+#organizer:not([hidden]) + #pages-selection label {
+  font-size: 0.88rem;
+}
+#organizer:not([hidden]) + #pages-selection input {
+  max-width: 4.4rem;
+}
+#organizer:not([hidden]) + #pages-selection #pages-remove,
+#org-error {
+  color: var(--warn);
+}
+#org-error:empty {
+  margin: 0;
+}
+#org-error,
+#org-note {
+  font-size: 0.85rem;
+  flex-basis: 100%;
+}
+#org-range[aria-invalid] {
+  border-color: var(--warn);
+}
+#organizer button:not(:disabled):hover,
+#organizer:not([hidden]) + #pages-selection button:not(:disabled):hover {
+  border-color: var(--blue);
+}
+#organizer:not([hidden]) ~ #pages-grid img {
+  cursor: pointer;
+}
+@media (min-width: 58rem) {
+  #organizer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.9fr);
+    gap: 0.55rem 0.7rem;
+  }
+  .org-head,
+  #org-error {
+    grid-column: 1/-1;
+  }
+  .org-range {
+    margin: 0;
+  }
+  #org-error {
+    grid-row: 3;
+  }
+  #org-error:empty {
+    display: none;
+  }
+}
+@media (max-width: 50rem) {
+  #organizer:not([hidden]) + #pages-selection {
+    margin-top: -0.9rem;
+  }
+  #pages-actions:has(#pages-redo:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+}
 #pages-drop.compact {
   display: flex;
   justify-content: space-between;

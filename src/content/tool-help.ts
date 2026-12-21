@@ -30,7 +30,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T08: [
     'How do I fix a scan that starts with the last page?',
-    'Reverse the page order once, then preview the first and last sheets. If the text is upside down too, rotate those pages separately. Changing order alone does not turn the page.',
+    'Use Reverse order for the entire scan. If only part of the document is backwards, select that range and use Reverse selected. For upside-down scans, select the affected pages and choose Rotate 180°.',
   ],
   T09: [
     'Why is my character count different from the form?',

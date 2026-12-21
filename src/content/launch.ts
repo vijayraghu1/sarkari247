@@ -99,7 +99,7 @@ export const catalog = [
     'Reorder or rotate pages.',
     'grid',
     'red',
-    'sort rearrange delete remove rotate duplicate reverse',
+    'sort rearrange delete remove rotate duplicate reverse select range odd even invert keep redo',
   ],
   [
     'T10',
