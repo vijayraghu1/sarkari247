@@ -1,0 +1,237 @@
+#dc {
+  width: min(96vw, 85rem);
+  height: 94dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+#dc[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#dc::backdrop {
+  background: #081324aa;
+}
+#dc :is(header, .dc-footer, .dc-bar) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#dc header,
+#dc .dc-footer {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+#dc .dc-footer {
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+}
+#dc #dc-download {
+  margin: 0;
+  width: auto;
+}
+#dc strong,
+#dc-note {
+  flex: 1;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+#dc-note,
+#dc small,
+#dc-summary {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#dc :is(input:not([type='checkbox']), select, textarea) {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 8px;
+}
+#dc :is(button, a) {
+  font: inherit;
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--blue);
+  padding: 8px 10px;
+  min-height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+#dc button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#dc :is(button[aria-pressed='true'], .primary) {
+  background: #1754cf;
+  color: white;
+  border-color: #1754cf;
+}
+#dc :is(button, a):hover {
+  border-color: var(--blue);
+}
+#dc .dc-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(26rem, 42%);
+  min-height: 0;
+}
+#dc .dc-view {
+  padding: 0 14px 14px;
+  overflow: auto;
+  background: #8497bb24;
+}
+#dc .dc-view .dc-bar {
+  justify-content: center;
+  padding: 6px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+#dc .dc-view select {
+  width: auto;
+}
+#dc .dc-canvas {
+  position: relative;
+  margin: 16px auto;
+  max-width: 800px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px #1a264424;
+}
+#dc-img {
+  width: 100%;
+  display: block;
+  cursor: crosshair;
+}
+#dc-guide {
+  position: absolute;
+  border: 2px dashed #154fdb;
+  background: #2973ff30;
+  pointer-events: none;
+}
+#dc .dc-edit {
+  min-width: 0;
+  overflow: auto;
+  padding: 16px;
+  font-size: 14px;
+}
+#dc .dc-edit > .dc-bar button {
+  flex: 1;
+}
+#dc .dc-edit > .dc-bar {
+  position: sticky;
+  top: -16px;
+  background: var(--paper);
+  padding: 8px 0;
+  z-index: 1;
+}
+#dc .dc-edit :is(label, h3, p, small) {
+  display: block;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+#dc .dc-edit .dc-bar {
+  align-items: end;
+  margin: 4px 0;
+}
+#dc .dc-bar label {
+  flex: 1;
+  min-width: 75px;
+  margin: 0;
+}
+#dc label:has(input[type='checkbox']) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#dc input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+#dc .dc-scroll {
+  overflow: auto;
+  max-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#dc table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0;
+}
+#dc td {
+  border: 1px solid var(--line);
+  padding: 0;
+  min-width: 105px;
+}
+#dc td input:not([type='checkbox']) {
+  border: none;
+  border-radius: 0;
+}
+#dc td input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+#dc .dc-edit button.primary {
+  width: 100%;
+  margin: 8px 0;
+}
+#dc [hidden] {
+  display: none !important;
+}
+@media (max-width: 800px) {
+  #dc {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #dc .dc-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 36%) minmax(0, 64%);
+  }
+  #dc .dc-edit {
+    padding: 10px;
+  }
+  #dc .dc-edit > .dc-bar {
+    top: -10px;
+  }
+  #dc header,
+  #dc .dc-footer {
+    padding: 6px;
+    gap: 5px;
+  }
+  #dc :is(button, a) {
+    padding: 6px;
+    font-size: 13px;
+  }
+  #dc strong,
+  #dc-note {
+    font-size: 13px;
+    min-width: 6rem;
+  }
+  #dc .dc-view .dc-bar {
+    padding: 3px;
+  }
+  #dc .dc-canvas {
+    margin: 6px auto;
+  }
+  #dc-note {
+    flex-basis: 100%;
+  }
+}

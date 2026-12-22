@@ -35,7 +35,8 @@ export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
   }
   return prepared;
 }
-export function attachInk(changed: () => void) {
+export function attachInk(changed: () => void, compose: (text: string) => void) {
+  document.getElementById('ink-layout')!.onclick = () => compose('');
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
   const input = (id: string) => get<HTMLInputElement>(id);
@@ -93,6 +94,11 @@ export function attachInk(changed: () => void) {
         else delete sheet.revision;
         changed();
         preparePages();
+        if ('story' in result && typeof result.story === 'string') {
+          void load();
+          compose(result.story);
+          return;
+        }
         await load();
       }
     } catch {

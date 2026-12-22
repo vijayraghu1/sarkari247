@@ -144,7 +144,7 @@ export function paragraphControls(signal: AbortSignal) {
         pageHeight + 0.1
     )
       throw new Error(
-        'This paragraph extends past the page. Move it, widen the column or reduce the font size.',
+        'This paragraph extends past the page. Widen it, reduce the font size or use Reflow, tables & forms for multiple pages.',
       );
     if (edit.text.length > 4000) throw new Error('Use up to 4,000 characters per paragraph.');
     const skip = new Set([active, ...(join.checked ? siblings : [])]);

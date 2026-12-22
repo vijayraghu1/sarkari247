@@ -1,0 +1,762 @@
+import { paginate, parseGrid, type Grid, type Section, type Layout } from '../core/pdf-flow';
+import type { Alignment } from '../core/pdf-paragraph';
+import type { ComposeResult, Widget } from '../core/pdf-compose';
+import { runPdfTask } from './pdf-desk';
+import { renderPdf } from './pdf-render';
+import { textFont, needsScript, scriptLine } from './pdf-font';
+import { localFonts, glyphs } from './pdf-languages';
+import { fileSize } from './logic';
+
+const template = `
+<header><strong id="dc-title">Document editor</strong>
+<button id="dc-undo">Undo</button><button id="dc-redo">Redo</button>
+<button id="dc-close" aria-label="Close document editor">Close</button></header>
+<div class="dc-main">
+<section aria-label="Current PDF" class="dc-view">
+<div class="dc-bar"><button id="dc-prev" aria-label="Previous preview page">←</button>
+<select id="dc-page" aria-label="Preview page"></select><span id="dc-count"></span><button id="dc-next" aria-label="Next preview page">→</button></div>
+<div class="dc-canvas"><img id="dc-img" alt="Applied PDF page"><div id="dc-guide" hidden></div></div>
+</section>
+<section class="dc-edit" aria-label="Layout controls">
+<div class="dc-bar"><button id="dc-flow">Reflow</button><button id="dc-table">Table</button><button id="dc-form">Forms</button></div>
+<div id="dc-print">
+<div class="dc-bar"><label>From page<input id="dc-start" type="number" min="1"></label>
+<label>To page<input id="dc-end" type="number" min="1"></label><button id="dc-load">Read pages</button></div>
+<small id="dc-explain">Read selectable text or paste your own. Review columns and line breaks.</small>
+<div id="dc-story"><label>Text across pages<textarea dir="auto" id="dc-body" rows="8" maxlength="60000" placeholder="Paste text here or choose Read pages"></textarea></label>
+<button id="dc-join">Join soft line breaks</button></div>
+<div id="dc-grid" hidden>
+<div class="dc-scroll" id="dc-cells"></div>
+<div class="dc-bar"><button id="dc-row">+ Row</button><button id="dc-col">+ Column</button><button id="dc-dropRow">Delete row</button><button id="dc-dropCol">Delete column</button></div>
+<div class="dc-bar"><button id="dc-up">Row ↑</button><button id="dc-down">Row ↓</button><button id="dc-left">Column ←</button><button id="dc-right">Column →</button></div>
+<div class="dc-bar"><button id="dc-merge">Merge right</button><button id="dc-split">Split cell</button><button id="dc-asc">Sort A–Z</button><button id="dc-desc">Sort Z–A</button></div>
+<div class="dc-bar"><span id="dc-selected"></span><label>Width share<input type="number" min="1" max="20" id="dc-weight"></label>
+<label>Column alignment<select id="dc-column"><option value="auto">Auto</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>
+<div class="dc-bar"><label><input type="checkbox" id="dc-head" checked> Repeat header</label>
+<label><input type="checkbox" id="dc-stripes" checked> Alternate shading</label></div>
+</div>
+<label>Placement<select id="dc-place"><option value="after">Insert new pages after From page</option><option value="over">Start on From page and insert overflow</option><option value="replace">Replace the entire selected page range</option></select></label>
+<small id="dc-warning"></small>
+<div class="dc-bar"><label id="dc-topLabel" hidden>Start from top (pt)<input type="number" id="dc-top" value="100" min="1"></label>
+<label>Type (pt)<input id="dc-size" type="number" min="7" max="48" value="12"></label><label>Margin (pt)<input type="number" min="12" id="dc-margin" value="36"></label>
+<label>Spacing<select id="dc-step"><option>1.25</option><option selected>1.5</option><option>1.75</option><option>2</option></select></label>
+<label id="dc-alignLabel">Alignment<select id="dc-align"><option value="auto">Auto</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>
+<p id="dc-summary" aria-live="polite"></p><button class="primary" id="dc-apply">Apply reflow</button>
+</div>
+<div id="dc-fields" hidden>
+<div id="dc-fill"><h3>Fill existing fields</h3><div id="dc-answers"></div>
+<button class="primary" id="dc-save">Apply answers</button></div>
+<h3>Add a fillable field</h3>
+<small>Choose a preview page and click where the field should start. Coordinates are measured in points from the top left.</small>
+<div class="dc-bar"><label>Field type<select id="dc-kind"><option value="text">Short text</option><option value="multiline">Long text</option><option value="check">Checkbox</option><option value="choice">Dropdown</option><option value="radio">Radio group</option></select></label>
+<label>Name and tooltip<input id="dc-name" maxlength="80" placeholder="Full name" autocomplete="off"></label></div>
+<label id="dc-optionsLabel" hidden>Options, one per line<textarea id="dc-options" rows="3" maxlength="1200"></textarea></label>
+<div class="dc-bar">
+<label>Left<input id="dc-x" type="number" value="40"></label><label>Top<input id="dc-y" type="number" value="72"></label><label id="dc-wLabel">Width<input id="dc-w" type="number" value="180"></label><label>Height<input id="dc-h" type="number" value="26"></label>
+</div><label><input id="dc-required" type="checkbox"> Required</label>
+<button id="dc-add" class="primary">Add field</button>
+<small>Fields stay interactive. Labels for radio options and dropdown choices use standard English characters. Required fields may be left empty when creating a template.</small>
+</div>
+</section></div>
+<div class="dc-footer"><span id="dc-note" role="status"></span><button id="dc-keep">Continue editing</button><a class="primary" id="dc-download" hidden download="edited.pdf">Download PDF</a></div>`;
+
+export async function composeDialog(
+  initial: ComposeResult,
+  start: number,
+  signal: AbortSignal,
+  text = '',
+) {
+  await localFonts();
+  signal.throwIfAborted();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'dc';
+  dialog.setAttribute('aria-labelledby', 'dc-title');
+  dialog.innerHTML = template;
+  const el = <T extends HTMLElement = HTMLElement>(id: string) =>
+    dialog.querySelector<T>('#dc-' + id)!;
+  const input = (id: string) => el<HTMLInputElement>(id),
+    val = (id: string) => input(id).value,
+    num = (id: string) => input(id).valueAsNumber;
+  const btn = (id: string) => el<HTMLButtonElement>(id);
+  const status = (s: string) => {
+    el('note').textContent = s;
+  };
+  const img = el<HTMLImageElement>('img'),
+    download = el<HTMLAnchorElement>('download'),
+    picker = el<HTMLSelectElement>('page');
+  let state = initial,
+    page = Math.max(0, start),
+    mode = 'flow',
+    busy = false,
+    dirty = false,
+    answerDirty = false;
+  let saved: ComposeResult | undefined, preview: AbortController | undefined;
+  // Rebuild the latest layout from its pre-edit snapshot when the story grows or shrinks.
+  let latest:
+    | {
+        result: ComposeResult;
+        source: ComposeResult;
+        mode: string;
+        start: number;
+        remove: number;
+        overlay: boolean;
+      }
+    | undefined;
+  const placement = el<HTMLSelectElement>('place');
+  const updateOption = new Option('Update last layout in place', 'update');
+  function placementOptions() {
+    const selected = latest?.result === state && latest.mode === mode;
+    updateOption.remove();
+    if (selected) placement.add(updateOption);
+    placement.value = selected ? 'update' : 'after';
+    placement.querySelector<HTMLOptionElement>('[value=replace]')!.disabled = !!state.fields.length;
+  }
+  const past: ComposeResult[] = [],
+    future: ComposeResult[] = [];
+  const spans = new Map<string[], Map<number, number>>();
+  const grid: Grid = { rows: [], weights: [], align: [], header: true, stripes: true, spans };
+  let row = 0,
+    col = 0;
+  const controls: (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[] = [];
+  const sheets = (n: number) => ({ file: 0, index: n, turn: 0 });
+  function guard() {
+    return !answerDirty || window.confirm('Discard unapplied field answers?');
+  }
+  function noteChange() {
+    dirty = true;
+    download.hidden = true;
+    btn('keep').hidden = true;
+    status('Apply changes to update the preview and download.');
+  }
+  function ready() {
+    dirty = answerDirty = false;
+    download.hidden = state === initial;
+    btn('keep').hidden = download.hidden || !!state.fields.length;
+    btn('undo').disabled = !past.length;
+    btn('redo').disabled = !future.length;
+  }
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
+    el('note').textContent = 'Preparing PDF…';
+    dialog.querySelector<HTMLElement>('.dc-main')!.inert = true;
+    download.hidden = true;
+    btn('keep').hidden = true;
+    try {
+      await fn();
+    } catch (e) {
+      if (!signal.aborted) status(e instanceof Error ? e.message : 'Could not apply changes.');
+    } finally {
+      busy = false;
+      dialog.querySelector<HTMLElement>('.dc-main')!.inert = false;
+      if (!dirty) ready();
+    }
+  }
+  function guide() {
+    const g = el('guide'),
+      size = state.sizes[page]!;
+    const radio = val('kind') === 'radio',
+      square = radio || val('kind') === 'check';
+    const n = radio ? Math.max(1, options().length) : 1;
+    g.hidden =
+      mode !== 'form' || size.rotated || img.hidden || (!!state.fields.length && !val('name'));
+    g.style.left = (100 * num('x')) / size.width + '%';
+    g.style.top = (100 * num('y')) / size.height + '%';
+    g.style.width = (100 * (square ? num('h') : num('w'))) / size.width + '%';
+    g.style.height = (100 * ((num('h') + 6) * n - 6)) / size.height + '%';
+    el('optionsLabel').hidden = !radio && val('kind') !== 'choice';
+    el('wLabel').hidden = square;
+  }
+  async function show(n: number) {
+    page = n;
+    preview?.abort();
+    const task = (preview = new AbortController());
+    picker.selectedIndex = n;
+    btn('prev').disabled = n === 0;
+    btn('next').disabled = n === state.sizes.length - 1;
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.hidden = true;
+    guide();
+    try {
+      const result = await renderPdf(
+        [state.file],
+        [sheets(n)],
+        'formPreview',
+        task.signal,
+        () => {},
+        0.94,
+      );
+      task.signal.throwIfAborted();
+      img.src = URL.createObjectURL(result.images[0]!.blob);
+      img.hidden = false;
+      guide();
+    } catch {
+      if (!task.signal.aborted) status('Preview unavailable. Try another page.');
+    }
+  }
+  picker.onchange = () => void show(picker.selectedIndex);
+  btn('prev').onclick = () => void show(page - 1);
+  btn('next').onclick = () => void show(page + 1);
+  img.onclick = (e) => {
+    const s = state.sizes[page]!;
+    if (mode === 'form') {
+      input('x').value = String(Math.round((e.offsetX * s.width) / img.clientWidth));
+      input('y').value = String(Math.round((e.offsetY * s.height) / img.clientHeight));
+      guide();
+    } else if (val('place') === 'over') {
+      input('top').value = String(Math.round((e.offsetY * s.height) / img.clientHeight));
+      input('start').value = input('end').value = String(page + 1);
+      summary();
+    }
+  };
+  function setMode(next: string) {
+    if (next !== mode) {
+      mode = next;
+      placementOptions();
+      dialog.querySelector<HTMLElement>('.dc-edit')!.scrollTop = 0;
+    }
+    for (const key of ['flow', 'table', 'form'])
+      btn(key).setAttribute('aria-pressed', String(mode === key));
+    el('fields').hidden = mode !== 'form';
+    el('print').hidden = mode === 'form';
+    el('grid').hidden = mode !== 'table';
+    el('story').hidden = el('alignLabel').hidden = mode !== 'flow';
+    el('explain').textContent =
+      mode === 'table'
+        ? 'Read a simple table or paste spreadsheet cells into the grid. Check columns and missing cells before applying.'
+        : 'Read selectable text or paste your own. Review columns and line breaks.';
+    btn('apply').textContent = mode === 'table' ? 'Apply table' : 'Apply reflow';
+    guide();
+    summary();
+  }
+  for (const key of ['flow', 'table', 'form']) btn(key).onclick = () => setMode(key);
+
+  function answers() {
+    controls.length = 0;
+    el('answers').replaceChildren();
+    el('fill').hidden = !state.fields.length;
+    for (const [i, f] of state.fields.entries()) {
+      const line = document.createElement('label');
+      const a = document.createElement(
+        f.kind === 'choice' || f.kind === 'radio'
+          ? 'select'
+          : f.kind === 'multiline'
+            ? 'textarea'
+            : 'input',
+      );
+      if (a instanceof HTMLSelectElement)
+        a.replaceChildren(new Option('Select…', ''), ...f.options.map((o) => new Option(o, o)));
+      else {
+        a.maxLength = f.max;
+        a.dir = 'auto';
+        a.autocomplete = 'off';
+      }
+      if (f.kind === 'check' && a instanceof HTMLInputElement) {
+        a.type = 'checkbox';
+        a.checked = f.value === 'yes';
+      } else a.value = f.value;
+      a.id = 'dc-field-' + i;
+      a.disabled = f.readOnly;
+      a.required = f.required;
+      a.onfocus = () => {
+        if (page !== f.page) void show(f.page);
+      };
+      a.oninput = () => {
+        answerDirty = true;
+        noteChange();
+      };
+      controls.push(a);
+      line.append('Page ' + (f.page + 1) + ' · ' + f.label + (f.required ? ' *' : ''), a);
+      el('answers').append(line);
+    }
+  }
+  function display(next: ComposeResult, n: number) {
+    state = next;
+    placementOptions();
+    page = Math.min(n, next.sizes.length - 1);
+    picker.replaceChildren(
+      ...next.sizes.map((_, i) => new Option('Page ' + (i + 1), String(i + 1))),
+    );
+    el('count').textContent = 'of ' + next.sizes.length;
+    for (const id of ['start', 'end']) {
+      input(id).max = String(next.sizes.length);
+      input(id).value = String(page + 1);
+    }
+    if (download.href) URL.revokeObjectURL(download.href);
+    if (state !== initial) download.href = URL.createObjectURL(next.file);
+    download.textContent = 'Download PDF · ' + fileSize(next.file.size);
+    answers();
+    ready();
+    summary();
+    void show(page);
+    status(
+      state === initial
+        ? 'Original PDF · Apply changes to preview them.'
+        : 'Applied · ' + next.sizes.length + ' pages · ' + next.fields.length + ' fillable fields',
+    );
+  }
+  function commit(result: ComposeResult, n: number) {
+    past.push(state);
+    future.length = 0;
+    while (
+      past.length > 1 &&
+      (past.length > 10 || past.reduce((a, s) => a + s.file.size, 0) > 50000000)
+    )
+      past.shift();
+    display(result, n);
+  }
+  function travel(from: ComposeResult[], to: ComposeResult[]) {
+    if (!busy && from.length && guard()) {
+      to.push(state);
+      display(from.pop()!, page);
+    }
+  }
+  btn('undo').onclick = () => travel(past, future);
+  btn('redo').onclick = () => travel(future, past);
+  const options = () =>
+    val('options')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+  el('fields').oninput = (e) => {
+    if (!el('answers').contains(e.target as Node)) guide();
+  };
+  input('kind').onchange = () => {
+    input('h').value =
+      val('kind') === 'multiline' ? '68' : ['check', 'radio'].includes(val('kind')) ? '16' : '26';
+    guide();
+  };
+  btn('add').onclick = () =>
+    void run(async () => {
+      if (answerDirty) throw new Error('Apply answers before adding a field.');
+      const widget: Widget = {
+        page,
+        name: val('name').trim(),
+        required: input('required').checked,
+        kind: val('kind') as Widget['kind'],
+        choices: options(),
+        x: num('x'),
+        y: num('y'),
+        w: num('w'),
+        h: num('h'),
+      };
+      const result = await runPdfTask({ composeFile: state.file, widget }, signal);
+      input('name').value = '';
+      input('y').value = String(
+        widget.y + (widget.h + 6) * (widget.kind === 'radio' ? widget.choices.length : 1) + 6,
+      );
+      commit(result, page);
+    });
+  btn('save').onclick = () =>
+    void run(async () => {
+      const values = controls.map((a) =>
+        a instanceof HTMLInputElement && a.type === 'checkbox' ? (a.checked ? 'yes' : '') : a.value,
+      );
+      const appearances: Record<number, Blob> = {};
+      for (const [i, f] of state.fields.entries()) {
+        if (!f.readOnly && f.required && !values[i]!.trim())
+          throw new Error('Complete the required field “' + f.label + '”.');
+        if (
+          (f.kind === 'text' || f.kind === 'multiline') &&
+          values[i] !== f.value &&
+          needsScript(values[i]!)
+        )
+          appearances[i] = await glyphs(f, values[i]!);
+      }
+      const { blob } = await runPdfTask(
+        { formFile: state.file, answers: values, appearances },
+        signal,
+      );
+      if (!blob) throw new Error('Could not fill this form.');
+      commit(
+        await runPdfTask(
+          { composeFile: new File([blob], 'filled.pdf', { type: 'application/pdf' }) },
+          signal,
+        ),
+        page,
+      );
+    });
+
+  function choose(r: number, c: number) {
+    const merged = spans.get(grid.rows[r]!);
+    if (merged) for (const [from, length] of merged) if (c > from && c < from + length) c = from;
+    const width = merged?.get(c) ?? 1;
+    btn('merge').disabled = c + width >= grid.weights.length;
+    btn('split').disabled = width === 1;
+    row = r;
+    col = c;
+    el('selected').textContent = 'Row ' + (row + 1) + ' · Col ' + (col + 1);
+    input('weight').value = String(grid.weights[c]);
+    input('column').value = grid.align[c]!;
+    for (const id of ['up', 'down', 'left', 'right', 'dropRow', 'dropCol', 'row', 'col'])
+      btn(id).disabled = (
+        {
+          up: r === 0,
+          down: r === grid.rows.length - 1,
+          left: c === 0,
+          right: c === grid.weights.length - 1,
+          dropRow: grid.rows.length === 1,
+          dropCol: grid.weights.length === 1,
+          row: grid.rows.length >= 200,
+          col: grid.weights.length >= 12,
+        } as Record<string, boolean>
+      )[id]!;
+  }
+  function unmerge() {
+    if (!spans.size) return true;
+    if (
+      !window.confirm('Split merged cells before changing the columns? All cell text will be kept.')
+    )
+      return false;
+    spans.clear();
+    return true;
+  }
+  for (const op of ['merge', 'split', 'asc', 'desc'])
+    btn(op).onclick = () => {
+      const r = grid.rows[row]!;
+      if (op === 'asc' || op === 'desc') {
+        const first = input('head').checked ? 1 : 0;
+        const rest = grid.rows.slice(first);
+        const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+        rest.sort((a, b) => collator.compare(a[col]!, b[col]!) * (op === 'asc' ? 1 : -1));
+        grid.rows.splice(first, rest.length, ...rest);
+        row = grid.rows.indexOf(r);
+      } else {
+        const cells = spans.get(r) ?? new Map<number, number>();
+        const right = col + (cells.get(col) ?? 1);
+        if (op === 'merge') {
+          if (r[right]) {
+            status('Move the text from the cell on the right before merging.');
+            return;
+          }
+          cells.set(col, right - col + (cells.get(right) ?? 1));
+          cells.delete(right);
+        } else cells.delete(col);
+        if (cells.size) spans.set(r, cells);
+        else spans.delete(r);
+      }
+      gridView(true);
+      summary();
+      noteChange();
+    };
+  function gridView(focus = false) {
+    const table = document.createElement('table');
+    table.setAttribute('aria-label', 'Editable table');
+    for (const [i, r] of grid.rows.entries()) {
+      const tr = table.insertRow();
+      let skip = 0;
+      for (const [j, v] of r.entries()) {
+        if (j < skip) continue;
+        const span = spans.get(r)?.get(j) ?? 1;
+        skip = j + span;
+        const a = document.createElement('input');
+        a.dataset['column'] = String(j);
+        a.value = v;
+        a.autocomplete = 'off';
+        a.dir = 'auto';
+        a.maxLength = 4000;
+        a.setAttribute('aria-label', 'Row ' + (i + 1) + ' column ' + (j + 1));
+        a.onfocus = () => choose(i, j);
+        a.oninput = () => {
+          r[j] = a.value;
+        };
+        a.onpaste = (e) => {
+          const raw = e.clipboardData?.getData('text/plain');
+          if (!raw || !/[\t\n]/.test(raw.trim())) return;
+          e.preventDefault();
+          try {
+            const values = parseGrid(raw);
+            if (!i && !j && grid.rows.every((line) => line.every((s) => !s))) {
+              init(values);
+              noteChange();
+              summary();
+              return;
+            }
+            if (i + values.length > 200 || j + values[0]!.length > 12)
+              throw new Error('Paste a smaller table.');
+            if (!unmerge()) return;
+            while (grid.weights.length < j + values[0]!.length) addColumn(grid.weights.length);
+            while (grid.rows.length < i + values.length) grid.rows.push(grid.weights.map(() => ''));
+            values.forEach((line, n) =>
+              line.forEach((s, m) => {
+                grid.rows[i + n]![j + m] = s;
+              }),
+            );
+            gridView();
+            noteChange();
+            summary();
+          } catch (err) {
+            status((err as Error).message);
+          }
+        };
+        const cell = tr.insertCell();
+        cell.colSpan = span;
+        cell.append(a);
+      }
+    }
+    el('cells').replaceChildren(table);
+    choose(row, col);
+    if (focus)
+      table.rows[row]!.querySelector<HTMLInputElement>('input[data-column="' + col + '"]')!.focus();
+  }
+  function init(rows: string[][]) {
+    spans.clear();
+    grid.rows = rows;
+    grid.weights = rows[0]!.map(() => 1);
+    grid.align = rows[0]!.map(() => 'auto');
+    row = col = 0;
+    gridView();
+  }
+  function addColumn(i: number) {
+    grid.weights.splice(i, 0, 1);
+    grid.align.splice(i, 0, 'auto');
+    grid.rows.forEach((r) => r.splice(i, 0, ''));
+  }
+  function move<T>(a: T[], i: number, j: number) {
+    a.splice(j, 0, a.splice(i, 1)[0]!);
+  }
+  for (const op of ['up', 'down', 'left', 'right', 'row', 'col', 'dropRow', 'dropCol'])
+    btn(op).onclick = () => {
+      if (['col', 'dropCol', 'left', 'right'].includes(op) && !unmerge()) return;
+      if (op === 'row')
+        grid.rows.splice(
+          ++row,
+          0,
+          grid.weights.map(() => ''),
+        );
+      if (op === 'col') addColumn(++col);
+      if (op === 'dropRow') {
+        spans.delete(grid.rows[row]!);
+        grid.rows.splice(row, 1);
+        row = Math.min(row, grid.rows.length - 1);
+      }
+      if (op === 'dropCol') {
+        for (const a of [...grid.rows, grid.weights, grid.align]) a.splice(col, 1);
+        col = Math.min(col, grid.weights.length - 1);
+      }
+      if (op === 'up' || op === 'down') {
+        const n = row + (op === 'up' ? -1 : 1);
+        move(grid.rows, row, n);
+        row = n;
+      }
+      if (op === 'left' || op === 'right') {
+        const n = col + (op === 'left' ? -1 : 1);
+        move(grid.weights, col, n);
+        move(grid.align, col, n);
+        for (const r of grid.rows) move(r, col, n);
+        col = n;
+      }
+      gridView(true);
+      summary();
+      noteChange();
+    };
+  input('weight').oninput = () => {
+    grid.weights[col] = num('weight');
+  };
+  input('column').oninput = () => {
+    grid.align[col] = val('column') as Alignment;
+  };
+  function range() {
+    const a = num('start') - 1,
+      b = num('end');
+    if (!(Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a < b && b <= state.sizes.length))
+      throw new Error('Choose valid start and end pages.');
+    return { a, b };
+  }
+  btn('load').onclick = () =>
+    void run(async () => {
+      const { a, b } = range();
+      const result = await renderPdf(
+        [state.file],
+        Array.from({ length: b - a }, (_, i) => sheets(i + a)),
+        mode === 'table' ? 'tableText' : 'pdfWord',
+        signal,
+        () => {},
+      );
+      const raw = result.pageText?.join('\n') ?? '';
+      if (!raw.trim() || raw.length > 60000)
+        throw new Error('Choose a shorter range with selectable text. Use OCR first for scans.');
+      if (mode === 'table') init(parseGrid(raw));
+      else input('body').value = raw;
+      if (val('place') === 'update') placement.value = 'after';
+      summary();
+      noteChange();
+    });
+  btn('join').onclick = () => {
+    input('body').value = val('body').replace(/([^\n])\n(?=[^\n])/g, '$1 ');
+    summary();
+    noteChange();
+  };
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  function plan(): Section {
+    const place = val('place'),
+      updating = place === 'update' ? latest : undefined;
+    const { a, b } = range();
+    const overlay = updating?.overlay ?? place === 'over';
+    const s = state.sizes[updating?.start ?? a]!;
+    const layout: Layout = {
+      width: s.width,
+      height: s.height,
+      size: num('size'),
+      margin: num('margin'),
+      leading: Number(val('step')),
+      align: val('align') as Alignment,
+    };
+    if (overlay && s.rotated) throw new Error('Use insert mode for a rotated page.');
+    grid.header = input('head').checked;
+    grid.stripes = input('stripes').checked;
+    const pages = paginate(
+      mode === 'table' ? grid : val('body'),
+      layout,
+      (t, bold) => {
+        ctx.font = textFont(bold ? 'Helvetica-Bold' : 'Helvetica', 128);
+        return ((ctx.measureText(t).width * layout.size) / 128) * 1.015;
+      },
+      overlay ? num('top') : layout.margin,
+    );
+    return {
+      layout,
+      pages,
+      overlay,
+      start: updating?.start ?? (place === 'after' ? a + 1 : a),
+      remove: updating?.remove ?? (place === 'replace' ? b - a : 0),
+    };
+  }
+  function summary() {
+    const update = val('place') === 'update' ? latest : undefined;
+    el('topLabel').hidden = !update?.overlay && val('place') !== 'over';
+    btn('apply').textContent =
+      (update ? 'Update ' : 'Apply ') + (mode === 'table' ? 'table' : 'reflow');
+    el('warning').textContent = update
+      ? 'The last layout grows or shrinks with your edits. Other pages stay intact.'
+      : val('place') === 'replace'
+        ? 'Replaces entire pages, including images and formatting. Review before download.'
+        : val('place') === 'over'
+          ? 'Click a blank area in the preview to set the first line. Content may overlap existing text.'
+          : 'Existing pages stay intact.';
+    if (mode === 'form') return;
+    try {
+      const p = plan();
+      el('summary').textContent =
+        p.pages.length +
+        ' layout pages · ' +
+        ((update?.source ?? state).sizes.length + p.pages.length - p.remove - Number(p.overlay)) +
+        ' pages in PDF';
+      btn('apply').disabled = false;
+    } catch (e) {
+      el('summary').textContent = (e as Error).message;
+      btn('apply').disabled = true;
+    }
+  }
+  let timer = 0;
+  el('print').oninput = (event) => {
+    if (
+      (event.target === input('start') || event.target === input('end')) &&
+      val('place') === 'update'
+    )
+      placement.value = 'after';
+    if (event.target === input('start') && num('start') > num('end'))
+      input('end').value = val('start');
+    noteChange();
+    window.clearTimeout(timer);
+    timer = window.setTimeout(summary, 120);
+  };
+  btn('apply').onclick = () =>
+    void run(async () => {
+      if (answerDirty) throw new Error('Apply answers before changing the page layout.');
+      const section = plan();
+      if (
+        section.remove &&
+        val('place') !== 'update' &&
+        !window.confirm(
+          'Replace entire pages ' +
+            val('start') +
+            ' to ' +
+            val('end') +
+            ' with this layout? Other content on those pages will be removed.',
+        )
+      ) {
+        status('Replacement cancelled.');
+        return;
+      }
+      let total = 0,
+        runs = 0;
+      for (const p of section.pages)
+        for (const l of p.lines)
+          if (needsScript(l.text)) {
+            if (++runs % 8 === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+              signal.throwIfAborted();
+            }
+            l.script = scriptLine(l.text, l.bold ? 'Helvetica-Bold' : 'Helvetica');
+            total += l.script.mask.length;
+            if (total > 24000000) throw new Error('Use a shorter section of multilingual text.');
+          }
+      const source = val('place') === 'update' && latest ? latest.source : state;
+      const result = await runPdfTask({ composeFile: source.file, section }, signal);
+      latest = {
+        result,
+        source,
+        mode,
+        start: section.start,
+        remove: section.remove,
+        overlay: section.overlay,
+      };
+      commit(result, section.start);
+    });
+  init([
+    ['', '', ''],
+    ['', '', ''],
+    ['', '', ''],
+  ]);
+  document.body.append(dialog);
+  try {
+    dialog.showModal();
+    setMode(initial.fields.length ? 'form' : 'flow');
+    display(initial, page);
+    if (text) {
+      input('body').value = text;
+      summary();
+      noteChange();
+      input('body').focus();
+    }
+    await new Promise<void>((resolve) => {
+      const close = () => {
+        if (
+          !saved &&
+          (dirty || state !== initial) &&
+          !window.confirm('Close the document editor? Download or keep changes first.')
+        )
+          return;
+        dialog.close();
+      };
+      dialog.oncancel = (e) => {
+        e.preventDefault();
+        close();
+      };
+      btn('close').onclick = close;
+      btn('keep').onclick = () => {
+        if (
+          !busy &&
+          !dirty &&
+          !state.fields.length &&
+          window.confirm(
+            'Continue with this PDF? Earlier edits become page content and the undo history resets.',
+          )
+        ) {
+          saved = state;
+          close();
+        }
+      };
+      dialog.onclose = () => resolve();
+      signal.addEventListener('abort', () => dialog.close(), { once: true });
+    });
+    return saved;
+  } finally {
+    preview?.abort();
+    window.clearTimeout(timer);
+    if (img.src) URL.revokeObjectURL(img.src);
+    if (download.href) URL.revokeObjectURL(download.href);
+    dialog.remove();
+  }
+}

@@ -4,6 +4,7 @@ import { wordDocument } from '../core/pdf-word';
 import { unpackDocx } from '../core/docx';
 import { fillForm, type FormJob } from '../core/pdf-form';
 import { PDFDocument, rgb } from 'pdf-lib';
+import { compose, type ComposeJob } from '../core/pdf-compose';
 
 type Sample = 'merge' | 'split' | 'organize';
 async function sampleDocument(images: boolean) {
@@ -153,12 +154,17 @@ globalThis.onmessage = async ({
   data,
 }: MessageEvent<
   | PdfJob
+  | ComposeJob
   | FormJob
   | { sample: Sample | 'compressPdf' | 'pdfImages' | 'annotate' }
   | { unpack: File }
   | { checkPdf: File }
 >) => {
   try {
+    if ('composeFile' in data) {
+      globalThis.postMessage(await compose(data));
+      return;
+    }
     if ('sample' in data) {
       globalThis.postMessage({
         samples:

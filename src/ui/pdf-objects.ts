@@ -111,6 +111,7 @@ export async function editObjects(
     pending = false;
     controls(busy);
     adding = add;
+    el('multi').hidden = add !== 'addText';
     insertion = undefined;
     inline.hidden = true;
     inline.value = '';
@@ -657,6 +658,12 @@ export async function editObjects(
   el('original').onclick = () => void perform(() => append());
   el('cancel').onclick = () => dialog.close('cancel');
   const { closed, accept } = editorSession(dialog);
+  let story: string | undefined;
+  el('multi').onclick = () => {
+    if (busy) return;
+    story = input('text').value;
+    dialog.close('done');
+  };
   el('done').onclick = accept;
   const abort = () => dialog.close('cancel');
   parent.addEventListener('abort', abort, { once: true });
@@ -686,5 +693,5 @@ export async function editObjects(
     node.oninput = null;
     if (node.type !== 'color') node.value = '';
   }
-  return dialog.returnValue === 'done' ? { revision: history[cursor] } : undefined;
+  return dialog.returnValue === 'done' ? { revision: history[cursor], story } : undefined;
 }

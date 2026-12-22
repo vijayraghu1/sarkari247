@@ -44,6 +44,7 @@ export async function verifyProtected(
   }
 }
 type Action =
+  | 'tableText'
   | 'scanCheck'
   | 'ocr'
   | 'scanEdit'
@@ -125,6 +126,25 @@ export async function renderPdf(
               fnArray.includes(OPS.paintInlineImageXObject))
           )
             scanIndices.push(ref.i);
+        } else if (action === 'tableText') {
+          const { tableRows } = await import('../core/pdf-flow');
+          const content = await p.getTextContent();
+          text[ref.i] = tableRows(
+            content.items.flatMap((item) =>
+              'str' in item
+                ? [
+                    {
+                      x: item.transform[4],
+                      y: item.transform[5],
+                      size: item.height,
+                      width: item.width,
+                      text: item.str,
+                    },
+                  ]
+                : [],
+            ),
+          );
+          if ((total += text[ref.i]!.length) > 60000) throw new Error('Extract a smaller table.');
         } else if (action === 'pdfText' || action === 'pdfWord') {
           const content = await p.getTextContent();
           text[ref.i] = content.items
@@ -301,7 +321,7 @@ export async function renderPdf(
     }
   }
   signal.throwIfAborted();
-  if (action === 'pdfWord') return { pageText: text, images };
+  if (action === 'pdfWord' || action === 'tableText') return { pageText: text, images };
   if (action === 'pdfText') {
     if (!text.some(Boolean)) throw new Error('No selectable text found. Scanned images need OCR.');
     return { blob: new Blob([text.join('\n\n')], { type: 'text/plain' }), images };

@@ -159,6 +159,13 @@ for (const path of assets) {
     assert(!html.includes('/_astro/split-output.'), 'Split controls must not be preloaded');
     assert(!html.includes('/_astro/page-gallery.'), 'Image gallery must not be preloaded');
     assert(!html.includes('/_astro/pdf-objects.'), 'Native editor must not be preloaded');
+    assert(!html.includes('/_astro/pdf-font.'), 'PDF font shaping must load on demand');
+    assert(
+      !html.includes('/_astro/pdf-languages.') &&
+        !html.includes('/_astro/pdf-compose.') &&
+        !html.includes('/_astro/pdf-flow.'),
+      'Document layout and font packs must load on demand',
+    );
     assert(!html.includes('/_astro/ocr.'), 'OCR controls must not be preloaded');
     assert(!html.includes('/_astro/pdf-scan.'), 'OCR editor must not be preloaded');
     assert(!html.includes('/_astro/pdf-cleaner.'), 'PDF cleaner must not be preloaded');
@@ -307,6 +314,14 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/pdf-languages\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 370000, 'On-demand document fonts exceed 370 KB');
+  } else if (/^_astro\/pdf-font\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 2000, 'On-demand PDF text shaping exceeds 2 KB');
+  } else if (/^_astro\/pdf-flow\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 3000, 'On-demand flow engine exceeds 3 KB');
+  } else if (/^_astro\/pdf-compose\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 14000, 'Document layout controls exceed 14 KB');
   } else if (/^_astro\/pdf-paragraph\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 5000, 'Paragraph controls exceed 5 KB');
   } else if (/^_astro\/pdf-cleaner\.worker[.-]/.test(path)) {

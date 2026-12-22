@@ -1,3 +1,4 @@
+@import './pdf-compose.css';
 .reader-name,
 .reader-intro,
 #ink-exit {
@@ -455,6 +456,13 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   flex-wrap: wrap;
   gap: 5px;
   margin-bottom: 0.45rem;
+}
+#ink-panel #ink-layout {
+  border: 1px solid var(--line);
+  width: 100%;
+  margin-bottom: 6px;
+  color: var(--blue);
+  font-weight: 600;
 }
 #ink-panel #ink-ocr,
 #ink-panel #ink-paragraph {

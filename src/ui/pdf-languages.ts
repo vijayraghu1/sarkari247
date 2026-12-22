@@ -37,3 +37,42 @@ export function localFonts() {
   ).then(() => {});
   return ready;
 }
+// Preserve joined glyphs in a widget appearance when the default PDF font cannot encode them.
+export async function glyphs(field: import('../core/pdf-form').FormField, text: string) {
+  await localFonts();
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(3, 1800 / field.width, 900 / field.height);
+  canvas.width = Math.max(1, Math.round(field.width * scale));
+  canvas.height = Math.max(1, Math.round(field.height * scale));
+  const ctx = canvas.getContext('2d')!;
+  if (field.border > 0) {
+    const stroke = Math.min(3, field.border * scale);
+    ctx.lineWidth = stroke;
+    ctx.strokeRect(stroke / 2, stroke / 2, canvas.width - stroke, canvas.height - stroke);
+  }
+  const w = canvas.width - 10,
+    h = canvas.height - 8;
+  const lines = text.split(/\r\n?|\n/);
+  ctx.font =
+    '100px Arial, S247devanagari, S247bengali, S247gujarati, S247tamil, S247telugu, S247arabic, "Nirmala UI", sans-serif';
+  const size = Math.min(
+    14 * scale,
+    h / (lines.length * 1.4),
+    (100 * w) / Math.max(1, ...lines.map((s) => ctx.measureText(s).width)),
+  );
+  if (size < 4 * scale)
+    throw new Error('Use shorter text or additional line breaks for this field.');
+  ctx.font =
+    size +
+    'px Arial, S247devanagari, S247bengali, S247gujarati, S247tamil, S247telugu, S247arabic, "Nirmala UI", sans-serif';
+  ctx.textBaseline = 'middle';
+  lines.forEach((s, i) =>
+    ctx.fillText(s, 5, canvas.height / 2 + (i - (lines.length - 1) / 2) * size * 1.4),
+  );
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Unable to draw the text.'))),
+      'image/png',
+    ),
+  );
+}

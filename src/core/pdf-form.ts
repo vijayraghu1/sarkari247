@@ -112,7 +112,7 @@ function describe(doc: PDFDocument, field: PDFField): FormField {
     border: widget.getBorderStyle()?.getWidth() ?? 0,
   };
 }
-function fieldsOf(doc: PDFDocument) {
+export function fieldsOf(doc: PDFDocument) {
   const fields = doc.getForm().getFields();
   if (fields.length > 250) throw new Error('Choose a PDF with up to 250 fields.');
   const specs = fields.map((field) => describe(doc, field));

@@ -10,6 +10,7 @@ export function wrapParagraph(
   width: number,
   measure: (s: string) => number,
   alignment: Alignment = 'auto',
+  limit = 50,
 ) {
   if (!(width > 0 && Number.isFinite(width))) throw new Error('Enter a positive column width.');
   const words = new Intl.Segmenter(undefined, { granularity: 'word' });
@@ -28,9 +29,9 @@ export function wrapParagraph(
     const push = (line: string) => {
       const clean = line.trimEnd();
       lines.push(clean);
-      if (lines.length > 50)
+      if (lines.length > limit)
         throw new Error(
-          'The paragraph exceeds 50 lines. Widen it or split it into smaller sections.',
+          'The paragraph exceeds ' + limit + ' lines. Widen it or split it into smaller sections.',
         );
       const spare = Math.max(0, width - measure(clean));
       offsets.push(align === 'right' ? spare : align === 'center' ? spare / 2 : 0);

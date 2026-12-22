@@ -1,5 +1,6 @@
 import { offerResult } from './results';
 import type { FormJob, FormResult } from '../core/pdf-form';
+import type { ComposeJob, ComposeResult } from '../core/pdf-compose';
 import {
   maxPdfPages,
   pageNumbers,
@@ -13,6 +14,7 @@ import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
 type SampleJob = { sample: PdfMode };
+export function runPdfTask(job: ComposeJob, signal: AbortSignal): Promise<ComposeResult>;
 export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
@@ -25,13 +27,14 @@ export function runPdfTask(
   signal: AbortSignal,
 ): Promise<{ parts: import('../core/docx').Parts }>;
 export function runPdfTask(
-  job: PdfJob | FormJob | SampleJob | { unpack: File } | { checkPdf: File },
+  job: PdfJob | FormJob | ComposeJob | SampleJob | { unpack: File } | { checkPdf: File },
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
   return new Promise<
     | PdfResult
     | FormResult
+    | ComposeResult
     | { samples: File[] }
     | { parts: import('../core/docx').Parts }
     | { count: number }
@@ -224,13 +227,54 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     cleanup();
     if (mode === 'annotate') btn('run').disabled = !hasEdits();
   }
-  const hasEdits = () => pages.some((p) => p.revision || p.ink?.length);
+  const composed = new WeakSet<File>();
+  const hasEdits = () =>
+    files.some((f) => composed.has(f)) || pages.some((p) => p.revision || p.ink?.length);
+  async function advanced(
+    source: File,
+    index: number,
+    signal: AbortSignal,
+    form = false,
+    text = '',
+  ) {
+    const meta = await process({ composeFile: source }, signal);
+    if (form && !meta.fields.length) return false;
+    const { composeDialog } = await import('./pdf-compose');
+    signal.throwIfAborted();
+    const edited = await composeDialog(meta, index, signal, text);
+    signal.throwIfAborted();
+    if (edited) {
+      cleanup();
+      files = [edited.file];
+      counts.set(edited.file, edited.sizes.length);
+      composed.add(edited.file);
+      pages = edited.sizes.map((_, i) => ({ file: 0, index: i, turn: 0 }));
+      history = [];
+      future = [];
+      range.value = '';
+      render();
+      note('Updated document ready. Use Save PDF to download.');
+    }
+    return true;
+  }
+  const openLayout = (text: string) =>
+    void work(async (signal) => {
+      const { prepareInk } = await import('./pdf-ink');
+      const copy = await process({ ...job(), pages: await prepareInk(pages, signal) }, signal);
+      await advanced(
+        new File([copy.blob], 'document.pdf', { type: 'application/pdf' }),
+        (document.getElementById('ink-page') as HTMLSelectElement).selectedIndex,
+        signal,
+        false,
+        text,
+      );
+    });
   let ink: ReturnType<typeof import('./pdf-ink').attachInk> | undefined;
   async function loadEditor() {
     try {
       const { attachInk } = await import('./pdf-ink');
       if (ink || mode !== 'annotate' || !pages.length) return;
-      ink = attachInk(inkChanged);
+      ink = attachInk(inkChanged, openLayout);
       render();
     } catch {
       if (mode === 'annotate')
@@ -564,6 +608,19 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           total += count;
         } catch (e) {
           signal.throwIfAborted();
+          if (
+            mode === 'annotate' &&
+            !files.length &&
+            incoming.length === 1 &&
+            source.size <= 30000000 &&
+            e instanceof Error &&
+            /form/i.test(e.message)
+          ) {
+            if (await advanced(source, 0, signal, true)) {
+              note('');
+              return;
+            }
+          }
           errors.push(
             '“' +
               source.name +

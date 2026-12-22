@@ -123,6 +123,7 @@ const tools = [
         Add paragraph
       </button>
     </div>
+    <button id="ink-layout">Reflow, tables &amp; forms</button>
     <h2>Annotate</h2>
     <div id="ink-tools" role="group" aria-label="Annotation tools">
       {tools.map(([key, name, d]) => (
@@ -366,6 +367,9 @@ const tools = [
                   </select>
                 </label>
                 <small id="object-lines" role="status"></small>
+                <button id="object-multi" type="button" hidden>
+                  Continue across pages
+                </button>
                 <label id="object-overlap-label" hidden>
                   <input type="checkbox" id="object-overlap" />
                   Allow text overlap
