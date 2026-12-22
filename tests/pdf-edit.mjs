@@ -105,8 +105,9 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await ink('layer').waitFor();
   await fit();
   await accessibility();
-  await ink('text').fill('Approved');
   await ink('layer').click({ position: { x: 28, y: 60 } });
+  await ink('text').fill('Approved');
+  await ink('text').press('Enter');
   assert(await el('run').isEnabled());
   await ink('undo').click();
   assert(await el('run').isDisabled());

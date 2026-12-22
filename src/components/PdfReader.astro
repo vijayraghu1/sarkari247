@@ -1,6 +1,20 @@
 ---
 import Icon from './Icon.astro';
 import '../styles/pdf-reader.css';
+const fonts = [
+  'Helvetica',
+  'Helvetica-Bold',
+  'Helvetica-Oblique',
+  'Helvetica-BoldOblique',
+  'Times-Roman',
+  'Times-Bold',
+  'Times-Italic',
+  'Times-BoldItalic',
+  'Courier',
+  'Courier-Bold',
+  'Courier-Oblique',
+  'Courier-BoldOblique',
+];
 const tools = [
   ['select', 'Select & move', 'M4 3l16 10-7 1 4 6-3 2-4-7-5 5z'],
   [
@@ -76,6 +90,15 @@ const tools = [
         tabindex="0"
         aria-label="PDF page. In Select and move, press Enter to cycle marks, arrow keys to move and plus or minus to resize. When drawing, press Enter to start or finish. Escape cancels."
       ></canvas>
+      <input
+        id="ink-text"
+        hidden
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        aria-label="Type on the PDF page"
+        spellcheck="false"
+      />
       <div id="ink-selection" aria-hidden="true" hidden>
         {['nw', 'ne', 'sw', 'se', 'e', 's'].map((dir) => (
           <span class="pdf-grip" data-grip={dir} title="Drag to resize"></span>
@@ -118,22 +141,35 @@ const tools = [
         </button>
       ))}
     </div>
+    <div id="ink-select-hint" hidden>
+      Select text to change its font and size.
+    </div>
     <div id="ink-properties">
       <label id="ink-label">
-        English text
+        Font
+        <select id="ink-font" aria-label="Text font">
+          {fonts.map((name) => (
+            <option>{name}</option>
+          ))}
+        </select>
+      </label>
+      <label id="ink-size-label">
+        <span>Size (pt)</span>
         <input
-          id="ink-text"
-          type="text"
-          autocomplete="off"
-          maxlength="120"
-          placeholder="Type a note"
+          type="number"
+          id="ink-pt"
+          aria-label="Text size in points"
+          min="1"
+          max="500"
+          step="0.1"
+          value="14"
         />
       </label>
       <label title="Colour">
         <span>Colour</span>
         <input type="color" aria-label="Colour" id="ink-color" value="#1745db" />
       </label>
-      <label id="ink-weight">
+      <label id="ink-weight" hidden>
         <span>Size</span>
         <select aria-label="Size" id="ink-size">
           <option value="0.6">Small</option>
@@ -201,6 +237,16 @@ const tools = [
       <div id="object-paper">
         <img id="object-page" alt="Page content" draggable="false" />
         <div id="object-hits"></div>
+        <textarea
+          id="object-inline"
+          hidden
+          aria-label="Insert text on this page"
+          rows="1"
+          wrap="off"
+          maxlength="1000"
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
       </div>
     </div>
     <aside aria-label="Content controls">
@@ -226,20 +272,10 @@ const tools = [
             <label>
               Font
               <select id="object-font">
-                {[
-                  'Helvetica',
-                  'Helvetica-Bold',
-                  'Helvetica-Oblique',
-                  'Helvetica-BoldOblique',
-                  'Times-Roman',
-                  'Times-Bold',
-                  'Times-Italic',
-                  'Times-BoldItalic',
-                  'Courier',
-                  'Courier-Bold',
-                  'Courier-Oblique',
-                  'Courier-BoldOblique',
-                ].map((name) => (
+                <option value="original" hidden>
+                  Original
+                </option>
+                {fonts.map((name) => (
                   <option>{name}</option>
                 ))}
               </select>
@@ -249,8 +285,8 @@ const tools = [
               <input type="number" min="1" max="500" step="0.1" id="object-size" />
             </label>
             <small>
-              Use English characters and standard fonts. Press Enter for a new line. Each line
-              becomes a separate object.
+              Edit in English. Keep the original font when available or choose a replacement. Press
+              Enter for a new line. Each line becomes a separate object.
             </small>
           </div>
           <label id="object-image-wrap">

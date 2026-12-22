@@ -6,10 +6,11 @@ import {
   LineCapStyle,
   type PDFPage,
   type PDFFont,
+  StandardFonts,
 } from 'pdf-lib';
 import type { Sheet } from './pdf-pages';
 
-export function paintInk(page: PDFPage, sheet: Sheet, font: PDFFont) {
+export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, PDFFont>) {
   const media = page.getMediaBox(),
     crop = page.getCropBox();
   const x = Math.max(media.x, crop.x),
@@ -44,9 +45,16 @@ export function paintInk(page: PDFPage, sheet: Sheet, font: PDFFont) {
       height: Math.abs(a.y - b.y),
     };
     switch (mark.tool) {
-      case 'text':
+      case 'text': {
+        const name = mark.font ?? StandardFonts.Helvetica;
+        let font = fonts.get(name);
+        if (!font) {
+          font = await page.doc.embedFont(name as StandardFonts);
+          fonts.set(name, font);
+        }
         page.drawText(mark.text, { ...a, color, font, size });
         break;
+      }
       case 'highlight':
         page.drawRectangle({ ...box, color, opacity: 0.35 });
         break;

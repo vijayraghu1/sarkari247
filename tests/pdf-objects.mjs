@@ -35,6 +35,8 @@ export async function objectChecks(page, origin, fit, accessibility, save = fals
   assert.match(await title.evaluate((b) => globalThis.getComputedStyle(b).backgroundColor), /0\)$/);
   await title.click();
   assert.equal(await el('object-text').inputValue(), 'Field notes');
+  assert.equal(await el('object-font').inputValue(), 'original');
+  assert.match(await el('object-font').locator('option:checked').textContent(), /Helvetica/);
   await el('object-text').fill('Project notes');
   await el('object-size').fill('30');
   await el('object-font').selectOption('Helvetica-Bold');
@@ -82,8 +84,12 @@ export async function objectChecks(page, origin, fit, accessibility, save = fals
   await apply();
   await wait('image');
   await click('object-add-text');
-  await el('object-text').fill('Second page\nExtra line');
+  await el('object-hits').click({ position: { x: 20, y: 55 } });
+  assert(await el('object-inline').evaluate((n) => n === n.ownerDocument.activeElement));
+  await el('object-inline').fill('Second page\nExtra line');
+  assert.equal(await el('object-text').inputValue(), 'Second page\nExtra line');
   await apply();
+  assert.equal(await el('object-text').inputValue(), 'Second page');
   await wait('Second page');
   await click('object-done');
   const bytes = await download();

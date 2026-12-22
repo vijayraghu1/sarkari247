@@ -31,8 +31,9 @@ export async function moveChecks(page, origin, fit, accessibility, touch = false
     await page.mouse.up();
   }
   await tool('text');
-  await el('text').fill('Approved');
   await layer.click({ position: { x: 32, y: 40 } });
+  await el('text').fill('Approved');
+  await el('text').press('Enter');
   for (const [i, name] of ['highlight', 'box', 'ellipse', 'pen', 'sign'].entries()) {
     await tool(name);
     await drag(24, 80 + i * 45, 75, 22);

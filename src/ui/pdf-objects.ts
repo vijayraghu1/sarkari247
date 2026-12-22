@@ -2,6 +2,7 @@ import type { Sheet } from '../core/pdf-pages';
 import type { ObjectChange, ObjectTask, ObjectResult, PageObject } from '../core/pdf-objects';
 import { renderPdf } from './pdf-render';
 import { dialogZoom } from './pdf-zoom';
+import { textFont } from './pdf-font';
 
 function processPage(job: ObjectTask, signal: AbortSignal) {
   return new Promise<ObjectResult>((resolve, reject) => {
@@ -52,6 +53,22 @@ export async function editObjects(
     url = '',
     file: File;
   let adding: '' | 'addImage' | 'addText' = '';
+  const inline = el<HTMLTextAreaElement>('inline');
+  let insertion: ObjectChange['origin'],
+    pageWidth = 1,
+    pageHeight = 1;
+  function previewText() {
+    if (!insertion) return;
+    const px = ((input('size').valueAsNumber || 18) * paper.clientWidth) / pageWidth;
+    inline.style.font = textFont(font.value, px);
+    inline.style.color = input('color').value;
+    inline.style.left = insertion.x * 100 + '%';
+    inline.style.top = insertion.y * 100 + '%';
+    inline.style.width = (1 - insertion.x) * 100 + '%';
+    inline.style.height = 1.25 * Math.min(8, inline.value.split('\n').length) + 'em';
+  }
+  const observer = new ResizeObserver(previewText);
+  observer.observe(paper);
   let history: (File | undefined)[] = [sheet.revision],
     cursor = 0,
     busy = false,
@@ -78,6 +95,10 @@ export async function editObjects(
     pending = false;
     controls(busy);
     adding = add;
+    insertion = undefined;
+    inline.hidden = true;
+    inline.value = '';
+    hits.classList.toggle('placing', add === 'addText');
     const words = add === 'addText' || obj?.kind === 'text';
     const image = add === 'addImage' || obj?.kind === 'image';
     for (const button of hits.querySelectorAll('button')) {
@@ -94,19 +115,26 @@ export async function editObjects(
     input('text').value = obj?.text ?? '';
     input('size').value = String(obj?.size ?? 18);
     input('color').value = obj?.color ?? '#111827';
+    const original = font.options[0]!;
+    original.hidden = original.disabled = obj?.font !== 'original';
+    original.textContent = obj?.originalFont
+      ? 'Original · ' + obj.originalFont
+      : 'Original PDF font';
     font.value = obj?.font ?? 'Helvetica';
     input('scale').value = '100';
     input('angle').value = '0';
     input('x').value = input('y').value = '0';
     el('apply').textContent = add ? 'Insert' : 'Apply';
     info(
-      add
-        ? 'Insert the object, then select it to reposition it.'
-        : obj
-          ? 'Drag to move, then choose Apply.'
-          : items.some((o) => o.kind === 'text')
-            ? 'Select a text block, image or shape.'
-            : 'For scanned words, close this window and choose Edit OCR text.',
+      add === 'addText'
+        ? 'Click where you want to type. Press Ctrl+Enter or choose Insert to finish.'
+        : add
+          ? 'Insert the object, then select it to reposition it.'
+          : obj
+            ? 'Drag to move, then choose Apply.'
+            : items.some((o) => o.kind === 'text')
+              ? 'Select a text block, image or shape.'
+              : 'For scanned words, close this window and choose Edit OCR text.',
     );
   }
   function fillList() {
@@ -212,11 +240,30 @@ export async function editObjects(
     }
     select();
   }
-  async function display(revision: File | undefined) {
+  const missing = new Error(
+    'The original font could not reproduce this text. Choose another font and apply again.',
+  );
+  async function display(revision: File | undefined, edit?: ObjectChange) {
     const result = await processPage(
       { source: revision ?? source, index: revision ? 0 : sheet.index, turn: sheet.turn },
       signal,
     );
+    // Subset fonts can silently drop characters. Check the saved page before replacing the preview.
+    if (
+      edit?.action === 'update' &&
+      edit.font === 'original' &&
+      active &&
+      edit.text !== active.text
+    ) {
+      const lines = edit.text.split('\n').filter((s) => s.trim());
+      if (
+        lines.some(
+          (line, i) =>
+            result.objects.find((o) => o.index === edit.index + i)?.text.trim() !== line.trim(),
+        )
+      )
+        throw missing;
+    }
     const rendered = await renderPdf(
       [result.file],
       [{ file: 0, index: 0, turn: sheet.turn }],
@@ -227,6 +274,8 @@ export async function editObjects(
     );
     signal.throwIfAborted();
     const image = rendered.images[0]!;
+    pageWidth = image.width;
+    pageHeight = image.height;
     const next = URL.createObjectURL(image.blob);
     if (url) URL.revokeObjectURL(url);
     url = next;
@@ -237,6 +286,19 @@ export async function editObjects(
     file = result.file;
     items = result.objects;
     showObjects();
+    if (edit?.action === 'addText')
+      select(
+        items.findLast(
+          (o) =>
+            o.kind === 'text' &&
+            o.text.trim() ===
+              edit.text
+                .split('\n')
+                .find((s) => s.trim())
+                ?.trim(),
+        ),
+      );
+    if (edit?.action === 'update') select(items.find((o) => o.index === edit.index));
   }
   async function perform(action: () => Promise<void>) {
     if (busy) return;
@@ -244,20 +306,25 @@ export async function editObjects(
     info('Preparing page…');
     try {
       await action();
-    } catch {
+    } catch (error) {
       if (!signal.aborted)
-        info('Could not update this page. Try a simpler object or a smaller file.', true);
+        info(
+          error === missing
+            ? missing.message
+            : 'Could not update this page. Try a simpler object or a smaller file.',
+          true,
+        );
     } finally {
       if (!signal.aborted) controls(false);
     }
   }
-  async function append(revision?: File) {
+  async function append(revision?: File, edit?: ObjectChange) {
     if (revision && revision.size > remaining)
       return info(
         'Edited pages can total up to 30 MB. Save this copy before editing more pages.',
         true,
       );
-    await display(revision);
+    await display(revision, edit);
     history = history.slice(0, cursor + 1);
     history.push(revision);
     while (
@@ -283,8 +350,23 @@ export async function editObjects(
       color: input('color').value,
       size: input('size').valueAsNumber,
       ...(image ? { image } : {}),
+      ...(insertion ? { origin: insertion } : {}),
     };
     if (!remove) {
+      if (insertion) {
+        const lines = edit.text.split('\n');
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.font = textFont(edit.font, edit.size);
+        if (
+          lines.some((s) => ctx.measureText(s).width > pageWidth * (1 - insertion!.x)) ||
+          edit.size * (1.25 * (lines.length - 1) + 0.23) > pageHeight * (1 - insertion.y) ||
+          edit.size * 0.8 > pageHeight * insertion.y
+        )
+          return info(
+            'The text does not fit. Click farther inside the page or reduce the size.',
+            true,
+          );
+      }
       if (!input('angle').value || !input('angle').validity.valid)
         return info('Enter a rotation from −360 to 360 degrees.', true);
       if (['scale', 'x', 'y'].some((id) => !input(id).value || !input(id).validity.valid))
@@ -309,20 +391,73 @@ export async function editObjects(
     }
     await perform(async () => {
       const result = await processPage({ source: file, index: 0, turn: sheet.turn, edit }, signal);
-      await append(result.file);
+      await append(result.file, edit);
     });
   }
   document.body.append(dialog);
   el('title').textContent = 'Edit content · Page ' + number;
   el('fields').hidden = true;
   input('query').oninput = fillList;
-  el('edit').addEventListener('input', dirty, { signal });
+  el('edit').addEventListener(
+    'input',
+    () => {
+      inline.value = input('text').value;
+      previewText();
+      dirty();
+    },
+    { signal },
+  );
+  hits.addEventListener(
+    'click',
+    (e) => {
+      if (adding !== 'addText' || busy) return;
+      const rect = hits.getBoundingClientRect();
+      const size = input('size').valueAsNumber || 18;
+      insertion = {
+        x: Math.max(0, Math.min(1 - size / pageWidth, (e.clientX - rect.left) / rect.width)),
+        y: Math.max(
+          size / pageHeight,
+          Math.min(1 - (0.25 * size) / pageHeight, (e.clientY - rect.top) / rect.height),
+        ),
+      };
+      inline.hidden = false;
+      inline.value = input('text').value;
+      previewText();
+      inline.focus({ preventScroll: true });
+    },
+    { signal },
+  );
+  inline.addEventListener(
+    'input',
+    () => {
+      input('text').value = inline.value;
+      previewText();
+      dirty();
+      info('Enter adds a line. Ctrl+Enter inserts the text. Escape cancels.');
+    },
+    { signal },
+  );
+  inline.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        select();
+      }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        void change();
+      }
+    },
+    { signal },
+  );
   list.onchange = () => select(items.find((o) => o.index === Number(list.value)));
   el('apply').onclick = () => void change();
   el('remove').onclick = () => void change(true);
   el('add-text').onclick = () => {
     select(undefined, 'addText');
-    input('text').focus();
+    paper.scrollIntoView({ block: 'nearest' });
   };
   el('add-image').onclick = () => {
     select(undefined, 'addImage');
@@ -354,6 +489,9 @@ export async function editObjects(
   await closed;
   parent.removeEventListener('abort', abort);
   controller.abort();
+  observer.disconnect();
+  inline.value = '';
+  inline.hidden = true;
   if (url) URL.revokeObjectURL(url);
   picture.removeAttribute('src');
   input('text').value = '';

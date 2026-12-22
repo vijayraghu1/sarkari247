@@ -5,6 +5,7 @@ export type PageObject = {
   size: number;
   color: string;
   font: string;
+  originalFont?: string;
   x: number;
   y: number;
   w: number;
@@ -22,6 +23,7 @@ export type ObjectChange = {
   scale: number;
   angle: number;
   image?: File;
+  origin?: { x: number; y: number };
 };
 export type ObjectTask = { source: File; index: number; turn: number; edit?: ObjectChange };
 export type ObjectResult = { file: File; objects: PageObject[] };

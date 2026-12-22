@@ -105,7 +105,8 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
     let text = '',
       size = 14,
       color = '#000000',
-      font = 'Helvetica';
+      font = 'Helvetica',
+      originalFont = '';
     if (type === 1) {
       // A hidden OCR layer must be corrected together with the visible scan.
       if (r.FPDFTextObj_GetTextRenderMode(obj) === 3) continue;
@@ -115,14 +116,11 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       if (r.FPDFTextObj_GetFontSize(obj, buf))
         size = Math.round(m.HEAPF32[buf / 4]! * Math.hypot(transform[0]!, transform[1]!) * 10) / 10;
       const f = r.FPDFTextObj_GetFont(obj);
-      if (f && r.FPDFFont_GetBaseFontName(f, buf, 1024)) {
-        const name = m.UTF8ToString(buf, 1024);
-        const bold = /bold/i.test(name),
-          italic = /italic|oblique/i.test(name);
-        font = /times/i.test(name) ? 'Times' : /courier/i.test(name) ? 'Courier' : 'Helvetica';
-        const style =
-          (bold ? 'Bold' : '') + (italic ? (font === 'Times' ? 'Italic' : 'Oblique') : '');
-        font += style ? '-' + style : font === 'Times' ? '-Roman' : '';
+      if (f) {
+        font = 'original';
+        const length = r.FPDFFont_GetBaseFontName(f, buf, 1024);
+        if (length > 1 && length <= 1024)
+          originalFont = m.UTF8ToString(buf, 1024).replace(/^[A-Z]{6}\+/, '');
       }
     }
     if (r.FPDFPageObj_GetFillColor(obj, buf, buf + 4, buf + 8, buf + 12))
@@ -137,6 +135,7 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       size,
       color,
       font,
+      originalFont,
       x,
       y,
       w,
@@ -159,8 +158,9 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
   else {
     let obj = orig;
     const lines: number[] = [];
-    const [left, top] = point(old?.x ?? 0.1, old?.y ?? 0.15);
-    const [toX, toY] = point((old?.x ?? 0.1) + edit.dx, (old?.y ?? 0.15) + edit.dy);
+    const origin = old ?? edit.origin ?? { x: 0.1, y: 0.15 };
+    const [left, top] = point(origin.x, origin.y);
+    const [toX, toY] = point(origin.x + edit.dx, origin.y + edit.dy);
     const [cx, cy] = point(
       (old?.x ?? 0.1) + (old?.w ?? 0) / 2,
       (old?.y ?? 0.15) + (old?.h ?? 0) / 2,
@@ -222,11 +222,28 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       )
         throw new Error();
       const mat = old ? matrix(orig) : [cos, sin, -sin, cos, left, top];
+      const sourceFont = old && edit.font === 'original' ? r.FPDFTextObj_GetFont(orig) : 0;
       const mag = Math.hypot(mat[0]!, mat[1]!) || 1;
       const basis = mat.slice(0, 4).map((n) => n / mag);
       for (const [i, line] of edit.text.split('\n').entries()) {
         if (!line.trim()) continue;
-        const part = r.FPDFPageObj_NewTextObj(doc, edit.font, edit.size);
+        // Keep the source text state, including its encoding, baseline and transform.
+        if (sourceFont && !edit.text.includes('\n')) {
+          if (edit.text !== old!.text) {
+            m.stringToUTF16(line, buf, 32768);
+            required(r.FPDFText_SetText(orig, buf));
+          }
+          if (edit.size !== old!.size) {
+            required(r.FPDFTextObj_GetFontSize(orig, buf));
+            const ratio = edit.size / m.HEAPF32[buf / 4]!;
+            required(Number.isFinite(ratio));
+            assign(orig, [...basis.map((n) => n * ratio), mat[4]!, mat[5]!]);
+          }
+          break;
+        }
+        const part = sourceFont
+          ? r.FPDFPageObj_CreateTextObj(doc, sourceFont, edit.size)
+          : r.FPDFPageObj_NewTextObj(doc, edit.font, edit.size);
         required(part);
         m.stringToUTF16(line, buf, 32768);
         required(r.FPDFText_SetText(part, buf));
@@ -234,7 +251,7 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
         assign(part, [...basis, mat[4]! - basis[2]! * distance, mat[5]! - basis[3]! * distance]);
         lines.push(part);
       }
-      obj = lines[0]!;
+      obj = lines[0] ?? orig;
     }
     if (!obj) throw new Error();
     const theta = (-edit.angle * Math.PI) / 180;

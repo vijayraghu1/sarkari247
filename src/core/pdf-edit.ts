@@ -13,6 +13,7 @@ import {
   degrees,
   rgb,
   StandardFonts,
+  type PDFFont,
 } from 'pdf-lib';
 import { paintInk } from './pdf-ink';
 import { applyLayout } from './pdf-layout';
@@ -240,7 +241,7 @@ export async function writePages(job: PdfJob) {
   async function build(group: Sheet[]) {
     const out = await PDFDocument.create();
     const font = job.mode === 'stamp' ? await out.embedFont(StandardFonts.HelveticaBold) : null;
-    const inkFont = job.mode === 'annotate' ? await out.embedFont(StandardFonts.Helvetica) : null;
+    const inkFonts = new Map<string, PDFFont>();
     if (images) {
       const textLayer =
         job.mode === 'wordPdf' && job.positions ? searchLayer(out, job.positions) : undefined;
@@ -283,7 +284,7 @@ export async function writePages(job: PdfJob) {
         const page = out.addPage(positions.get(ref)!);
         page.setRotation(degrees((page.getRotation().angle + ref.turn + 360) % 360));
         addLayer?.(page, i);
-        if (inkFont && ref.ink?.length) paintInk(page, ref, inkFont);
+        if (job.mode === 'annotate' && ref.ink?.length) await paintInk(page, ref, inkFonts);
         if (job.mode === 'layout' && job.layout?.selected.includes(i))
           applyLayout(page, job.layout, i);
         if (font) {

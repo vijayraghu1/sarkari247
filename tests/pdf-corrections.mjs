@@ -46,8 +46,9 @@ export async function correctionChecks(page, origin, fit, accessibility, save = 
     .drawImage(await pdf.embedPng(Buffer.from(data, 'base64')), { width: 650, height: 210 });
   pdf.addPage([400, 500]).drawText('Original page');
   await start(Buffer.from(await pdf.save()));
-  await el('ink-text').fill('Approved');
   await el('ink-layer').click({ position: { x: 85, y: 200 } });
+  await el('ink-text').fill('Approved');
+  await el('ink-text').press('Enter');
   await page.locator('[data-ink=select]').click();
   await el('ink-layer').click({ position: { x: 95, y: 194 } });
   const box = () => el('ink-selection').boundingBox();

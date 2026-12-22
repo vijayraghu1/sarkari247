@@ -16,6 +16,7 @@ export const pdfModes = {
 export type PdfMode = keyof typeof pdfModes;
 export type Ink = {
   tool: string;
+  font?: string;
   color: string;
   size: number;
   text: string;

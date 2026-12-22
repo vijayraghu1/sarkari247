@@ -1,6 +1,7 @@
 import type { Ink, Sheet } from '../core/pdf-pages';
 import { position } from '../core/ink-position';
 import { localZoom } from './pdf-zoom';
+import { textFont } from './pdf-font';
 export function attachInk(changed: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
@@ -12,6 +13,10 @@ export function attachInk(changed: () => void) {
     tool = { value: 'text' },
     color = input('color'),
     text = input('text');
+  const font = get<HTMLSelectElement>('font'),
+    pt = input('pt');
+  let pointsPerUnit = 1;
+  layer.classList.add('typing');
   const undo = get<HTMLButtonElement>('undo'),
     redo = get<HTMLButtonElement>('redo');
   let sheets: Sheet[] = [],
@@ -82,7 +87,7 @@ export function attachInk(changed: () => void) {
       mark,
       { width: layer.width, height: layer.height, turn: active!.turn },
       (value, size) => {
-        ctx.font = size + 'px Arial, sans-serif';
+        ctx.font = textFont(mark.font, size);
         return ctx.measureText(value);
       },
     );
@@ -103,6 +108,7 @@ export function attachInk(changed: () => void) {
   }
   function select(index: number) {
     selected = index;
+    properties();
     paint();
     hint();
   }
@@ -161,8 +167,7 @@ export function attachInk(changed: () => void) {
       if (mark.tool === 'text') {
         const angle = (active.turn - mark.turn + 360) % 360;
         const width = angle % 180 ? layer.height : layer.width;
-        ctx.font =
-          (mark.size * Math.max(layer.width, layer.height)) / 1000 + 'px Arial, sans-serif';
+        ctx.font = textFont(mark.font, (mark.size * Math.max(layer.width, layer.height)) / 1000);
         if (
           !value ||
           /[^ -~]/.test(value) ||
@@ -190,11 +195,13 @@ export function attachInk(changed: () => void) {
           ? 'Drag a mark to move it. Press Enter to cycle marks.'
           : 'Mark ' +
             (selected + 1) +
-            ' selected. Drag corners or press + / − to resize. Arrow keys move.'
+            (active.ink?.[selected]?.tool === 'text'
+              ? ' selected. Drag to move or resize. Double-click to edit.'
+              : ' selected. Drag corners or press + / − to resize. Arrow keys move.')
         : tool.value === 'hand'
           ? 'Drag to pan.'
           : tool.value === 'text'
-            ? 'Enter text, then tap where its baseline should start.'
+            ? 'Click on the page to type. Enter finishes, Escape cancels.'
             : tool.value === 'sign'
               ? 'Draw your signature. Visual only, without a certificate.'
               : 'Drag on the page to add a mark.';
@@ -215,6 +222,7 @@ export function attachInk(changed: () => void) {
     const visible = [...(active.ink ?? [])];
     if (drag) visible[selected] = drag.preview;
     const mark = visible[selected];
+    if (typing) visible.splice(typing.index, 1);
     if (mark) {
       const { left, top, width, height } = layout(mark).bounds;
       selection.style.left = left * 100 + '%';
@@ -245,7 +253,7 @@ export function attachInk(changed: () => void) {
       ctx.beginPath();
       switch (m.tool) {
         case 'text':
-          ctx.font = ctx.lineWidth + 'px Arial, sans-serif';
+          ctx.font = textFont(m.font, ctx.lineWidth);
           ctx.fillText(m.text, x, y);
           break;
         case 'highlight':
@@ -310,6 +318,7 @@ export function attachInk(changed: () => void) {
   }
   new ResizeObserver(fit).observe(view);
   const stage = get('stage');
+  new ResizeObserver(positionInput).observe(stage);
   const zoomAt = localZoom(
     view,
     stage,
@@ -430,6 +439,7 @@ export function attachInk(changed: () => void) {
     }
   };
   function close() {
+    finishTyping();
     content.disabled = ocr.disabled = true;
     controller?.abort();
     if (active) histories.set(active, { past, removed });
@@ -468,6 +478,8 @@ export function attachInk(changed: () => void) {
       layer.width = base.naturalWidth;
       layer.height = base.naturalHeight;
       active = sheet;
+      pointsPerUnit = Math.max(result.images[0]!.width, result.images[0]!.height) / 1000;
+      properties();
       content.disabled = ocr.disabled = false;
       const history = histories.get(sheet);
       if (history) ({ past, removed } = history);
@@ -502,8 +514,22 @@ export function attachInk(changed: () => void) {
     void load();
     if (narrow.matches) toggle(false);
   };
+  function properties() {
+    const mark = active?.ink?.[selected];
+    const words = tool.value === 'text' || mark?.tool === 'text';
+    get('properties').hidden = tool.value === 'hand' || (tool.value === 'select' && !words);
+    get('select-hint').hidden = tool.value !== 'select' || words;
+    get('label').hidden = get('size-label').hidden = !words;
+    get('weight').hidden = words || tool.value === 'highlight';
+    if (mark?.tool === 'text') {
+      pt.value = String(Math.round(mark.size * pointsPerUnit * 10) / 10);
+      font.value = mark.font ?? 'Helvetica';
+      color.value = mark.color;
+    }
+  }
   for (const button of get('tools').querySelectorAll<HTMLButtonElement>('button')) {
     button.onclick = () => {
+      finishTyping();
       cancelDrag();
       selected = -1;
       keyboard = false;
@@ -512,15 +538,14 @@ export function attachInk(changed: () => void) {
         option.setAttribute('aria-pressed', String(option === button));
       layer.classList.toggle('pan', tool.value === 'hand');
       layer.classList.toggle('selecting', tool.value === 'select');
-      get('properties').hidden = tool.value === 'hand' || tool.value === 'select';
-      get('label').hidden = tool.value !== 'text';
-      get('weight').hidden = tool.value === 'highlight';
+      properties();
+      layer.classList.toggle('typing', tool.value === 'text');
       color.value =
         tool.value === 'highlight' ? '#ffdb00' : tool.value === 'sign' ? '#101828' : '#1745db';
       draft = undefined;
       paint();
       hint();
-      if (tool.value === 'text') text.focus();
+      if (tool.value === 'text') layer.focus({ preventScroll: true });
     };
   }
   function commit(marks: Ink[], remember = true, index = -1) {
@@ -533,6 +558,7 @@ export function attachInk(changed: () => void) {
       if (past.length > 25) past.shift();
     }
     active.ink = marks;
+    properties();
     changed();
     paint();
     hint();
@@ -550,29 +576,153 @@ export function attachInk(changed: () => void) {
       commit(removed.pop()!, false);
     }
   };
-  function start() {
-    if (!active || tool.value === 'hand') return;
-    if (tool.value === 'text' && (!text.value.trim() || /[^ -~]/.test(text.value))) {
-      info('Type a note using English letters, numbers or basic punctuation.');
+  // One undo step per typing session, including edits made before the user clicks Save.
+  let typing: { index: number; before: Ink[]; at: typeof cursor; savedRedo: Ink[][] } | undefined;
+  function positionInput() {
+    if (!typing) return;
+    const at = typing.at;
+    const px = ((pt.valueAsNumber || 14) * stage.clientWidth) / (naturalWidth * 0.75);
+    text.style.font = textFont(font.value, px);
+    text.style.color = color.value;
+    text.style.left = at.x * 100 + '%';
+    text.style.top = at.y * 100 + '%';
+    ctx.font = text.style.font;
+    text.style.width =
+      Math.min(
+        (1 - at.x) * stage.clientWidth,
+        Math.max(36, ctx.measureText(text.value).width + 12),
+      ) + 'px';
+  }
+  function beginTyping(index = -1) {
+    if (!active || typing) return;
+    const before = active.ink ?? [],
+      mark = before[index];
+    if (!mark && limitReached(1)) return;
+    if (mark && mark.turn !== active.turn) {
+      manage.click();
       return;
     }
-    const size =
-      Number(input('size').value) * (tool.value === 'text' ? 24 : tool.value === 'sign' ? 2 : 3);
-    if (tool.value === 'text') {
-      ctx.font = (size * Math.max(layer.width, layer.height)) / 1000 + 'px Arial, sans-serif';
-      if (
-        ctx.measureText(text.value.trim()).width > (1 - cursor.x) * layer.width ||
-        cursor.y * layer.height < (0.8 * size * Math.max(layer.width, layer.height)) / 1000
-      ) {
-        info('The note does not fit. Place it farther left or lower, or reduce the size.');
+    if (!pt.validity.valid || !pt.value) pt.value = '14';
+    const px = ((pt.valueAsNumber / pointsPerUnit) * Math.max(layer.width, layer.height)) / 1000;
+    const at = mark?.points[0] ?? {
+      x: Math.max(0, Math.min(cursor.x, 1 - px / layer.width)),
+      y: Math.max(px / layer.height, Math.min(cursor.y, 1 - (0.25 * px) / layer.height)),
+    };
+    typing = { index: mark ? index : before.length, before, at, savedRedo: removed };
+    selected = -1;
+    text.hidden = false;
+    text.value = mark?.text ?? '';
+    positionInput();
+    paint();
+    text.focus({ preventScroll: true });
+    if (mark) text.select();
+    info('Type in English. Enter finishes, Escape cancels.');
+  }
+  function fits(mark: Ink) {
+    const b = layout(mark).bounds;
+    return (
+      b.left >= -0.001 && b.top >= -0.001 && b.left + b.width <= 1.001 && b.top + b.height <= 1.001
+    );
+  }
+  function updateTyping() {
+    if (!typing || !active) return;
+    positionInput();
+    const { before, index, at } = typing;
+    const mark: Ink = {
+      tool: 'text',
+      text: text.value.trim(),
+      font: font.value,
+      size: pt.valueAsNumber / pointsPerUnit,
+      color: color.value,
+      points: [at],
+      turn: active.turn,
+    };
+    const valid =
+      !!pt.value && pt.validity.valid && !!mark.text && !/[^ -~]/.test(mark.text) && fits(mark);
+    text.setAttribute('aria-invalid', String(!valid && !!mark.text));
+    const marks = before.slice();
+    if (valid) marks[index] = mark;
+    active.ink = valid ? marks : before;
+    changed();
+    paint();
+    info(
+      valid || !mark.text
+        ? 'Enter finishes, Escape cancels.'
+        : 'Use English text that fits on the page. Shorten the line or reduce the size.',
+    );
+  }
+  function finishTyping(cancel = false) {
+    if (!typing || !active) return;
+    const { before, index, savedRedo } = typing;
+    typing = undefined;
+    text.hidden = true;
+    text.value = '';
+    text.removeAttribute('aria-invalid');
+    const marks = active.ink;
+    active.ink = before;
+    if (!cancel && marks && marks !== before) {
+      get('tools').querySelector<HTMLButtonElement>('[data-ink="select"]')!.click();
+      commit(marks, true, index);
+    } else {
+      removed = savedRedo;
+      changed();
+      select(before[index] ? index : -1);
+    }
+  }
+  text.oninput = updateTyping;
+  get('panel').addEventListener('focusout', (event) => {
+    if (!typing) return;
+    if (
+      event.relatedTarget instanceof Node &&
+      (event.relatedTarget === text || get('properties').contains(event.relatedTarget))
+    )
+      return;
+    finishTyping();
+  });
+  text.onkeydown = (e) => {
+    if (e.isComposing || !['Escape', 'Enter'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Enter' && text.getAttribute('aria-invalid') === 'true') return;
+    finishTyping(e.key === 'Escape');
+    layer.focus({ preventScroll: true });
+  };
+  layer.ondblclick = () => {
+    if (active?.ink?.[selected]?.tool === 'text') beginTyping(selected);
+  };
+  for (const field of [font, pt, color])
+    field.onchange = () => {
+      if (typing) {
+        updateTyping();
         return;
       }
+      const mark = active?.ink?.[selected];
+      if (mark?.tool !== 'text') return;
+      const updated = {
+        ...mark,
+        font: font.value,
+        color: color.value,
+        size: field === pt ? pt.valueAsNumber / pointsPerUnit : mark.size,
+      };
+      if (!pt.value || !pt.validity.valid || !fits(updated)) {
+        properties();
+        info('Choose a text size that fits on this page.');
+        return;
+      }
+      place(updated);
+    };
+  function start() {
+    if (!active || tool.value === 'hand') return;
+    if (tool.value === 'text') {
+      beginTyping();
+      return;
     }
+    const size = Number(input('size').value) * (tool.value === 'sign' ? 2 : 3);
     draft = {
       tool: tool.value,
       color: color.value,
       size,
-      text: tool.value === 'text' ? text.value.trim() : '',
+      text: '',
       turn: active.turn,
       points: [cursor],
     };
@@ -608,17 +758,20 @@ export function attachInk(changed: () => void) {
       info('Drag diagonally to cover an area.');
       return;
     }
+    if (limitReached(mark.points.length)) return;
+    commit([...(active.ink ?? []), mark]);
+  }
+  function limitReached(points: number) {
     const count = sheets.reduce(
       (n, s) => n + (s.ink ?? []).reduce((a, m) => a + m.points.length, 0),
       0,
     );
-    if (count + mark.points.length > 30000 || (active.ink?.length ?? 0) >= 200) {
+    if (count + points > 30000 || (active?.ink?.length ?? 0) >= 200) {
       paint();
       info('Mark limit reached. Save this PDF before adding more.');
-      return;
+      return true;
     }
-    removed = [];
-    commit([...(active.ink ?? []), mark]);
+    return false;
   }
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   function point(e: PointerEvent) {
@@ -656,6 +809,18 @@ export function attachInk(changed: () => void) {
   }
   layer.onpointerdown = (e) => {
     if (!active || !e.isPrimary || e.button !== 0 || drag) return;
+    if (typing) {
+      finishTyping();
+      layer.focus({ preventScroll: true });
+      return;
+    }
+    if (tool.value === 'text') {
+      e.preventDefault();
+      keyboard = false;
+      cursor = point(e);
+      beginTyping();
+      return;
+    }
     keyboard = false;
     layer.focus({ preventScroll: true });
     layer.setPointerCapture(e.pointerId);
@@ -764,10 +929,7 @@ export function attachInk(changed: () => void) {
     const step = e.shiftKey ? 0.05 : 0.01;
     if (e.key === 'Enter') {
       if (draft) finish();
-      else {
-        start();
-        if (tool.value === 'text') finish();
-      }
+      else start();
       return;
     }
     if (e.key === 'Escape') {

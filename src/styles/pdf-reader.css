@@ -265,6 +265,47 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   box-shadow: 0 2px 9px #0003;
   background: white;
 }
+#ink-panel #ink-stage #ink-text,
+#object-editor #object-paper #object-inline {
+  position: absolute;
+  z-index: 2;
+  transform: translateY(-80%);
+  border: 0;
+  border-radius: 1px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  height: 1.25em;
+  outline: 2px solid #215ae8;
+  outline-offset: 2px;
+  background: #fffe;
+  box-shadow: 0 0 0 4px #fffb;
+  caret-color: #1756ee;
+  resize: none;
+  letter-spacing: normal;
+  overflow: auto;
+}
+#object-editor #object-paper #object-inline {
+  transform: translateY(-1em);
+}
+#ink-panel #ink-stage #ink-text[aria-invalid='true'] {
+  outline-color: #c13d06;
+}
+#object-hits.placing .hit {
+  pointer-events: none;
+}
+#object-hits.placing,
+#ink-layer.typing {
+  cursor: text;
+}
+#ink-panel #ink-pt {
+  width: 82px;
+}
+#ink-panel #ink-font {
+  width: 100%;
+  min-width: 0;
+}
 #ink-base {
   width: 100%;
   display: block;
@@ -590,6 +631,15 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   display: grid;
   gap: 10px;
 }
+#ink-select-hint {
+  margin-top: 3px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-size: 13px;
+}
 #ink-properties label {
   display: flex;
   align-items: center;
@@ -673,6 +723,7 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
     gap: 0;
   }
   #ink-properties {
+    height: 34px;
     margin: 3px 0 0;
     padding: 0;
     display: flex;
@@ -688,10 +739,6 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   }
   .reading #ink-panel #ink-size {
     max-width: 100px;
-  }
-  .reading #ink-panel #ink-text {
-    width: 100%;
-    font-size: 16px;
   }
   .reading .age-inputs {
     gap: 6px;

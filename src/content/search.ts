@@ -315,11 +315,11 @@ export const guides = [
     'Change existing PDF text, replace images, move objects, highlight and draw on your device. Preview edits and download a new PDF without uploading your file.',
     [
       'Choose a static PDF and select a page in the editor.',
-      'Choose Edit text & images for digital content or Edit OCR text for a scanned word. Choose Apply, review the preview and choose Done. For annotations, use Select & move and drag a corner to resize a mark.',
+      'Choose Edit text & images for digital content or Edit OCR text for a scanned word. Apply, review and choose Done. To add text, click the page and type. Press Enter, then drag the text or resize it from a corner.',
       'Choose Save PDF and download the copy. To use it in another tool, choose Continue with this PDF.',
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
-    'Use up to 300 pages and 30 MB. Edit individual text blocks in basic English with standard fonts. Lines do not reflow. Scans and grouped content may have no editable text. Marks are flattened. Deleting objects is not secure redaction. Drawn signatures have no certificate.',
+    'Use up to 300 pages and 30 MB. Edit basic English text with the original font when available or choose a standard font. Lines do not reflow. Scans and grouped content may have no editable text. Marks are flattened. Deleting objects is not secure redaction. Drawn signatures have no certificate.',
     ['T28', 'T08', 'T23', 'T22'],
   ),
   tool(
