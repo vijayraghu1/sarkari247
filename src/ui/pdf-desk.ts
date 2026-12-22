@@ -765,7 +765,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       let comparisonPage = selected[0]!;
       let over = false;
       if (mode === 'ocr') {
-        const { recognize } = await import('./ocr');
+        const { recognize, reviewMessage, layerWarning, layerNote } = await import('./ocr');
         const result = await recognize(files, request.pages, field('language').value, signal, note);
         signal.throwIfAborted();
         if (field('search-layer').checked) {
@@ -778,22 +778,14 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             searchable.href = URL.createObjectURL(blob);
             offerResult(searchable, blob);
             searchable.hidden = false;
-            get('layer').textContent =
-              'Searchable copy · ' +
-              fileSize(blob.size) +
-              ' · TXT corrections do not change this PDF.';
+            get('layer').textContent = 'Searchable copy · ' + fileSize(blob.size) + layerNote;
           } catch {
             signal.throwIfAborted();
-            get('layer').textContent =
-              'Search layer unavailable. Try fewer pages or download the text.';
+            get('layer').textContent = layerWarning;
           }
         }
         transcript.value = result.text;
-        get('accuracy').textContent = result.uncertain.length
-          ? 'Check for missing or unclear text on pages ' +
-            result.uncertain.map((i) => selected[i]! + 1).join(', ') +
-            '.'
-          : 'Check the recognized text against the original.';
+        get('accuracy').textContent = reviewMessage(result.uncertain, selected);
         get('review').hidden = false;
         updateTranscript();
         get('review').scrollIntoView({ block: 'center' });

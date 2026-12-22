@@ -74,15 +74,24 @@ const tools = [
       <canvas
         id="ink-layer"
         tabindex="0"
-        aria-label="PDF page. In Select and move, press Enter to cycle marks and arrow keys to move. When drawing, press Enter to start or finish. Escape cancels."
+        aria-label="PDF page. In Select and move, press Enter to cycle marks, arrow keys to move and plus or minus to resize. When drawing, press Enter to start or finish. Escape cancels."
       ></canvas>
-      <div id="ink-selection" aria-hidden="true" hidden></div>
+      <div id="ink-selection" aria-hidden="true" hidden>
+        {['nw', 'ne', 'sw', 'se', 'e', 's'].map((dir) => (
+          <span class="pdf-grip" data-grip={dir} title="Drag to resize"></span>
+        ))}
+      </div>
     </div>
   </div>
   <div class="reader-tools">
-    <button id="ink-content" disabled>
-      Edit text &amp; images
-    </button>
+    <div class="reader-actions">
+      <button id="ink-content" disabled>
+        Edit text &amp; images
+      </button>
+      <button id="ink-ocr" disabled>
+        Edit OCR text
+      </button>
+    </div>
     <h2>Annotate</h2>
     <div id="ink-tools" role="group" aria-label="Annotation tools">
       {tools.map(([key, name, d]) => (
@@ -169,6 +178,17 @@ const tools = [
 <dialog id="object-editor" aria-labelledby="object-title">
   <header>
     <strong id="object-title">Edit page content</strong>
+    <div class="page-zoom">
+      <button data-out aria-label="Zoom out">
+        −
+      </button>
+      <button data-fit aria-label="Fit page">
+        100%
+      </button>
+      <button data-in aria-label="Zoom in">
+        +
+      </button>
+    </div>
     <button id="object-undo">Undo</button>
     <button id="object-redo">Redo</button>
     <button id="object-cancel">Cancel</button>
@@ -276,6 +296,78 @@ const tools = [
       <small>
         Edits apply to the page beneath your marks. Scans are pictures. Use PDF OCR to read scanned
         text. Deleting an object is not secure redaction.
+      </small>
+    </aside>
+  </div>
+</dialog>
+<dialog id="scan-editor" aria-labelledby="scan-title">
+  <header>
+    <strong id="scan-title">Edit OCR text</strong>
+    <div class="page-zoom">
+      <button data-out aria-label="Zoom out">
+        −
+      </button>
+      <button data-fit aria-label="Fit page">
+        100%
+      </button>
+      <button data-in aria-label="Zoom in">
+        +
+      </button>
+    </div>
+    <button id="scan-cancel">Cancel</button>
+    <button id="scan-done" class="primary" disabled>
+      Done
+    </button>
+  </header>
+  <div class="object-layout">
+    <div id="scan-view">
+      <div id="scan-paper">
+        <canvas id="scan-image" aria-label="Scan preview"></canvas>
+        <div id="scan-hits"></div>
+      </div>
+    </div>
+    <aside aria-label="OCR corrections">
+      <p id="scan-status" role="status"></p>
+      <div id="scan-fields" hidden>
+        <label>
+          Find on page
+          <input id="scan-find" type="search" autocomplete="off" placeholder="Search words" />
+        </label>
+        <label>
+          Detected text<select id="scan-list"></select>
+        </label>
+        <label>
+          Replacement
+          <input
+            id="scan-text"
+            maxlength="160"
+            autocomplete="off"
+            placeholder="Leave empty to remove"
+          />
+        </label>
+        <div class="object-pair">
+          <button id="scan-apply" class="primary">
+            Apply
+          </button>
+          <button id="scan-undo">Undo</button>
+        </div>
+      </div>
+      <label>
+        Scan language
+        <select id="scan-language">
+          <option value="eng">English</option>
+          <option value="hin">Hindi</option>
+          <option value="hin+eng">Hindi + English</option>
+        </select>
+      </label>
+      <button id="scan-run">Recognize text</button>
+      <small>
+        Choose a word on the page or in the list. Replacements fit the original space. Check the
+        preview for recognition errors and background changes.
+      </small>
+      <small>
+        Done turns only this page into an image with a corrected searchable text layer. For digital
+        PDFs, use Edit text &amp; images to keep fonts and graphics.
       </small>
     </aside>
   </div>

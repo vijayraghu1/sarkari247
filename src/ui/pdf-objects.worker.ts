@@ -107,6 +107,8 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       color = '#000000',
       font = 'Helvetica';
     if (type === 1) {
+      // A hidden OCR layer must be corrected together with the visible scan.
+      if (r.FPDFTextObj_GetTextRenderMode(obj) === 3) continue;
       const length = r.FPDFTextObj_GetText(obj, texts, buf, 32768);
       if (length > 2 && length <= 32768) text = m.UTF16ToString(buf);
       const transform = matrix(obj);

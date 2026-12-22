@@ -98,5 +98,36 @@ export function position(mark: Ink, page: Page, measure: (text: string, size: nu
     if (!dx && !dy) return mark;
     return { ...mark, points: mark.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) };
   }
-  return { bounds, hit, shift };
+  // Scale in the visible page coordinate system, then store points in their original orientation.
+  function resize(anchor: Point, factor: number, vertical = factor): Ink {
+    if (!Number.isFinite(factor) || !Number.isFinite(vertical)) return mark;
+    const available = (start: number, span: number, fixed: number) =>
+      Math.max(
+        1,
+        Math.min(
+          fixed > start ? fixed / (fixed - start) : Infinity,
+          fixed < start + span ? (1 - fixed) / (start + span - fixed) : Infinity,
+        ),
+      );
+    const maxX = available(bounds.left, bounds.width, anchor.x);
+    const maxY = available(bounds.top, bounds.height, anchor.y);
+    const free = ['box', 'ellipse', 'highlight'].includes(mark.tool) && factor !== vertical;
+    const min = Math.min(1, 4 / Math.max(bounds.width * page.width, bounds.height * page.height));
+    const uniform = Math.max(min, Math.min(maxX, maxY, factor));
+    const sx = free ? Math.max(0.04, Math.min(maxX, factor)) : uniform;
+    const sy = free ? Math.max(0.04, Math.min(maxY, vertical)) : uniform;
+    if (sx === 1 && sy === 1) return mark;
+    return {
+      ...mark,
+      size: mark.size * Math.min(sx, sy),
+      points: mark.points.map((p) => {
+        const q = rotate(p, turn);
+        return rotate(
+          { x: anchor.x + (q.x - anchor.x) * sx, y: anchor.y + (q.y - anchor.y) * sy },
+          -turn,
+        );
+      }),
+    };
+  }
+  return { bounds, hit, shift, resize };
 }

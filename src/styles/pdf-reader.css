@@ -249,6 +249,10 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   grid-template-columns: 0 minmax(0, 1fr) 228px;
 }
 #ink-view {
+  min-width: 0;
+  min-height: 0;
+  contain: size layout;
+  touch-action: none;
   grid-area: page;
   overflow: auto;
   background: var(--work);
@@ -289,6 +293,48 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
 #ink-layer.selecting.over-mark:active {
   cursor: grabbing;
 }
+.pdf-grip {
+  position: absolute;
+  display: block;
+  width: 18px;
+  height: 18px;
+  pointer-events: auto;
+  touch-action: none;
+  background: #185ee8;
+  box-shadow: 0 0 0 1px #184394;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: nwse-resize;
+}
+.pdf-grip[data-grip^='n'] {
+  top: -16px;
+}
+.pdf-grip[data-grip^='s'] {
+  bottom: -16px;
+}
+.pdf-grip[data-grip$='e'] {
+  right: -16px;
+}
+.pdf-grip[data-grip$='w'] {
+  left: -16px;
+}
+.pdf-grip:is([data-grip='ne'], [data-grip='sw']) {
+  cursor: nesw-resize;
+}
+.pdf-grip[data-grip='e'],
+.pdf-grip[data-grip='s'] {
+  display: none;
+}
+.free .pdf-grip[data-grip='e'] {
+  display: block;
+  top: calc(50% - 9px);
+  cursor: ew-resize;
+}
+.free .pdf-grip[data-grip='s'] {
+  display: block;
+  left: calc(50% - 9px);
+  cursor: ns-resize;
+}
 #ink-selection {
   position: absolute;
   pointer-events: none;
@@ -307,6 +353,18 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   font-size: 18px;
   margin: 4px 8px 14px;
 }
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 0.45rem;
+}
+#ink-panel #ink-ocr {
+  border: 1px solid var(--line);
+  color: var(--blue);
+  width: 100%;
+  font-weight: 600;
+}
 #ink-panel #ink-content {
   background: var(--blue);
   color: var(--paper);
@@ -320,7 +378,7 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   background: var(--blue);
   filter: brightness(0.94);
 }
-#object-editor {
+:is(#object-editor, #scan-editor) {
   width: min(96vw, 89rem);
   max-width: 100%;
   height: 94dvh;
@@ -332,11 +390,11 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   background: var(--paper);
   overflow: hidden;
 }
-#object-editor[open] {
+:is(#object-editor, #scan-editor)[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
-#object-editor header {
+:is(#object-editor, #scan-editor) header {
   display: flex;
   gap: 0.45rem;
   align-items: center;
@@ -344,24 +402,24 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   padding: 0.65rem 1rem;
   border-bottom: 1px solid var(--line);
 }
-#object-title {
+:is(#object-title, #scan-title) {
   margin-right: auto;
 }
-#object-editor button {
+:is(#object-editor, #scan-editor) button {
   font-size: 0.9rem;
   border-radius: 0.55rem;
   padding: 0.55rem 0.75rem;
   min-height: 40px;
 }
-#object-editor button:not(.primary, .hit) {
+:is(#object-editor, #scan-editor) button:not(.primary, .hit) {
   border: 1px solid var(--line);
   color: var(--blue);
   background: var(--paper);
 }
-#object-editor button:hover:not(:disabled, .hit) {
+:is(#object-editor, #scan-editor) button:hover:not(:disabled, .hit) {
   border-color: var(--blue);
 }
-#object-editor #object-remove {
+:is(#object-editor, #scan-editor) #object-remove {
   color: var(--warn);
 }
 .object-layout {
@@ -369,26 +427,26 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   grid-template-columns: minmax(0, 1fr) 20rem;
   min-height: 0;
 }
-#object-view {
+:is(#object-view, #scan-view) {
   background: var(--ice);
   overflow: auto;
   padding: 1rem;
 }
-#object-paper {
+:is(#object-paper, #scan-paper) {
   position: relative;
   margin: auto;
   box-shadow: 0 3px 12px #00143222;
 }
-#object-page {
+:is(#object-page, #scan-image) {
   width: 100%;
   display: block;
 }
-#object-hits {
+:is(#object-hits, #scan-hits) {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-#object-editor #object-hits .hit {
+:is(#object-editor, #scan-editor) :is(#object-hits, #scan-hits) .hit {
   position: absolute;
   cursor: move;
   background: transparent;
@@ -399,26 +457,28 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   border-radius: 1px;
   touch-action: none;
 }
-#object-editor #object-hits .hit:is(:hover, :focus, [aria-pressed='true']) {
+:is(#object-editor, #scan-editor)
+  :is(#object-hits, #scan-hits)
+  .hit:is(:hover, :focus, [aria-pressed='true']) {
   background: #2969ff14;
   border: 2px solid #236bfa;
 }
-#object-editor #object-done {
+:is(#object-editor, #scan-editor) :is(#object-done, #scan-done) {
   width: auto;
   margin: 0;
 }
-#object-hits .hit[aria-pressed='true'] {
+:is(#object-hits, #scan-hits) .hit[aria-pressed='true'] {
   outline: 1px solid white;
 }
-#object-editor aside {
+:is(#object-editor, #scan-editor) aside {
   overflow: auto;
   padding: 1rem;
   font-size: 0.9rem;
   overscroll-behavior: contain;
 }
-#object-editor input,
-#object-editor textarea,
-#object-editor select {
+:is(#object-editor, #scan-editor) input,
+:is(#object-editor, #scan-editor) textarea,
+:is(#object-editor, #scan-editor) select {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -432,12 +492,12 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   padding: 0.45rem;
   margin-top: 0.35rem;
 }
-#object-editor label {
+:is(#object-editor, #scan-editor) label {
   font-weight: 550;
   display: block;
   margin: 0.65rem 0;
 }
-#object-editor textarea {
+:is(#object-editor, #scan-editor) textarea {
   resize: vertical;
   min-height: 4.5rem;
   font: inherit;
@@ -450,10 +510,10 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   padding: 0.5rem 0;
   background: var(--paper);
 }
-#object-editor #object-apply {
+:is(#object-editor, #scan-editor) #object-apply {
   margin: 0;
 }
-#object-editor small {
+:is(#object-editor, #scan-editor) small {
   color: var(--text);
   line-height: 1.45;
   display: block;
@@ -480,21 +540,21 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   width: 100%;
 }
 @media (max-width: 760px) {
-  #object-editor {
+  :is(#object-editor, #scan-editor) {
     height: 100dvh;
     width: 100vw;
     border-radius: 0;
   }
-  #object-editor header {
+  :is(#object-editor, #scan-editor) header {
     padding: 0.45rem;
     gap: 0.25rem;
     justify-content: space-between;
   }
-  #object-title {
+  :is(#object-title, #scan-title) {
     width: 100%;
     font-size: 0.95rem;
   }
-  #object-editor button {
+  :is(#object-editor, #scan-editor) button {
     font-size: 0.83rem;
     padding: 0.4rem 0.55rem;
   }
@@ -502,15 +562,15 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 46%) minmax(0, 54%);
   }
-  #object-view {
+  :is(#object-view, #scan-view) {
     padding: 0.5rem;
   }
-  #object-editor aside {
+  :is(#object-editor, #scan-editor) aside {
     padding: 0.75rem;
   }
-  #object-editor input,
-  #object-editor textarea,
-  #object-editor select {
+  :is(#object-editor, #scan-editor) input,
+  :is(#object-editor, #scan-editor) textarea,
+  :is(#object-editor, #scan-editor) select {
     font-size: 16px;
   }
 }
@@ -560,6 +620,14 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   border-top: 1px solid var(--edge);
 }
 @media (max-width: 900px) {
+  .reader-actions {
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  #ink-panel .reader-actions button {
+    flex: 1;
+    font-size: 13px;
+  }
   #ink-panel #ink-content {
     margin-bottom: 0.1rem;
     min-height: 32px;
@@ -728,4 +796,68 @@ body:has(#pages-desk.reading:not([hidden])) :is(#progress, #support, #offline-no
 }
 #ink-panel #ink-marks button.primary:hover {
   background: var(--blue);
+}
+#scan-editor #scan-hits .hit {
+  cursor: pointer;
+  touch-action: pan-x pan-y;
+}
+#scan-editor #scan-hits .hit[aria-pressed='true'] {
+  background: #367df42b;
+}
+#object-hits .hit .pdf-grip {
+  display: none;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  transform: translate(45%, 45%);
+}
+#object-hits .hit[aria-pressed='true'] .pdf-grip {
+  display: block;
+}
+#scan-apply {
+  margin: 0;
+}
+#scan-run {
+  width: 100%;
+}
+#scan-status {
+  margin: 0 0 0.5rem;
+}
+.page-zoom {
+  display: flex;
+  gap: 3px;
+}
+:is(#object-editor, #scan-editor) .page-zoom button {
+  padding: 0.25rem 0.5rem;
+  min-width: 32px;
+  min-height: 34px;
+}
+#object-view,
+#scan-view {
+  min-height: 0;
+  min-width: 0;
+  contain: size layout;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+#scan-image,
+#object-page {
+  max-width: none;
+  height: auto;
+}
+#object-paper,
+#scan-paper {
+  max-width: none;
+}
+@media (max-width: 760px) {
+  :is(#object-editor, #scan-editor) header {
+    justify-content: flex-start;
+  }
+  :is(#object-title, #scan-title) {
+    width: auto;
+  }
+  :is(#object-editor, #scan-editor) header .page-zoom {
+    margin-left: auto;
+  }
 }

@@ -1,5 +1,14 @@
 import type { Sheet, ScanWord } from '../core/pdf-pages';
 import { renderPdf } from './pdf-render';
+export function reviewMessage(uncertain: number[], selected: number[]) {
+  return uncertain.length
+    ? 'Check for missing or unclear text on pages ' +
+        uncertain.map((i) => selected[i]! + 1).join(', ') +
+        '.'
+    : 'Check the recognized text against the original.';
+}
+export const layerWarning = 'Search layer unavailable. Try fewer pages or download the text.';
+export const layerNote = ' · TXT corrections do not change this PDF.';
 export async function recognize(
   files: File[],
   pages: Sheet[],

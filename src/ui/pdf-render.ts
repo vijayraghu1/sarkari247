@@ -1,8 +1,8 @@
-import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS, Util } from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
 import { imageScale, imageName } from '../core/page-image';
-import { revisedPages, type Sheet } from '../core/pdf-pages';
+import { revisedPages, type Sheet, type ScanWord } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
 // Verify with a second implementation. Never offer a file that opens without a prompt.
 export async function verifyProtected(
@@ -46,6 +46,7 @@ export async function verifyProtected(
 type Action =
   | 'scanCheck'
   | 'ocr'
+  | 'scanEdit'
   | 'reader'
   | 'formPreview'
   | 'compare'
@@ -62,7 +63,13 @@ export async function renderPdf(
   update: (i: number) => void,
   quality = 0.76,
   format = 'jpeg',
-  readScan?: (canvas: HTMLCanvasElement, i: number) => Promise<void>,
+  readScan?: (
+    canvas: HTMLCanvasElement,
+    i: number,
+    width: number,
+    height: number,
+    words: ScanWord[],
+  ) => Promise<void>,
   dpi = 144,
   edge = 0,
 ) {
@@ -144,7 +151,11 @@ export async function renderPdf(
             output?.scale ??
             Math.min(
               max / Math.max(width, height),
-              action === 'reader' || action === 'ocr' ? 8 : action === 'compressPdf' ? dpi / 72 : 2,
+              action === 'reader' || action === 'ocr' || action === 'scanEdit'
+                ? 8
+                : action === 'compressPdf'
+                  ? dpi / 72
+                  : 2,
             );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
@@ -159,7 +170,105 @@ export async function renderPdf(
             background: 'white',
           }).promise;
           if (readScan) {
-            await readScan(canvas, ref.i);
+            const words: ScanWord[] = [];
+            if (action === 'scanEdit') {
+              const frame = p.getViewport({ scale: 1, rotation });
+              // Text extraction joins neighbours into lines. Read positioned invisible words
+              // individually when their matrices and glyph widths describe the complete layer.
+              const { fnArray, argsArray } = await p.getOperatorList({
+                annotationMode: AnnotationMode.DISABLE,
+              });
+              const runs = new Map<string, ScanWord[]>();
+              let state = { matrix: frame.transform, mode: 0, font: '', size: 0 };
+              const stack: (typeof state)[] = [];
+              let matrix: number[] | undefined;
+              for (const [i, op] of fnArray.entries()) {
+                const args = argsArray[i];
+                if (op === OPS.save) stack.push({ ...state });
+                else if (op === OPS.restore) state = stack.pop() ?? state;
+                else if (op === OPS.transform) state.matrix = Util.transform(state.matrix, args);
+                else if (op === OPS.setFont) {
+                  state.font = args[0];
+                  state.size = Math.abs(args[1]);
+                } else if (op === OPS.setTextRenderingMode) state.mode = args[0];
+                else if (op === OPS.setTextMatrix)
+                  matrix = Util.transform(state.matrix, args.length === 1 ? args[0] : args);
+                else if (op === OPS.showText && matrix && state.mode === 3) {
+                  const [a, b, , d, x, y] = matrix;
+                  matrix = undefined;
+                  if (
+                    !a ||
+                    !d ||
+                    a <= 0 ||
+                    d >= 0 ||
+                    Math.abs(b!) > a * 0.05 ||
+                    x === undefined ||
+                    y === undefined
+                  )
+                    continue;
+                  const glyphs = args[0] as { width: number; unicode: string }[];
+                  if (
+                    !glyphs.every(
+                      (g) => g && typeof g.unicode === 'string' && Number.isFinite(g.width),
+                    )
+                  )
+                    continue;
+                  const text = glyphs
+                    .map((g) => g.unicode)
+                    .join('')
+                    .trim();
+                  const w =
+                      (a * state.size * glyphs.reduce((n, g) => n + g.width, 0)) / 1000 / width,
+                    h = (-d * state.size) / height;
+                  const top = y / height - 0.9 * h;
+                  if (!text || !(w > 0 && h > 0) || x < 0 || x >= width || top < -0.01 || top >= 1)
+                    continue;
+                  if (!runs.has(state.font)) runs.set(state.font, []);
+                  runs.get(state.font)!.push({
+                    text,
+                    x: x / width,
+                    y: Math.max(0, top),
+                    w: Math.min(w, 1 - x / width),
+                    h: Math.min(h, 1 - top),
+                  });
+                }
+              }
+              const items = (await p.getTextContent({ disableNormalization: true })).items;
+              const normalize = (s: string) => s.replace(/\s+/g, '');
+              const byFont = new Map<string, string[]>();
+              for (const item of items) {
+                if (!('str' in item) || !runs.has(item.fontName)) continue;
+                if (!byFont.has(item.fontName)) byFont.set(item.fontName, []);
+                byFont.get(item.fontName)!.push(item.str);
+              }
+              for (const [font, areas] of runs) {
+                const complete = byFont.get(font)?.join('') ?? '';
+                if (normalize(complete) !== normalize(areas.map((a) => a.text).join('')))
+                  runs.delete(font);
+              }
+              const added = new Set<string>();
+              for (const t of items) {
+                if (!('str' in t) || !t.str.trim() || !t.width || !t.height) continue;
+                const areas = runs.get(t.fontName);
+                if (areas) {
+                  if (!added.has(t.fontName)) for (const area of areas) words.push(area);
+                  added.add(t.fontName);
+                  continue;
+                }
+                const [a, b, , , x, y] = Util.transform(frame.transform, t.transform);
+                if (a <= 0 || Math.abs(b) > 0.05 * Math.abs(a)) continue;
+                const top = (y - t.height * 0.9) / height;
+                if (x < -0.1 || x >= width || top < -0.01 || top >= 1) continue;
+                words.push({
+                  text: t.str.trim(),
+                  x: Math.max(0, x / width),
+                  y: Math.max(0, top),
+                  w: Math.min(t.width, width - x) / width,
+                  h: Math.min(t.height / height, 1 - top),
+                });
+              }
+            }
+            await readScan(canvas, ref.i, width, height, words);
             p.cleanup();
             continue;
           }

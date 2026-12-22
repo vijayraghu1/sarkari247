@@ -1,5 +1,6 @@
 import type { Ink, Sheet } from '../core/pdf-pages';
 import { position } from '../core/ink-position';
+import { localZoom } from './pdf-zoom';
 export function attachInk(changed: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
@@ -25,13 +26,16 @@ export function attachInk(changed: () => void) {
     list = get<HTMLSelectElement>('list');
   const manage = get<HTMLButtonElement>('manage');
   const content = get<HTMLButtonElement>('content');
-  content.onclick = async () => {
+  const ocr = get<HTMLButtonElement>('ocr');
+  async function editPage(scan: boolean) {
     const sheet = active;
     const signal = controller?.signal;
     if (!sheet || !signal) return;
-    content.disabled = true;
+    content.disabled = ocr.disabled = true;
     try {
-      const { editObjects } = await import('./pdf-objects');
+      const editObjects = scan
+        ? (await import('./pdf-scan')).editScan
+        : (await import('./pdf-objects')).editObjects;
       signal.throwIfAborted();
       const remaining = sheets.reduce(
         (n, s) => (s === sheet ? n : n - (s.revision?.size ?? 0)),
@@ -54,13 +58,21 @@ export function attachInk(changed: () => void) {
     } catch {
       if (!signal.aborted) info('Could not open page editing. Reopen this PDF and try again.');
     } finally {
-      content.disabled = !active;
+      content.disabled = ocr.disabled = !active;
     }
-  };
+  }
+  content.onclick = () => void editPage(false);
+  ocr.onclick = () => void editPage(true);
   const selection = get('selection');
   let selected = -1;
   let drag:
-    | { id: number; start: typeof cursor; layout: ReturnType<typeof position>; preview: Ink }
+    | {
+        id: number;
+        start: typeof cursor;
+        layout: ReturnType<typeof position>;
+        preview: Ink;
+        grip?: string;
+      }
     | undefined;
   let layouts = new WeakMap<Ink, ReturnType<typeof position>>();
   function layout(mark: Ink) {
@@ -176,7 +188,9 @@ export function attachInk(changed: () => void) {
       tool.value === 'select'
         ? selected < 0
           ? 'Drag a mark to move it. Press Enter to cycle marks.'
-          : 'Mark ' + (selected + 1) + ' selected. Drag or use arrow keys. Esc clears.'
+          : 'Mark ' +
+            (selected + 1) +
+            ' selected. Drag corners or press + / − to resize. Arrow keys move.'
         : tool.value === 'hand'
           ? 'Drag to pan.'
           : tool.value === 'text'
@@ -207,6 +221,7 @@ export function attachInk(changed: () => void) {
       selection.style.top = top * 100 + '%';
       selection.style.width = width * 100 + '%';
       selection.style.height = height * 100 + '%';
+      selection.classList.toggle('free', ['box', 'ellipse', 'highlight'].includes(mark.tool));
       selection.hidden = false;
     }
     for (const m of [...visible, draft]) {
@@ -294,19 +309,43 @@ export function attachInk(changed: () => void) {
     btn('more').disabled = percent >= 800;
   }
   new ResizeObserver(fit).observe(view);
-  zoom.onchange = fit;
+  const stage = get('stage');
+  const zoomAt = localZoom(
+    view,
+    stage,
+    () => !!active,
+    () => {
+      cancelDrag();
+      draft = undefined;
+      pan = undefined;
+      paint();
+    },
+    (width) => {
+      const value = String(Math.max(5, Math.min(800, Math.round((width / naturalWidth) * 100))));
+      zoom.querySelector('[data-custom]')?.remove();
+      if (!Array.from(zoom.options).some((o) => o.value === value)) {
+        const option = new Option(value + '%', value);
+        option.dataset.custom = 'true';
+        zoom.add(option);
+      }
+      zoom.value = value;
+      fit();
+    },
+    get('panel'),
+  );
+  zoom.onchange = () => zoomAt(fit);
   function scale(up: boolean) {
     const ratio = (get('stage').getBoundingClientRect().width / naturalWidth) * 100;
     if (!active) return;
-    const values = Array.from(zoom.options, (option) => Number(option.value)).filter(
-      Number.isFinite,
-    );
+    const values = Array.from(zoom.options, (option) => Number(option.value))
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
     const step = up
       ? values.find((n) => n > ratio + 0.1)
       : values.reverse().find((n) => n < ratio - 0.1);
     if (!step) return;
     zoom.value = String(step);
-    fit();
+    zoomAt(fit);
   }
   btn('less').onclick = () => scale(false);
   btn('more').onclick = () => scale(true);
@@ -391,7 +430,7 @@ export function attachInk(changed: () => void) {
     }
   };
   function close() {
-    content.disabled = true;
+    content.disabled = ocr.disabled = true;
     controller?.abort();
     if (active) histories.set(active, { past, removed });
     cancelDrag();
@@ -429,7 +468,7 @@ export function attachInk(changed: () => void) {
       layer.width = base.naturalWidth;
       layer.height = base.naturalHeight;
       active = sheet;
-      content.disabled = false;
+      content.disabled = ocr.disabled = false;
       const history = histories.get(sheet);
       if (history) ({ past, removed } = history);
       get('stage').hidden = false;
@@ -586,6 +625,35 @@ export function attachInk(changed: () => void) {
     const r = layer.getBoundingClientRect();
     return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
   }
+  selection.onpointerdown = (e) => {
+    const grip = (e.target as HTMLElement).dataset.grip;
+    const mark = active?.ink?.[selected];
+    if (!mark || !grip || !e.isPrimary || e.button !== 0 || drag) return;
+    e.preventDefault();
+    layer.focus({ preventScroll: true });
+    layer.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, start: point(e), layout: layout(mark), preview: mark, grip };
+  };
+  function transform(d: NonNullable<typeof drag>, e: PointerEvent) {
+    const to = point(e),
+      dir = d.grip;
+    if (!dir) return d.layout.shift(d.start, to);
+    const b = d.layout.bounds;
+    const anchor = {
+      x: b.left + (dir.includes('w') ? b.width : 0),
+      y: b.top + (dir.includes('n') ? b.height : 0),
+    };
+    const dx = (to.x - d.start.x) * (dir.includes('w') ? -1 : 1);
+    const dy = (to.y - d.start.y) * (dir.includes('n') ? -1 : 1);
+    if (dir === 'e') return d.layout.resize(anchor, 1 + dx / b.width, 1);
+    if (dir === 's') return d.layout.resize(anchor, 1, 1 + dy / b.height);
+    const w = layer.width,
+      h = layer.height;
+    const k =
+      (dx * b.width * w * w + dy * b.height * h * h) /
+      ((b.width * w) ** 2 + (b.height * h) ** 2 || 1);
+    return d.layout.resize(anchor, 1 + k);
+  }
   layer.onpointerdown = (e) => {
     if (!active || !e.isPrimary || e.button !== 0 || drag) return;
     keyboard = false;
@@ -609,7 +677,7 @@ export function attachInk(changed: () => void) {
     if (tool.value === 'select') {
       if (drag) {
         if (drag.id !== e.pointerId) return;
-        drag.preview = drag.layout.shift(drag.start, point(e));
+        drag.preview = transform(drag, e);
         paint();
       } else if (e.pointerType !== 'touch')
         layer.classList.toggle('over-mark', pick(point(e), 5) !== -1);
@@ -633,7 +701,7 @@ export function attachInk(changed: () => void) {
   };
   layer.onpointerup = (e) => {
     if (drag?.id === e.pointerId) {
-      const mark = drag.layout.shift(drag.start, point(e));
+      const mark = transform(drag, e);
       drag = undefined;
       place(mark);
       paint();
@@ -652,6 +720,19 @@ export function attachInk(changed: () => void) {
     paint();
   };
   layer.onkeydown = (e) => {
+    const selectedMark = active?.ink?.[selected];
+    if (selectedMark && !drag && !e.ctrlKey && !e.metaKey && ['+', '=', '-'].includes(e.key)) {
+      e.preventDefault();
+      const current = layout(selectedMark),
+        b = current.bounds;
+      place(
+        current.resize(
+          { x: b.left + b.width / 2, y: b.top + b.height / 2 },
+          e.key === '-' ? 1 / 1.1 : 1.1,
+        ),
+      );
+      return;
+    }
     if (!['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'Enter', 'Escape'].includes(e.key))
       return;
     e.preventDefault();

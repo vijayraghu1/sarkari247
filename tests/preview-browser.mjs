@@ -26,6 +26,7 @@ import { organizerChecks } from './organizer.mjs';
 import { compressionChecks } from './pdf-compression.mjs';
 import { pageImageChecks } from './page-images.mjs';
 import { objectChecks } from './pdf-objects.mjs';
+import { correctionChecks } from './pdf-corrections.mjs';
 import { moveChecks } from './move-marks.mjs';
 import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
@@ -100,6 +101,7 @@ try {
   await compressionChecks(page, origin, fit, accessibility);
   await pageImageChecks(page, origin, fit, accessibility);
   await objectChecks(page, origin, fit, accessibility);
+  await correctionChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

@@ -1,6 +1,7 @@
 import type { Sheet } from '../core/pdf-pages';
 import type { ObjectChange, ObjectTask, ObjectResult, PageObject } from '../core/pdf-objects';
 import { renderPdf } from './pdf-render';
+import { dialogZoom } from './pdf-zoom';
 
 function processPage(job: ObjectTask, signal: AbortSignal) {
   return new Promise<ObjectResult>((resolve, reject) => {
@@ -105,7 +106,7 @@ export async function editObjects(
           ? 'Drag to move, then choose Apply.'
           : items.some((o) => o.kind === 'text')
             ? 'Select a text block, image or shape.'
-            : 'No editable text found. Select an image or insert new text.',
+            : 'For scanned words, close this window and choose Edit OCR text.',
     );
   }
   function fillList() {
@@ -129,6 +130,10 @@ export async function editObjects(
     for (const obj of [...items].sort((a, b) => b.w * b.h - a.w * a.h).slice(-1000)) {
       const button = document.createElement('button');
       button.className = 'hit';
+      const handle = document.createElement('span');
+      handle.className = 'pdf-grip';
+      handle.title = 'Drag to resize';
+      button.append(handle);
       button.value = String(obj.index);
       button.tabIndex = -1;
       button.setAttribute('aria-label', 'Select ' + obj.kind + ' ' + (obj.index + 1));
@@ -137,7 +142,9 @@ export async function editObjects(
       button.style.top = obj.y * 100 + '%';
       button.style.width = obj.w * 100 + '%';
       button.style.height = obj.h * 100 + '%';
-      let origin: { x: number; y: number } | undefined;
+      let origin:
+        | { x: number; y: number; resize: boolean; scale: number; dx: number; dy: number }
+        | undefined;
       button.onpointerdown = (e) => {
         if (e.button !== 0) return;
         if (input('query').value) {
@@ -145,24 +152,55 @@ export async function editObjects(
           fillList();
         }
         if (active !== obj) select(obj);
-        origin = { x: e.clientX, y: e.clientY };
+        origin = {
+          x: e.clientX,
+          y: e.clientY,
+          resize: e.target === handle,
+          scale: input('scale').valueAsNumber / 100 || 1,
+          dx: input('x').valueAsNumber / 100 || 0,
+          dy: input('y').valueAsNumber / 100 || 0,
+        };
         button.setPointerCapture(e.pointerId);
       };
       button.onpointermove = (e) => {
         if (!origin || !button.hasPointerCapture(e.pointerId)) return;
+        const x = e.clientX - origin.x,
+          y = e.clientY - origin.y;
+        const w = obj.w * hits.clientWidth,
+          h = obj.h * hits.clientHeight;
+        let k = origin.scale;
+        if (origin.resize) {
+          k = Math.max(
+            0.05,
+            Math.min(5, Math.round(100 * (k + (x * w + y * h) / (w * w + h * h || 1))) / 100),
+          );
+          input('scale').value = String(Math.round(k * 100));
+        }
         const dx = Math.max(
-          -obj.x,
-          Math.min(1 - obj.x - obj.w, (e.clientX - origin.x) / hits.clientWidth),
+          Math.min(0, -obj.x + ((k - 1) * obj.w) / 2),
+          Math.min(
+            Math.max(0, 1 - obj.x - ((k + 1) * obj.w) / 2),
+            origin.dx + (origin.resize ? ((k - origin.scale) * obj.w) / 2 : x / hits.clientWidth),
+          ),
         );
         const dy = Math.max(
-          -obj.y,
-          Math.min(1 - obj.y - obj.h, (e.clientY - origin.y) / hits.clientHeight),
+          Math.min(0, -obj.y + ((k - 1) * obj.h) / 2),
+          Math.min(
+            Math.max(0, 1 - obj.y - ((k + 1) * obj.h) / 2),
+            origin.dy + (origin.resize ? ((k - origin.scale) * obj.h) / 2 : y / hits.clientHeight),
+          ),
         );
         input('x').value = (dx * 100).toFixed(2);
         input('y').value = (dy * 100).toFixed(2);
         dirty();
         button.style.transform =
-          'translate(' + dx * hits.clientWidth + 'px,' + dy * hits.clientHeight + 'px)';
+          'translate(' +
+          dx * hits.clientWidth +
+          'px,' +
+          dy * hits.clientHeight +
+          'px) scale(' +
+          k +
+          ')';
       };
       button.onlostpointercapture = () => {
         origin = undefined;
@@ -195,8 +233,7 @@ export async function editObjects(
     picture.src = url;
     await picture.decode();
     signal.throwIfAborted();
-    paper.style.width =
-      'min(100%, ' + Math.max(320, Math.round((800 * image.width) / image.height)) + 'px)';
+    if (!file) fitPage();
     file = result.file;
     items = result.objects;
     showObjects();
@@ -307,6 +344,8 @@ export async function editObjects(
   parent.addEventListener('abort', abort, { once: true });
   dialog.returnValue = 'cancel';
   dialog.showModal();
+  paper.style.width = '100%';
+  const fitPage = dialogZoom(dialog, el('view'), paper, signal, () => {});
   const closed = new Promise<void>((resolve) => (dialog.onclose = () => resolve()));
   void perform(async () => {
     await display(sheet.revision);

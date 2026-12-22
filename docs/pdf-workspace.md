@@ -26,6 +26,10 @@ Marks belong to individual page entries. Each stores normalized coordinates and 
 
 Edit text & images opens a local PDFium worker on a single validated page. Select a top-level text, path or image object. Text replacements use printable ASCII and standard fonts. Grouped objects and scans may have no selectable words. Apply rebuilds the page and renders a preview. Done keeps the revision in the workspace. Cancel discards the dialog session. Restore original page resets the content beneath marks. Revisions are limited to 30 MB total. Resources may survive deletion, so this is unsuitable for redaction.
 
+Select & move exposes corner handles for all marks and edge handles for boxes, ellipses and highlights. Use + and - to scale the selected mark. Ctrl or Cmd with the wheel or +/- zooms the document viewport. Two-finger zoom cancels unfinished pen strokes.
+
+Edit OCR text reads aligned text areas on the current page. Recognize text runs local Hindi or English OCR if needed. Apply fits the correction to the original area and samples the background. Done rasterizes the edited page and builds a new Unicode search layer. Review the appearance and extracted text before sharing. For digital pages use Edit text & images to keep vectors.
+
 Use Save PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.
 
 ## PDF OCR

@@ -105,6 +105,7 @@ for (const path of assets) {
       'pdf-render',
       'pdf-ink',
       'pdf-objects.worker',
+      'pdf-scan',
       'pdf-protect.worker',
     ])
       assert(data.includes(part));
@@ -128,6 +129,8 @@ for (const path of assets) {
     assert(!html.includes('/_astro/split-output.'), 'Split controls must not be preloaded');
     assert(!html.includes('/_astro/page-gallery.'), 'Image gallery must not be preloaded');
     assert(!html.includes('/_astro/pdf-objects.'), 'Native editor must not be preloaded');
+    assert(!html.includes('/_astro/ocr.'), 'OCR controls must not be preloaded');
+    assert(!html.includes('/_astro/pdf-scan.'), 'OCR editor must not be preloaded');
     assert(!html.includes('/_astro/check-files.'), 'Document checks must not be preloaded');
     assert(!html.includes('/_astro/crop.'), 'Crop editor must not be preloaded');
     assert.match(html, /<html lang="en"/);
@@ -267,12 +270,14 @@ for (const path of assets) {
     assert(data.length < 6000000);
     console.log('OCR on demand', path, gzipSync(data).length);
   } else if (
-    /\/(?:pdf\.worker|pdf-render|pdf-ink|pdf-docx|pdf-protect\.worker|pdf\.worker\.min)[.-]/.test(
+    /\/(?:pdf\.worker|pdf-render|pdf-ink|pdf-zoom|pdf-scan|pdf-docx|pdf-protect\.worker|pdf\.worker\.min)[.-]/.test(
       path,
     )
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/ocr\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 3000, 'On-demand OCR controls exceed 3 KB');
   } else if (/^_astro\/pdf-objects\.worker[.-]/.test(path)) {
     assert(data.length < 8500000, 'PDF object editor exceeds 8.5 MB');
     console.log('On-demand object editor (gzip)', gzipSync(data).length);

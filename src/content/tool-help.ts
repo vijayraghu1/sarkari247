@@ -86,7 +86,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T24: [
     'Can I change a word already in the PDF?',
-    'Choose Edit text & images and select a text block or use Find on page. Replace the word, choose Apply and check the spacing before choosing Done. A word may span several blocks. Text in a scan is part of the picture. Use PDF OCR to extract it.',
+    'For a digital PDF, choose Edit text & images. For a scan, choose Edit OCR text. If words are missing, select the language and choose Recognize text. Select a word, type its replacement, choose Apply and check the preview before Done. OCR corrections turn the edited page into a searchable image.',
   ],
   T25: [
     'How do I improve Hindi OCR results?',

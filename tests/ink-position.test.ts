@@ -22,6 +22,24 @@ const mark: Ink = {
   ],
 };
 for (const turn of [0, 90, 180, 270]) {
+  it('resizes around a fixed corner and limits growth on a ' + turn + ' degree page', () => {
+    const view = { ...page, turn };
+    const original = position(mark, view, measure);
+    const b = original.bounds,
+      anchor = { x: b.left, y: b.top };
+    const resized = position(original.resize(anchor, 0.5), view, measure).bounds;
+    expect(resized.left).toBeCloseTo(b.left);
+    expect(resized.top).toBeCloseTo(b.top);
+    expect(resized.width).toBeCloseTo(b.width / 2);
+    expect(resized.height).toBeCloseTo(b.height / 2);
+    const stretched = position(original.resize(anchor, 0.7, 1), view, measure).bounds;
+    expect(stretched.width).toBeCloseTo(b.width * 0.7);
+    expect(stretched.height).toBeCloseTo(b.height);
+    const max = position(original.resize(anchor, 100), view, measure).bounds;
+    expect(max.left + max.width).toBeLessThanOrEqual(1.00001);
+    expect(max.top + max.height).toBeLessThanOrEqual(1.00001);
+    expect(mark.size).toBe(10);
+  });
   it('moves in screen coordinates after a ' + turn + ' degree turn', () => {
     const view = { ...page, turn };
     const original = position(mark, view, measure);
