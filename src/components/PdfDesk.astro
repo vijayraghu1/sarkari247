@@ -7,6 +7,24 @@ import '../styles/pdf-desk.css';
 const { view } = Astro.props;
 const mode = Object.keys(pdfModes).find((id) => view === '#' + id) as PdfMode | undefined;
 const Heading = mode ? 'h1' : 'h2';
+const hints: Record<PdfMode, string> = {
+  pdfWord:
+    'Create an editable DOCX from text. Images, table formatting and the original layout are omitted.',
+  annotate:
+    'Edit page content or add marks. Save and choose Continue with this PDF to use another tool.',
+  layout:
+    'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
+  merge: 'Add at least two PDFs. Choose pages from each file or alternate pages from two scans.',
+  organize:
+    'Select thumbnails or enter a range. Shift-click to select consecutive pages. Save PDF includes all remaining pages.',
+  split: 'Choose pages in the order you want. Multiple PDFs download together as a ZIP.',
+  pdfImages:
+    'Tick thumbnails or enter page numbers in export order. Leave the field blank for all pages.',
+  ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
+  pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
+  compressPdf: 'Auto compresses scan-only pages and keeps pages with text or graphics intact.',
+  stamp: 'Add a watermark in English and optional page numbers at the bottom.',
+};
 ---
 
 <section id="pages-desk" class="wrap text-desk" hidden={!mode} aria-labelledby="pages-title">
@@ -27,7 +45,7 @@ const Heading = mode ? 'h1' : 'h2';
         <DropArt type="pdf" />
         <strong id="pages-prompt">Drop PDF files here</strong>
         <p class="reader-intro">
-          Add text, highlight, draw and sign. Your PDF stays on this device.
+          Edit text and images, highlight, draw and sign. Your PDF stays on this device.
         </p>
         <button class="primary" id="pages-add">
           Choose PDFs
@@ -41,6 +59,32 @@ const Heading = mode ? 'h1' : 'h2';
         <input id="pages-picker" type="file" multiple accept=".pdf,application/pdf" hidden />
       </div>
       <ol id="pages-files"></ol>
+      <section id="export-gallery" hidden tabindex="-1" aria-label="Exported images">
+        <div class="export-nav">
+          <button id="export-prev" aria-label="Previous image">
+            ←
+          </button>
+          <strong id="export-index" aria-live="polite"></strong>
+          <button id="export-next" aria-label="Next image">
+            →
+          </button>
+        </div>
+        <div class="export-frame" tabindex="0" role="region" aria-label="Image preview">
+          <img id="export-image" alt="" />
+        </div>
+        <p id="export-size"></p>
+        <div class="export-links">
+          <button id="export-zoom" aria-pressed="false">
+            Actual size
+          </button>
+          <a id="export-save" download>
+            Save this image
+          </a>
+          <a id="export-all" download>
+            Download ZIP
+          </a>
+        </div>
+      </section>
       <PdfReader />
       <div id="pages-comparison" hidden tabindex="-1">
         <h2 id="pages-caption">Preview</h2>
@@ -135,7 +179,7 @@ const Heading = mode ? 'h1' : 'h2';
       <label for="pages-mode">PDF tool</label>
       <select id="pages-mode" aria-label="PDF tool">
         {Object.entries(pdfModes).map(([key, opt]) => (
-          <option value={key} selected={key === mode}>
+          <option value={key} selected={key === mode} data-hint={hints[key as PdfMode]}>
             {opt[1]}
           </option>
         ))}
@@ -194,18 +238,18 @@ const Heading = mode ? 'h1' : 'h2';
           maxlength="1500"
         />
       </div>
+      <div id="split-shortcuts" hidden role="group" aria-label="Choose pages">
+        <button type="button" id="split-all">
+          All
+        </button>
+        <button type="button" id="split-odd">
+          Odd
+        </button>
+        <button type="button" id="split-even">
+          Even
+        </button>
+      </div>
       <div id="pages-separate-wrap" hidden>
-        <div id="split-shortcuts" role="group" aria-label="Choose pages">
-          <button type="button" id="split-all">
-            All
-          </button>
-          <button type="button" id="split-odd">
-            Odd
-          </button>
-          <button type="button" id="split-even">
-            Even
-          </button>
-        </div>
         <fieldset id="split-modes">
           <legend>Save as</legend>
           <label>
@@ -315,7 +359,30 @@ const Heading = mode ? 'h1' : 'h2';
         <select id="pages-type">
           <option value="jpeg">JPG</option>
           <option value="png">PNG</option>
+          <option value="webp">WebP</option>
         </select>
+        <label for="export-resolution">Resolution</label>
+        <select id="export-resolution">
+          <option value="96">96 DPI · Screen</option>
+          <option value="150">150 DPI · Standard</option>
+          <option value="180" selected>
+            180 DPI · Detailed
+          </option>
+          <option value="300">300 DPI · Print</option>
+          <option value="custom">Custom long edge</option>
+        </select>
+        <label id="export-edge-wrap" hidden>
+          Long edge (px)
+          <input id="export-edge" type="number" min="64" max="4000" value="1600" />
+        </label>
+        <div id="export-quality-wrap">
+          <label for="export-quality">
+            Image quality <span id="export-percent">92%</span>
+          </label>
+          <input type="range" id="export-quality" min="40" max="100" value="92" />
+        </div>
+        <p id="export-tip"></p>
+        <p id="export-plan" role="status"></p>
       </div>
       <div id="pages-layout" hidden>
         <label for="pages-paper">Paper size</label>

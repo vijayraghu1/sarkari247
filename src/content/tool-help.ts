@@ -69,8 +69,8 @@ export const toolHelp: Record<string, [string, string]> = {
     'A text page can take less space than a picture of the same page. Auto keeps text pages and tries JPEG on simple scans. An unchanged single PDF is kept if compression would make it bigger. Combining files or editing pages can still increase the size.',
   ],
   T20: [
-    'Should I use JPG or PNG for a PDF page?',
-    'Choose PNG for small print, diagrams and sharp edges. Try JPG for a page dominated by a photograph if file size matters. Inspect the saved page at full size.',
+    'Should I use JPG, PNG or WebP for a PDF page?',
+    'Choose PNG for sharp text and diagrams, JPG for photos or WebP for web use where supported. Higher resolution can make text clearer but cannot recover detail missing from a scan.',
   ],
   T21: [
     'Why is the extracted text empty or incomplete?',
@@ -86,7 +86,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T24: [
     'Can I change a word already in the PDF?',
-    'The text tool places a new note on the page. To correct the original wording, edit the source document and export it again. Covering a word with a drawing can leave the original text recoverable.',
+    'Choose Edit text & images and select a text block or use Find on page. Replace the word, choose Apply and check the spacing before choosing Done. A word may span several blocks. Text in a scan is part of the picture. Use PDF OCR to extract it.',
   ],
   T25: [
     'How do I improve Hindi OCR results?',

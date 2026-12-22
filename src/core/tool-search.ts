@@ -116,7 +116,7 @@ export function searchIntent(raw: string) {
     .map((w) => (Object.hasOwn(synonyms, w) ? synonyms[w]! : correct(w)))
     .filter((w) => !ignore.has(w));
   const pdf = words.indexOf('pdf'),
-    image = words.findIndex((w) => /^(photo|image|picture|png|jpg|jpeg)$/.test(w));
+    image = words.findIndex((w) => /^(photo|image|picture|png|jpg|jpeg|webp)$/.test(w));
   const has = (s: string) => words.includes(s);
   let id = '';
   const word = words.findIndex((w) => ['word', 'docx', 'doc'].includes(w));
@@ -134,6 +134,7 @@ export function searchIntent(raw: string) {
     (pdf >= 0 && has('fill'))
   )
     id = 'T28';
+  else if (pdf >= 0 && (has('edit') || has('editor') || has('editing'))) id = 'T24';
   else if (pdf >= 0 && word >= 0) id = word < pdf ? 'T27' : 'T26';
   else if (pdf >= 0 && image >= 0 && !has('ocr') && !has('text')) id = pdf < image ? 'T20' : 'T07';
   else if (has('check') || has('checker')) id = has('json') ? 'T17' : 'T11';

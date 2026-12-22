@@ -144,6 +144,23 @@ try {
       await page.locator('#pages-download').waitFor({ timeout: 45000 });
       assert.match(await page.locator('#pdf-method').innerText(), /1 of 2 pages/);
       console.log('Offline mixed compression passed.');
+      await page.goto(origin + '/tools/pdf-to-images/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#pages-grid li').nth(1).waitFor();
+      await page.locator('#split-even').click();
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor({ timeout: 45000 });
+      assert.match(await page.locator('#export-index').textContent(), /Page 2/);
+      console.log('Offline image export passed.');
+      await page.goto(origin + '/tools/pdf-editor/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#ink-content').click();
+      await page
+        .locator('#object-list')
+        .filter({ hasText: 'Field notes' })
+        .waitFor({ timeout: 45000 });
+      await page.locator('#object-cancel').click();
+      console.log('Offline PDF content editing passed.');
       await ocrChecks(
         page,
         origin,

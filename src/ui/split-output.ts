@@ -1,4 +1,5 @@
 import { splitPlan, type SplitMode } from '../core/split-plan';
+import { pageNumbers } from '../core/pdf-pages';
 
 const help: Record<SplitMode, string> = {
   single: 'Tick thumbnails to set the page list, or leave this field blank for all pages.',
@@ -14,6 +15,11 @@ export function attachSplit(changed: () => void, checked: () => number[]) {
     parts = get('split-parts'),
     summary = get('split-summary');
   const radios = Array.from(get('split-modes').querySelectorAll('input'));
+  const edge = get<HTMLInputElement>('export-edge'),
+    resolution = get<HTMLSelectElement>('export-resolution'),
+    quality = get<HTMLInputElement>('export-quality'),
+    format = get<HTMLSelectElement>('pages-type');
+  get('pages-images').oninput = changed;
   const mode = () => radios.find((el) => el.checked)!.value as SplitMode;
   let count = 0;
   const plan = () => splitPlan(range.value, count, mode(), step.valueAsNumber);
@@ -35,13 +41,17 @@ export function attachSplit(changed: () => void, checked: () => number[]) {
   for (const radio of radios) radio.onchange = changed;
   step.oninput = changed;
   function reset() {
+    edge.value = edge.defaultValue;
+    edge.removeAttribute('aria-invalid');
+    resolution.value = '180';
+    quality.value = quality.defaultValue;
     radios[0]!.checked = true;
     step.value = '2';
     range.removeAttribute('aria-invalid');
     range.removeAttribute('aria-describedby');
     step.removeAttribute('aria-invalid');
   }
-  function render(total: number) {
+  function render(total: number, images = false) {
     count = total;
     const method = mode();
     const grid = get('pages-grid');
@@ -52,6 +62,47 @@ export function attachSplit(changed: () => void, checked: () => number[]) {
     for (const id of ['odd', 'all']) get<HTMLButtonElement>('split-' + id).disabled = !count;
     range.removeAttribute('aria-invalid');
     step.removeAttribute('aria-invalid');
+    if (images) {
+      const custom = resolution.value === 'custom',
+        png = format.value === 'png';
+      get('export-edge-wrap').hidden = !custom;
+      get('export-quality-wrap').hidden = png;
+      get('export-percent').textContent = quality.value + '%';
+      get('export-tip').textContent =
+        (png ? 'Lossless PNG. ' : '') +
+        'Up to 4,000 px per side and 12 MP. Larger pages scale down.';
+      const output = get('export-plan');
+      output.textContent = '';
+      output.classList.remove('bad');
+      edge.removeAttribute('aria-invalid');
+      range.setAttribute('aria-describedby', 'export-plan');
+      edge.setAttribute('aria-describedby', 'export-plan');
+      run.disabled = true;
+      run.textContent = 'Export images';
+      if (!count) return;
+      let indices: number[] = [];
+      try {
+        indices = pageNumbers(range.value, count);
+        if (custom && (!edge.value || !edge.validity.valid))
+          throw new Error('Enter a whole number from 64 to 4,000 pixels.');
+        const name = format.selectedOptions[0]!.textContent!.trim();
+        const single = indices.length === 1;
+        output.textContent =
+          indices.length +
+          ' of ' +
+          count +
+          ' pages · ' +
+          (single ? '1 ' + name : indices.length + ' ' + name + ' images in ZIP');
+        run.textContent = single ? 'Export ' + name : 'Export images';
+        run.disabled = false;
+      } catch (e) {
+        (indices.length ? edge : range).setAttribute('aria-invalid', 'true');
+        output.textContent = (e as Error).message;
+        output.classList.add('bad');
+      }
+      markSelection(indices);
+      return;
+    }
     range.setAttribute('aria-describedby', 'split-hint split-summary');
     parts.replaceChildren();
     summary.classList.remove('bad');
@@ -69,10 +120,13 @@ export function attachSplit(changed: () => void, checked: () => number[]) {
       summary.classList.add('bad');
       summary.textContent = (e as Error).message;
     }
-    const included = new Set(selected);
-    Array.from(grid.children).forEach((row, i) =>
-      row.classList.toggle('split-skipped', !!selected.length && !included.has(i)),
-    );
+    function markSelection(indices: number[]) {
+      const included = new Set(indices);
+      Array.from(grid.children).forEach((row, i) =>
+        row.classList.toggle('split-skipped', !!indices.length && !included.has(i)),
+      );
+    }
+    markSelection(selected);
     if (!selected.length) return;
     run.disabled = false;
     const zip = lengths.length > 1;

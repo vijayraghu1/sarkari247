@@ -24,6 +24,39 @@ export function attachInk(changed: () => void) {
   const dialog = get<HTMLDialogElement>('marks'),
     list = get<HTMLSelectElement>('list');
   const manage = get<HTMLButtonElement>('manage');
+  const content = get<HTMLButtonElement>('content');
+  content.onclick = async () => {
+    const sheet = active;
+    const signal = controller?.signal;
+    if (!sheet || !signal) return;
+    content.disabled = true;
+    try {
+      const { editObjects } = await import('./pdf-objects');
+      signal.throwIfAborted();
+      const remaining = sheets.reduce(
+        (n, s) => (s === sheet ? n : n - (s.revision?.size ?? 0)),
+        30000000,
+      );
+      const result = await editObjects(
+        files[sheet.file]!,
+        sheet,
+        page.selectedIndex + 1,
+        signal,
+        remaining,
+      );
+      if (result && !signal.aborted && sheet === active) {
+        if (result.revision) sheet.revision = result.revision;
+        else delete sheet.revision;
+        changed();
+        preparePages();
+        await load();
+      }
+    } catch {
+      if (!signal.aborted) info('Could not open page editing. Reopen this PDF and try again.');
+    } finally {
+      content.disabled = !active;
+    }
+  };
   const selection = get('selection');
   let selected = -1;
   let drag:
@@ -358,6 +391,7 @@ export function attachInk(changed: () => void) {
     }
   };
   function close() {
+    content.disabled = true;
     controller?.abort();
     if (active) histories.set(active, { past, removed });
     cancelDrag();
@@ -395,6 +429,7 @@ export function attachInk(changed: () => void) {
       layer.width = base.naturalWidth;
       layer.height = base.naturalHeight;
       active = sheet;
+      content.disabled = false;
       const history = histories.get(sheet);
       if (history) ({ past, removed } = history);
       get('stage').hidden = false;

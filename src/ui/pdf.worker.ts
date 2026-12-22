@@ -6,15 +6,23 @@ import { fillForm, type FormJob } from '../core/pdf-form';
 import { PDFDocument, rgb } from 'pdf-lib';
 
 type Sample = 'merge' | 'split' | 'organize';
-async function sampleDocument() {
+async function sampleDocument(images: boolean) {
   const doc = await PDFDocument.create();
   const cover = doc.addPage([400, 520]);
   const blue = rgb(0.11, 0.25, 0.69);
   cover.drawRectangle({ x: 0, y: 380, width: 400, height: 140, color: blue });
   cover.drawText('SARKARI247   /   SAMPLE PDF', { x: 32, y: 474, size: 12, color: rgb(1, 1, 1) });
   cover.drawText('Field notes', { x: 32, y: 414, size: 34, color: rgb(1, 1, 1) });
-  cover.drawText('01   Selectable text', { x: 32, y: 324, size: 22, color: blue });
-  cover.drawText('Try copying this line after compression.', { x: 32, y: 292, size: 15 });
+  cover.drawText(images ? '01   Text and graphics' : '01   Selectable text', {
+    x: 32,
+    y: 324,
+    size: 22,
+    color: blue,
+  });
+  cover.drawText(
+    images ? 'Try PNG for sharp letters and lines.' : 'Try copying this line after compression.',
+    { x: 32, y: 292, size: 15 },
+  );
   cover.drawText('02   Scanned page', { x: 32, y: 218, size: 22, color: blue });
   cover.drawText('Compare the table and its small print.', { x: 32, y: 186, size: 15 });
   const canvas = new OffscreenCanvas(1600, 2080);
@@ -144,14 +152,18 @@ async function sampleScan(back: boolean, mode: Sample = 'merge') {
 globalThis.onmessage = async ({
   data,
 }: MessageEvent<
-  PdfJob | FormJob | { sample: Sample | 'compressPdf' } | { unpack: File } | { checkPdf: File }
+  | PdfJob
+  | FormJob
+  | { sample: Sample | 'compressPdf' | 'pdfImages' | 'annotate' }
+  | { unpack: File }
+  | { checkPdf: File }
 >) => {
   try {
     if ('sample' in data) {
       globalThis.postMessage({
         samples:
-          data.sample === 'compressPdf'
-            ? [await sampleDocument()]
+          data.sample === 'compressPdf' || data.sample === 'pdfImages' || data.sample === 'annotate'
+            ? [await sampleDocument(data.sample !== 'compressPdf')]
             : data.sample !== 'merge'
               ? [await sampleScan(false, data.sample)]
               : [await sampleScan(false), await sampleScan(true)],

@@ -1,7 +1,8 @@
 import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS } from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
-import type { Sheet } from '../core/pdf-pages';
+import { imageScale, imageName } from '../core/page-image';
+import { revisedPages, type Sheet } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
 // Verify with a second implementation. Never offer a file that opens without a prompt.
 export async function verifyProtected(
@@ -63,8 +64,17 @@ export async function renderPdf(
   format = 'jpeg',
   readScan?: (canvas: HTMLCanvasElement, i: number) => Promise<void>,
   dpi = 144,
+  edge = 0,
 ) {
-  const images: { width: number; height: number; blob: Blob }[] = [];
+  ({ files, pages } = revisedPages(files, pages));
+  const images: {
+    width: number;
+    height: number;
+    blob: Blob;
+    pixelsWide: number;
+    pixelsHigh: number;
+    limited: boolean;
+  }[] = [];
   const text: string[] = [];
   const scanIndices: number[] = [];
   let total = 0;
@@ -129,20 +139,18 @@ export async function renderPdf(
                   : action === 'compressPdf'
                     ? 2400
                     : 2800;
-          const scale = Math.min(
-            max / Math.max(width, height),
-            action === 'reader' || action === 'ocr'
-              ? 8
-              : action === 'pdfImages'
-                ? 2.5
-                : action === 'compressPdf'
-                  ? dpi / 72
-                  : 2,
-          );
+          const output = action === 'pdfImages' ? imageScale(width, height, dpi, edge) : undefined;
+          const scale =
+            output?.scale ??
+            Math.min(
+              max / Math.max(width, height),
+              action === 'reader' || action === 'ocr' ? 8 : action === 'compressPdf' ? dpi / 72 : 2,
+            );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(viewport.width));
-          canvas.height = Math.max(1, Math.round(viewport.height));
+          const round = output?.limited ? Math.floor : Math.round;
+          const pixelsWide = (canvas.width = Math.max(1, round(viewport.width)));
+          const pixelsHigh = (canvas.height = Math.max(1, round(viewport.height)));
           await p.render({
             canvas,
             viewport,
@@ -163,9 +171,18 @@ export async function renderPdf(
             ),
           );
           canvas.width = canvas.height = 0;
+          if (action === 'pdfImages' && blob.type !== 'image/' + format)
+            throw new Error('This browser cannot save that format. Choose JPG or PNG.');
           total += blob.size;
           if (total > 50000000) throw new Error('Image output exceeds 50 MB. Choose fewer pages.');
-          images[ref.i] = { width, height, blob };
+          images[ref.i] = {
+            width,
+            height,
+            blob,
+            pixelsWide,
+            pixelsHigh,
+            limited: output?.limited ?? false,
+          };
         }
         p.cleanup();
       }
@@ -183,11 +200,15 @@ export async function renderPdf(
   if (action === 'pdfImages') {
     if (images.length === 1) return { blob: images[0]!.blob, images };
     const items: Record<string, Uint8Array> = {};
-    for (const [i, image] of images.entries())
-      items['page-' + String(i + 1).padStart(3, '0') + '.' + (format === 'png' ? 'png' : 'jpg')] =
-        new Uint8Array(await image.blob.arrayBuffer());
+    for (const [i, image] of images.entries()) {
+      signal.throwIfAborted();
+      items[imageName(i, format)] = new Uint8Array(await image.blob.arrayBuffer());
+    }
+    signal.throwIfAborted();
+    const archive = zipSync(items, { level: 0 });
+    if (archive.byteLength > 50000000) throw new Error('ZIP exceeds 50 MB. Choose fewer pages.');
     return {
-      blob: new Blob([new Uint8Array(zipSync(items, { level: 0 }))], { type: 'application/zip' }),
+      blob: new Blob([new Uint8Array(archive)], { type: 'application/zip' }),
       images,
     };
   }

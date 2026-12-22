@@ -22,7 +22,20 @@ export type Ink = {
   turn: number;
   points: { x: number; y: number }[];
 };
-export type Sheet = { file: number; index: number; turn: number; ink?: Ink[] };
+export type Sheet = { file: number; index: number; turn: number; ink?: Ink[]; revision?: File };
+
+// Keep source indices for the organizer. Resolve revised pages only at read/export time.
+export function revisedPages(files: File[], pages: Sheet[]) {
+  if (!pages.some((p) => p.revision)) return { files, pages };
+  const inputs: File[] = [];
+  const refs = pages.map((p) => {
+    const source = p.revision ?? files[p.file]!;
+    let file = inputs.indexOf(source);
+    if (file < 0) file = inputs.push(source) - 1;
+    return { ...p, file, index: p.revision ? 0 : p.index };
+  });
+  return { files: inputs, pages: refs };
+}
 export function pageNumbers(input: string, count: number) {
   const pages: number[] = [];
   if (!input.trim()) return Array.from({ length: count }, (_, i) => i);

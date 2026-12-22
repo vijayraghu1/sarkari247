@@ -6,6 +6,7 @@ import { density, printSize, setDensity } from '../src/core/print-size';
 import { requirementReport } from '../src/core/requirements';
 it.each([
   ['pdf to jpg', 'T20'],
+  ['pdf to webp', 'T20'],
   ['pdf to image', 'T20'],
   ['JPG to PDF', 'T07'],
   ['Photo to pdf', 'T07'],

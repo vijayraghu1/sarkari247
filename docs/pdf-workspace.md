@@ -6,6 +6,8 @@ The first sequence covers all four PDF tools in the launch blueprint plus scan c
 
 ## Input and output boundaries
 
+PDF to Images uses output order for filenames and current page positions for selection. Resolution sets raster dimensions using PDF points, without changing image metadata. The custom edge is measured after rotation. Each image is capped at 4,000 pixels per side and 12 MP. The ZIP and total encoded image data are limited to 50 MB. The gallery reuses exported blobs, keeps one preview URL active and revokes it on navigation or edits.
+
 - Up to 10 sources, 30 MB total and 300 pages. A dedicated worker checks each input independently. For standard URI and internal navigation links or document-level attachments, it copies only page objects into a fresh PDF and checks the result before use. The file list identifies these copies. Encryption, other annotations, forms, other actions, signatures, embedded files still reachable from pages and oversized images block import. A time limit and cancellation stop the editing worker. This is a compatibility filter, not a general PDF sanitizer.
 - Page copying preserves original page resources. The worker reopens saved PDFs and checks their page counts. Document outlines, tagging, accessibility semantics and metadata may change. Deleting, stamping or cropping content must never be marketed as redaction.
 - PDF.js renders static canvases and extracts text only on request. The viewer, scripting and annotation layers are unused. Some fonts, unusual codecs and complex layouts may render incorrectly. Compare with the original before sharing.
@@ -22,7 +24,9 @@ Opening a PDF switches to a full-window reader. Use the page picker, arrows, Pag
 
 Marks belong to individual page entries. Each stores normalized coordinates and the rotation at drawing time. The export worker draws static vectors and Helvetica text relative to the visible page bounds. Text entry supports printable ASCII. Existing source text stays in the page streams. A freehand signature has no certificate or identity verification. Marks do not erase underlying data.
 
-Use Save edited PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.
+Edit text & images opens a local PDFium worker on a single validated page. Select a top-level text, path or image object. Text replacements use printable ASCII and standard fonts. Grouped objects and scans may have no selectable words. Apply rebuilds the page and renders a preview. Done keeps the revision in the workspace. Cancel discards the dialog session. Restore original page resets the content beneath marks. Revisions are limited to 30 MB total. Resources may survive deletion, so this is unsuitable for redaction.
+
+Use Save PDF and Continue with this PDF to send an edited copy to other modes. Until then marks are editor drafts. Undo and redo apply to the current page. Leaving a page clears its redo stack. Limit each page to 200 marks and the document to 30,000 points.
 
 ## PDF OCR
 

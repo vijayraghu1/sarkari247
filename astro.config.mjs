@@ -18,6 +18,8 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              '@embedpdf/pdfium/LICENSE',
+              '@embedpdf/pdfium/LICENSE.pdfium',
               '@libpdf/core/LICENSE.md',
               '@libpdf/core/node_modules/pako/LICENSE',
               '@noble/ciphers/LICENSE',
@@ -50,5 +52,21 @@ export default defineConfig({
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   build: { format: 'directory', inlineStylesheets: 'never' },
-  vite: { build: { sourcemap: false } },
+  vite: {
+    build: { sourcemap: false },
+    worker: {
+      plugins: () => [
+        {
+          name: 'pdfium-inline-only',
+          enforce: 'pre',
+          transform(code, id) {
+            if (!id.replaceAll('\\', '/').endsWith('/@embedpdf/pdfium/dist/index.browser.js'))
+              return;
+            // The object worker always supplies wasmBinary. Avoid emitting an unused second binary.
+            return code.replace("new URL('pdfium.wasm', import.meta.url).href", "'pdfium.wasm'");
+          },
+        },
+      ],
+    },
+  },
 });

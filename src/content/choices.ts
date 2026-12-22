@@ -29,14 +29,14 @@ export const choices: Record<string, [input: string, output: string]> = {
   ],
   T17: ['JSON text to validate', 'Formatted or compact JSON, or an error location'],
   T19: ['A PDF and a compression preference', 'A PDF copy and a size comparison'],
-  T20: ['One or more selected PDF pages', 'JPG or PNG images, zipped for multiple pages'],
+  T20: ['One or more selected PDF pages', 'JPG, PNG or WebP images, individually or in a ZIP'],
   T21: ['A PDF with selectable text', 'Plain text to copy, clean or save as TXT'],
   T22: [
     'A static PDF and a label or starting number',
     'A PDF with a watermark, page numbers or both',
   ],
   T23: ['PDF pages, margins and a paper size', 'A PDF with adjusted page boundaries'],
-  T24: ['A static PDF and your notes or drawings', 'A PDF with marks placed on the pages'],
+  T24: ['A static PDF', 'An edited PDF with your changes and annotations'],
   T25: [
     'Printed Hindi or English on scanned PDF pages',
     'Recognised text as TXT or a searchable PDF',

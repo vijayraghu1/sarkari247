@@ -1,0 +1,27 @@
+export type PageObject = {
+  index: number;
+  kind: 'text' | 'image' | 'shape';
+  text: string;
+  size: number;
+  color: string;
+  font: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+export type ObjectChange = {
+  action: 'update' | 'remove' | 'addText' | 'addImage';
+  index: number;
+  text: string;
+  font: string;
+  size: number;
+  color: string;
+  dx: number;
+  dy: number;
+  scale: number;
+  angle: number;
+  image?: File;
+};
+export type ObjectTask = { source: File; index: number; turn: number; edit?: ObjectChange };
+export type ObjectResult = { file: File; objects: PageObject[] };

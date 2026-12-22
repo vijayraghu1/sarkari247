@@ -17,7 +17,7 @@ import {
 import { paintInk } from './pdf-ink';
 import { applyLayout } from './pdf-layout';
 import { zipSync } from 'fflate';
-import { maxPdfPages, type PdfJob, type Sheet } from './pdf-pages';
+import { maxPdfPages, revisedPages, type PdfJob, type Sheet } from './pdf-pages';
 const unsupported =
   'Use a static PDF without comments, forms, scripts, page attachments or signatures.';
 const blocked = new Set(
@@ -230,7 +230,8 @@ export async function preparePdf(
   return { count, pagesOnly, omitted };
 }
 export async function writePages(job: PdfJob) {
-  const { files, pages, images } = job;
+  const { files, pages } = revisedPages(job.files, job.pages);
+  const { images } = job;
   const scans = job.mode === 'compressPdf' ? job.scanPages : undefined;
   if (!pages.length || pages.length > maxPdfPages)
     throw new Error('Choose 1 to ' + maxPdfPages + ' pages.');

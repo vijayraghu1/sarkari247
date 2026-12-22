@@ -80,6 +80,9 @@ const tools = [
     </div>
   </div>
   <div class="reader-tools">
+    <button id="ink-content" disabled>
+      Edit text &amp; images
+    </button>
     <h2>Annotate</h2>
     <div id="ink-tools" role="group" aria-label="Annotation tools">
       {tools.map(([key, name, d]) => (
@@ -163,3 +166,117 @@ const tools = [
   </div>
   <p id="ink-info" role="status"></p>
 </section>
+<dialog id="object-editor" aria-labelledby="object-title">
+  <header>
+    <strong id="object-title">Edit page content</strong>
+    <button id="object-undo">Undo</button>
+    <button id="object-redo">Redo</button>
+    <button id="object-cancel">Cancel</button>
+    <button id="object-done" class="primary">
+      Done
+    </button>
+  </header>
+  <div class="object-layout">
+    <div id="object-view">
+      <div id="object-paper">
+        <img id="object-page" alt="Page content" draggable="false" />
+        <div id="object-hits"></div>
+      </div>
+    </div>
+    <aside aria-label="Content controls">
+      <p id="object-info" role="status"></p>
+      <div id="object-fields">
+        <div class="object-pair">
+          <button id="object-add-text">+ Text</button>
+          <button id="object-add-image">+ Image</button>
+        </div>
+        <label>
+          Find on page
+          <input type="search" id="object-query" placeholder="Search text" autocomplete="off" />
+        </label>
+        <label>
+          Page objects<select id="object-list"></select>
+        </label>
+        <div id="object-edit" hidden>
+          <div id="object-words">
+            <label>
+              Text
+              <textarea id="object-text" rows="2" maxlength="1000" autocomplete="off"></textarea>
+            </label>
+            <label>
+              Font
+              <select id="object-font">
+                {[
+                  'Helvetica',
+                  'Helvetica-Bold',
+                  'Helvetica-Oblique',
+                  'Helvetica-BoldOblique',
+                  'Times-Roman',
+                  'Times-Bold',
+                  'Times-Italic',
+                  'Times-BoldItalic',
+                  'Courier',
+                  'Courier-Bold',
+                  'Courier-Oblique',
+                  'Courier-BoldOblique',
+                ].map((name) => (
+                  <option>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Size (pt)
+              <input type="number" min="1" max="500" step="0.1" id="object-size" />
+            </label>
+            <small>
+              Use English characters and standard fonts. Press Enter for a new line. Each line
+              becomes a separate object.
+            </small>
+          </div>
+          <label id="object-image-wrap">
+            Image (PNG, JPG or WebP)
+            <input id="object-image" type="file" accept="image/png,image/jpeg,image/webp" />
+            <small>Up to 8 MB and 12 MP. Replacements use the original frame.</small>
+          </label>
+          <label id="object-colour-wrap">
+            Colour
+            <input id="object-color" type="color" />
+          </label>
+          <div id="object-transform">
+            <div class="object-pair">
+              <label>
+                Scale (%)
+                <input type="number" id="object-scale" min="5" max="500" value="100" />
+              </label>
+              <label>
+                Rotate (°)
+                <input type="number" id="object-angle" min="-360" max="360" step="any" value="0" />
+              </label>
+            </div>
+            <div class="object-pair">
+              <label>
+                Move X (%)
+                <input type="number" id="object-x" step="any" min="-100" max="100" value="0" />
+              </label>
+              <label>
+                Move Y (%)
+                <input type="number" id="object-y" step="any" min="-100" max="100" value="0" />
+              </label>
+            </div>
+          </div>
+          <div class="object-pair">
+            <button class="primary" id="object-apply">
+              Apply
+            </button>
+            <button id="object-remove">Delete</button>
+          </div>
+        </div>
+        <button id="object-original">Restore original page</button>
+      </div>
+      <small>
+        Edits apply to the page beneath your marks. Scans are pictures. Use PDF OCR to read scanned
+        text. Deleting an object is not secure redaction.
+      </small>
+    </aside>
+  </div>
+</dialog>

@@ -1,5 +1,6 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { URL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 // The document and worker both keep connect-src 'none'. Package only the small static
 // shell in the opt-in service worker rather than fetching or caching workspace requests.
@@ -51,10 +52,11 @@ export async function buildOffline(dir) {
       const type = types[file.split('.').at(-1)];
       if (!type) throw new Error(file);
       const key = file === 'index.html' ? '/' : '/' + file;
-      const data = (await read(file)).toString('base64');
+      const bytes = await read(file);
+      const data = (pack ? gzipSync(bytes) : bytes).toString('base64');
       if (!pack) assets[key] = [type, data];
       else {
-        assets[key] = [type, ''];
+        assets[key] = [type, '', true];
         // Separate immutable scripts keep the worker entry small, including in private tabs.
         for (let start = 0; start < data.length; start += 800000) {
           const url = '_astro/offline-' + file.slice(7) + '-' + start + '.js';
@@ -93,8 +95,10 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin||url.search)return;
  const key=request.mode==='navigate'&&routes.includes(url.pathname)?'/':url.pathname;
  if(!Object.hasOwn(assets,key))return;
- const [type,data]=assets[key];
- event.respondWith(new Response(decode(data),{headers:{...security,'Content-Type':type,'Cache-Control':'no-store'}}));
+ const [type,data,compressed]=assets[key];
+ const bytes=decode(data);
+ const body=compressed?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
+ event.respondWith(new Response(body,{headers:{...security,'Content-Type':type,'Cache-Control':'no-store'}}));
 });`;
     if (script.length > 900000) throw new Error('Offline shell too large');
     await writeFile(new URL(pack ? 'offline-documents.js' : 'offline.js', dir), script);

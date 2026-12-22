@@ -124,6 +124,102 @@
   color: var(--text);
   opacity: 0.65;
 }
+#export-quality-wrap label,
+.export-nav,
+.export-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+#export-quality {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+#export-percent {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+#export-tip,
+#export-plan,
+#export-size {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0.45rem 0 1rem;
+}
+#export-plan,
+#export-gallery {
+  border-radius: 0.9rem;
+  padding: 0.9rem;
+  background: var(--ice);
+}
+#export-plan {
+  font-weight: 600;
+}
+#export-plan:empty {
+  display: none;
+}
+#export-plan.bad {
+  color: var(--warn);
+}
+#export-edge[aria-invalid] {
+  border-color: var(--warn);
+}
+#export-gallery {
+  min-width: 0;
+  text-align: center;
+  scroll-margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+#export-gallery :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+#export-gallery :is(button, a):hover {
+  border-color: var(--blue);
+}
+#export-gallery #export-save {
+  background: var(--blue);
+  color: var(--paper);
+}
+.export-nav strong {
+  font-size: 0.95rem;
+}
+.export-frame {
+  margin: 1rem auto 0.7rem;
+  overflow: auto;
+  max-height: min(55vh, 31rem);
+}
+#export-image {
+  max-width: 100%;
+  max-height: min(55vh, 31rem);
+  margin: auto;
+  display: block;
+  width: auto;
+  height: auto;
+}
+.export-frame.zoom #export-image {
+  max-width: none;
+  max-height: none;
+}
+.export-links {
+  justify-content: center;
+  flex-wrap: wrap;
+}
 #split-modes {
   display: grid;
   min-width: 0;

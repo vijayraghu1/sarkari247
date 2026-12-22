@@ -307,6 +307,213 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   font-size: 18px;
   margin: 4px 8px 14px;
 }
+#ink-panel #ink-content {
+  background: var(--blue);
+  color: var(--paper);
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 0.55rem;
+  font-weight: 650;
+  margin-bottom: 0.55rem;
+}
+#ink-panel #ink-content:hover:not(:disabled) {
+  background: var(--blue);
+  filter: brightness(0.94);
+}
+#object-editor {
+  width: min(96vw, 89rem);
+  max-width: 100%;
+  height: 94dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+}
+#object-editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#object-editor header {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+#object-title {
+  margin-right: auto;
+}
+#object-editor button {
+  font-size: 0.9rem;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  min-height: 40px;
+}
+#object-editor button:not(.primary, .hit) {
+  border: 1px solid var(--line);
+  color: var(--blue);
+  background: var(--paper);
+}
+#object-editor button:hover:not(:disabled, .hit) {
+  border-color: var(--blue);
+}
+#object-editor #object-remove {
+  color: var(--warn);
+}
+.object-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  min-height: 0;
+}
+#object-view {
+  background: var(--ice);
+  overflow: auto;
+  padding: 1rem;
+}
+#object-paper {
+  position: relative;
+  margin: auto;
+  box-shadow: 0 3px 12px #00143222;
+}
+#object-page {
+  width: 100%;
+  display: block;
+}
+#object-hits {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#object-editor #object-hits .hit {
+  position: absolute;
+  cursor: move;
+  background: transparent;
+  border: 1px dashed #1974ea88;
+  min-height: 5px;
+  min-width: 5px;
+  padding: 0;
+  border-radius: 1px;
+  touch-action: none;
+}
+#object-editor #object-hits .hit:is(:hover, :focus, [aria-pressed='true']) {
+  background: #2969ff14;
+  border: 2px solid #236bfa;
+}
+#object-editor #object-done {
+  width: auto;
+  margin: 0;
+}
+#object-hits .hit[aria-pressed='true'] {
+  outline: 1px solid white;
+}
+#object-editor aside {
+  overflow: auto;
+  padding: 1rem;
+  font-size: 0.9rem;
+  overscroll-behavior: contain;
+}
+#object-editor input,
+#object-editor textarea,
+#object-editor select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  font: inherit;
+  padding: 0.45rem;
+  margin-top: 0.35rem;
+}
+#object-editor label {
+  font-weight: 550;
+  display: block;
+  margin: 0.65rem 0;
+}
+#object-editor textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+}
+#object-edit > .object-pair {
+  position: sticky;
+  bottom: -1px;
+  padding: 0.5rem 0;
+  background: var(--paper);
+}
+#object-editor #object-apply {
+  margin: 0;
+}
+#object-editor small {
+  color: var(--text);
+  line-height: 1.45;
+  display: block;
+  margin: 0.5rem 0;
+}
+.object-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.object-pair > * {
+  flex: 1;
+  min-width: 0;
+}
+#object-info {
+  margin: 0 0 0.65rem;
+  color: var(--text);
+}
+#object-info.bad {
+  color: var(--warn);
+}
+#object-original {
+  margin-top: 0.8rem;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  #object-editor {
+    height: 100dvh;
+    width: 100vw;
+    border-radius: 0;
+  }
+  #object-editor header {
+    padding: 0.45rem;
+    gap: 0.25rem;
+    justify-content: space-between;
+  }
+  #object-title {
+    width: 100%;
+    font-size: 0.95rem;
+  }
+  #object-editor button {
+    font-size: 0.83rem;
+    padding: 0.4rem 0.55rem;
+  }
+  .object-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 46%) minmax(0, 54%);
+  }
+  #object-view {
+    padding: 0.5rem;
+  }
+  #object-editor aside {
+    padding: 0.75rem;
+  }
+  #object-editor input,
+  #object-editor textarea,
+  #object-editor select {
+    font-size: 16px;
+  }
+}
 #ink-tools {
   display: grid;
   gap: 3px;
@@ -353,6 +560,11 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   border-top: 1px solid var(--edge);
 }
 @media (max-width: 900px) {
+  #ink-panel #ink-content {
+    margin-bottom: 0.1rem;
+    min-height: 32px;
+    padding: 0.25rem;
+  }
   #ink-panel,
   #ink-panel:has(#ink-thumbs[hidden]) {
     grid-template-columns: minmax(0, 1fr);

@@ -416,8 +416,11 @@ document.addEventListener('click', (event) => {
   if (input) {
     const intent = searchIntent(input);
     if (view === '#resize' || view === '#compress') files.suggest(intent);
-    if (view === '#pdfImages' && !pdfDesk.hasFiles() && intent.id === 'T20')
-      one<HTMLSelectElement>('#pages-type').value = intent.png ? 'png' : 'jpeg';
+    if (view === '#pdfImages' && !pdfDesk.hasFiles() && intent.id === 'T20') {
+      const format = one<HTMLSelectElement>('#pages-type');
+      format.value = intent.png ? 'png' : intent.terms.includes('webp') ? 'webp' : 'jpeg';
+      format.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (
       view === '#compressPdf' &&
       !pdfDesk.hasFiles() &&
@@ -448,7 +451,16 @@ function quickResults() {
   for (const { card, score } of results) {
     const { name, group } = card.dataset;
     const link = card.querySelector<HTMLAnchorElement>('a.details');
-    if (!link || link.pathname === location.pathname || !score) continue;
+    if (!link || !score) continue;
+    if (
+      link.pathname === location.pathname &&
+      !(
+        card.dataset['id'] === 'T20' &&
+        !pdfDesk.hasFiles() &&
+        /\b(?:jpe?g|png|webp)\b/i.test(query.value)
+      )
+    )
+      continue;
     const item = document.createElement('a');
     item.href = link.pathname;
     item.append(link.querySelector('.tile')!.cloneNode(true), name!);

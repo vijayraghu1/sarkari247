@@ -14,6 +14,7 @@ export async function journeys(page, origin, fit) {
   await page.goto(origin + '/tools/age-calculator/');
   for (const [query, target] of [
     ['pdf to png', 'pdf-to-images'],
+    ['pdf to webp', 'pdf-to-images'],
     ['jpg to pdf', 'images-to-pdf'],
     ['photo 50kb 300x400', 'image-resizer'],
   ]) {
@@ -22,6 +23,7 @@ export async function journeys(page, origin, fit) {
     await page.keyboard.press('Enter');
     assert.equal(page.url(), origin + '/tools/' + target + '/');
     if (query === 'pdf to png') assert.equal(await el('pages-type').inputValue(), 'png');
+    if (query === 'pdf to webp') assert.equal(await el('pages-type').inputValue(), 'webp');
   }
   const image = await page.evaluate(() => {
     const c = globalThis.document.createElement('canvas');

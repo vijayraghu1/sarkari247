@@ -11,25 +11,8 @@ import {
 import { maxText } from '../core/text';
 import { fileSize } from './logic';
 import { tools, recipeFor } from '../core/registry';
-const hints: Record<PdfMode, string> = {
-  pdfWord:
-    'Create an editable DOCX from text. Images, table formatting and the original layout are omitted.',
-  annotate:
-    'Add marks to static PDFs. Save and choose Continue with this PDF to carry marks into another tool.',
-  layout:
-    'Enter the pages to change. Other pages stay in the PDF. The preview shows the first selected page.',
-  merge: 'Add at least two PDFs. Choose pages from each file or alternate pages from two scans.',
-  organize:
-    'Select thumbnails or enter a range. Shift-click to select consecutive pages. Save PDF includes all remaining pages.',
-  split: 'Choose pages in the order you want. Multiple PDFs download together as a ZIP.',
-  pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
-  ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
-  pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
-  compressPdf: 'Auto compresses scan-only pages and keeps pages with text or graphics intact.',
-  stamp: 'Add a watermark in English and optional page numbers at the bottom.',
-};
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
-type SampleJob = { sample: 'merge' | 'split' | 'organize' | 'compressPdf' };
+type SampleJob = { sample: PdfMode };
 export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
@@ -112,9 +95,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   let split: ReturnType<typeof import('./split-output').attachSplit> | undefined;
   let loadingSplit = false;
+  const rangeExport = () => mode === 'split' || mode === 'pdfImages';
+  let clearGallery: (() => void) | undefined;
   function updateSplit() {
-    if (mode !== 'split') return;
-    if (split) return split.render(pages.length);
+    if (!rangeExport()) return;
+    if (split) return split.render(pages.length, mode === 'pdfImages');
     btn('run').disabled = true;
     if (loadingSplit) return;
     loadingSplit = true;
@@ -131,13 +116,13 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       })
       .catch(() => {
         loadingSplit = false;
-        if (mode === 'split') note('Split controls unavailable. Reload to retry.', true);
+        if (rangeExport()) note('Export controls unavailable. Reload to retry.', true);
       });
   }
   let dragging: Sheet | undefined;
   function selection() {
     organizer?.sync();
-    btn('use-checked').hidden = mode !== 'split';
+    btn('use-checked').hidden = !rangeExport();
     get('selection').hidden = !chosen.size;
     get('chosen').textContent = chosen.size + ' selected';
     btn('remove').disabled = chosen.size >= pages.length;
@@ -159,7 +144,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   btn('move').onclick = () => groupAction(() => moveGroup(field('position').valueAsNumber - 1));
   btn('turn').onclick = () =>
-    groupAction(() => chosen.forEach((p) => (p.turn = (p.turn + 90) % 360)), mode === 'split');
+    groupAction(() => chosen.forEach((p) => (p.turn = (p.turn + 90) % 360)), rangeExport());
   btn('remove').onclick = () =>
     groupAction(() => {
       pages = pages.filter((p) => !chosen.has(p));
@@ -173,19 +158,19 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   btn('deselect').onclick = () => {
     clearChecks();
-    if (mode === 'split') split?.useChecked();
+    if (rangeExport()) split?.useChecked();
   };
   btn('jump').onclick = () => get('mode').focus();
   btn('review-order').onclick = () => {
     get('grid').focus({ preventScroll: true });
     get('actions').scrollIntoView({ block: 'start' });
   };
-  const thumbs = new Map<string, string>();
+  const thumbs = new Map<string | File, string>();
   const counts = new WeakMap<File, number>();
   const plan = document.querySelector<HTMLDialogElement>('#merge-dialog')!;
   const detached = new WeakMap<File, string>();
   let task: AbortController | undefined;
-  const key = (p: Sheet) => p.file + '-' + p.index;
+  const key = (p: Sheet) => p.revision ?? p.file + '-' + p.index;
   const size = () => files.reduce((s, f) => s + f.size, 0);
   function note(message: string, bad = false) {
     get('status').textContent = message;
@@ -194,6 +179,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   const searchable = get<HTMLAnchorElement>('searchable');
   const transcript = get<HTMLTextAreaElement>('transcript');
   function revoke() {
+    clearGallery?.();
+    clearGallery = undefined;
     document.getElementById('pdf-savings')!.hidden = true;
     offerResult(searchable);
     offerResult(link);
@@ -234,8 +221,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function inkChanged() {
     refresh();
-    if (mode === 'annotate') btn('run').disabled = !pages.some((p) => p.ink?.length);
+    cleanup();
+    if (mode === 'annotate') btn('run').disabled = !hasEdits();
   }
+  const hasEdits = () => pages.some((p) => p.revision || p.ink?.length);
   let ink: ReturnType<typeof import('./pdf-ink').attachInk> | undefined;
   async function loadEditor() {
     try {
@@ -250,7 +239,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   document.getElementById('ink-exit')!.onclick = () => {
     if (
-      pages.some((p) => p.ink?.length) &&
+      hasEdits() &&
       !window.confirm(
         'Close this document and discard the current workspace? Download your edits first.',
       )
@@ -290,7 +279,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   function render() {
     plan.close();
     btn('sample').hidden =
-      !['merge', 'split', 'organize', 'compressPdf'].includes(mode) || !!files.length;
+      !['merge', 'split', 'organize', 'compressPdf', 'pdfImages', 'annotate'].includes(mode) ||
+      !!files.length;
     btn('sample').textContent = mode === 'merge' ? 'Try two sample PDFs' : 'Try a sample PDF';
     btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
@@ -316,7 +306,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     btn('redo').disabled = !future.length;
     btn('run').disabled =
       !pages.length ||
-      (mode === 'annotate' && !pages.some((p) => p.ink?.length)) ||
+      (mode === 'annotate' && !hasEdits()) ||
       (mode === 'merge' && new Set(pages.map((p) => p.file)).size < 2);
     btn('add').textContent = editor ? 'Open PDF' : files.length ? 'Add PDFs' : 'Choose PDFs';
     get('files').replaceChildren(
@@ -372,7 +362,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           if (choose.checked) chosen.add(p);
           else chosen.delete(p);
           selection();
-          if (mode === 'split') split?.useChecked();
+          if (rangeExport()) split?.useChecked();
         };
         row.append(choose, label);
         row.draggable = true;
@@ -415,7 +405,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             p.turn = (p.turn + 90) % 360;
           },
           false,
-          mode === 'split',
+          rangeExport(),
         );
         button(
           actions,
@@ -484,6 +474,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     }
   }
   function stop() {
+    document.getElementById('split-shortcuts')!.inert = false;
     get('compress').inert = false;
     get('separate-wrap').inert = false;
     plan.close();
@@ -497,6 +488,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   async function work(fn: (signal: AbortSignal) => Promise<void>) {
     if (task) return;
+    document.getElementById('split-shortcuts')!.inert = true;
     get('compress').inert = true;
     get('separate-wrap').inert = true;
     refresh();
@@ -534,15 +526,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     return work(async (signal) => {
       if (sample) {
         note('Preparing sample…');
-        incoming = (
-          await process(
-            {
-              sample:
-                mode === 'split' || mode === 'organize' || mode === 'compressPdf' ? mode : 'merge',
-            },
-            signal,
-          )
-        ).samples;
+        incoming = (await process({ sample: mode }, signal)).samples;
         signal.throwIfAborted();
       }
       if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
@@ -625,7 +609,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     const [, title, , label] = pdfModes[mode];
     get('title').textContent = title;
     btn('run').textContent = mode === 'annotate' ? 'Save PDF' : label;
-    get('help').textContent = hints[mode];
+    get('help').textContent = select.selectedOptions[0]!.dataset['hint']!;
+    document.getElementById('split-shortcuts')!.hidden = !rangeExport();
     get('separate-wrap').hidden = mode !== 'split';
     get('ocr').hidden = mode !== 'ocr';
     get('word').hidden = mode !== 'pdfWord';
@@ -863,28 +848,29 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         const unchanged =
           files.length === 1 &&
           pages.length === counts.get(first) &&
-          pages.every((p, i) => p.index === i && !p.turn);
+          pages.every((p, i) => p.index === i && !p.turn && !p.revision);
         ({
           blob,
           summary,
           preview: comparisonPage,
           over,
         } = await compressDocument(request, signal, process, unchanged, detached.has(first), note));
-      } else if (mode === 'pdfImages' || mode === 'pdfText') {
+      } else if (mode === 'pdfImages') {
+        const { exportImages } = await import('./page-gallery');
+        signal.throwIfAborted();
+        ({
+          blob,
+          clear: clearGallery,
+          summary,
+        } = await exportImages(files, request.pages, selected, signal, note));
+      } else if (mode === 'pdfText') {
         const engine = await import('./pdf-render');
         signal.throwIfAborted();
-        const result = await engine.renderPdf(
-          files,
-          request.pages,
-          mode,
-          signal,
-          (i) => note('Reading page ' + (i + 1) + '…'),
-          0.92,
-          mode === 'pdfImages' ? field('type').value : 'jpeg',
+        const result = await engine.renderPdf(files, request.pages, mode, signal, (i) =>
+          note('Reading page ' + (i + 1) + '…'),
         );
         signal.throwIfAborted();
         blob = result.blob;
-        if (!blob) request.images = result.images;
       }
       if (!blob) blob = (await process(request, signal)).blob;
       signal.throwIfAborted();
@@ -1055,13 +1041,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     'fade',
     'start',
     'language',
-    'type',
     'mark',
     'numbers',
   ])
     get(id).oninput = refresh;
   range.oninput = () => {
-    if (mode === 'split' && chosen.size) clearChecks();
+    if (rangeExport() && chosen.size) clearChecks();
     refresh();
     updateSplit();
   };

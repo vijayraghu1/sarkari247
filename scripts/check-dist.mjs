@@ -104,6 +104,7 @@ for (const path of assets) {
       'pdf.worker.min',
       'pdf-render',
       'pdf-ink',
+      'pdf-objects.worker',
       'pdf-protect.worker',
     ])
       assert(data.includes(part));
@@ -125,6 +126,8 @@ for (const path of assets) {
     assert(!html.includes('/_astro/photo-sheets.'), 'Photo layout must not be preloaded');
     assert(!html.includes('/_astro/merge-plan.'), 'Merge controls must not be preloaded');
     assert(!html.includes('/_astro/split-output.'), 'Split controls must not be preloaded');
+    assert(!html.includes('/_astro/page-gallery.'), 'Image gallery must not be preloaded');
+    assert(!html.includes('/_astro/pdf-objects.'), 'Native editor must not be preloaded');
     assert(!html.includes('/_astro/check-files.'), 'Document checks must not be preloaded');
     assert(!html.includes('/_astro/crop.'), 'Crop editor must not be preloaded');
     assert.match(html, /<html lang="en"/);
@@ -270,10 +273,19 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/pdf-objects\.worker[.-]/.test(path)) {
+    assert(data.length < 8500000, 'PDF object editor exceeds 8.5 MB');
+    console.log('On-demand object editor (gzip)', gzipSync(data).length);
+  } else if (/^_astro\/pdf-objects\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 6000, 'On-demand page controls exceed 6 KB');
   } else if (/^_astro\/check-files\.[\w-]+\.js$/.test(path)) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 4000, 'On-demand document checks exceed 4 KB');
     console.log('On-demand document checks (gzip)', bytes);
+  } else if (/^_astro\/page-gallery\.[\w-]+\.js$/.test(path)) {
+    const bytes = gzipSync(data).length;
+    assert(bytes <= 3000, 'On-demand image gallery exceeds 3 KB');
+    console.log('On-demand image gallery (gzip)', bytes);
   } else if (/^_astro\/compress-document\.[\w-]+\.js$/.test(path)) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 4000, 'On-demand compression controls exceed 4 KB');
@@ -352,6 +364,7 @@ assert.equal(assets.filter((file) => /^_astro\/format-preview\.[\w-]+\.js$/.test
 assert.equal(assets.filter((file) => /^_astro\/photo-sheets\.[\w-]+\.js$/.test(file)).length, 1);
 assert.equal(assets.filter((file) => /^_astro\/merge-plan\.[\w-]+\.js$/.test(file)).length, 1);
 assert.equal(assets.filter((file) => /^_astro\/split-output\.[\w-]+\.js$/.test(file)).length, 1);
+assert.equal(assets.filter((file) => /^_astro\/page-gallery\.[\w-]+\.js$/.test(file)).length, 1);
 assert.equal(assets.filter((file) => /^_astro\/check-files\.[\w-]+\.js$/.test(file)).length, 1);
 assert.equal(assets.filter((file) => /^_astro\/crop\.[\w-]+\.js$/.test(file)).length, 1);
 for (const [type, size] of Object.entries(totals))
