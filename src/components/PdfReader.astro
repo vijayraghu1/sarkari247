@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import OcrOptions from './OcrOptions.astro';
 import '../styles/pdf-reader.css';
 const fonts = [
   'Helvetica',
@@ -28,6 +29,9 @@ const tools = [
   ['box', 'Rectangle', 'M3 5h18v14H3z'],
   ['ellipse', 'Ellipse', 'M21 12a9 7 0 1 0-18 0 9 7 0 1 0 18 0'],
   ['sign', 'Sign', 'M2 17Q14-1 12 7T7 19q0 2 7-6-1 7 4 2l4 1M3 22h18'],
+  ['line', 'Line', 'M4 20 20 4'],
+  ['arrow', 'Arrow', 'M4 20 20 4 M8 4h12v12'],
+  ['whiteout', 'Whiteout', 'm3 13 10-10 8 8-10 10H9l-6-6z M7 9l8 8 M10 21h11'],
 ] as const;
 ---
 
@@ -114,6 +118,9 @@ const tools = [
       </button>
       <button id="ink-ocr" disabled>
         Edit OCR text
+      </button>
+      <button id="ink-paragraph" disabled>
+        Add paragraph
       </button>
     </div>
     <h2>Annotate</h2>
@@ -254,7 +261,7 @@ const tools = [
           aria-label="Edit text on this page"
           rows="1"
           wrap="off"
-          maxlength="1000"
+          maxlength="4000"
           autocomplete="off"
           spellcheck="false"
         ></textarea>
@@ -303,8 +310,8 @@ const tools = [
               <textarea
                 id="object-text"
                 dir="auto"
-                rows="2"
-                maxlength="1000"
+                rows="3"
+                maxlength="4000"
                 autocomplete="off"
               ></textarea>
             </label>
@@ -323,9 +330,51 @@ const tools = [
               Size (pt)
               <input type="number" min="1" max="500" step="0.1" id="object-size" />
             </label>
+            <div class="paragraph-controls">
+              <label>
+                <input type="checkbox" id="object-flow" /> Auto reflow
+              </label>
+              <div id="object-flow-options" hidden>
+                <label id="object-join-label" hidden>
+                  <input type="checkbox" id="object-join" />
+                  <span id="object-join-count"></span>
+                </label>
+                <div class="object-pair">
+                  <label>
+                    Width (pt)
+                    <input id="object-width" type="number" min="1" step="1" />
+                  </label>
+                  <label>
+                    Spacing
+                    <select id="object-leading">
+                      <option value="1.2">1.2</option>
+                      <option value="1.5" selected>
+                        1.5
+                      </option>
+                      <option value="1.75">1.75</option>
+                      <option value="2">2</option>
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  Alignment
+                  <select id="object-alignment">
+                    <option value="auto">Automatic</option>
+                    <option value="left">Left</option>
+                    <option value="center">Centre</option>
+                    <option value="right">Right</option>
+                  </select>
+                </label>
+                <small id="object-lines" role="status"></small>
+                <label id="object-overlap-label" hidden>
+                  <input type="checkbox" id="object-overlap" />
+                  Allow text overlap
+                </label>
+              </div>
+            </div>
             <small>
-              Use any keyboard. Complex scripts use local fonts. Check the preview before saving.
-              Press Enter for a new line. Each line becomes a separate object.
+              Enter starts a new line. Review the page for overlaps before choosing Done. Other
+              content stays in place.
             </small>
           </div>
           <label id="object-image-wrap">
@@ -431,11 +480,12 @@ const tools = [
       <label>
         Scan language
         <select id="scan-language">
-          <option value="eng">English</option>
-          <option value="hin">Hindi</option>
-          <option value="hin+eng">Hindi + English</option>
+          <OcrOptions />
         </select>
       </label>
+      <small>
+        Only the selected language data loads. The offline pack includes Hindi and English.
+      </small>
       <button id="scan-run">Recognize text</button>
       <small>
         Choose a word on the page or in the list. Replacements fit the original space. Check the

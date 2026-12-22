@@ -36,7 +36,10 @@ export async function editObjects(
   number: number,
   parent: AbortSignal,
   remaining: number,
+  addParagraph = false,
 ) {
+  const { paragraphControls } = await import('./pdf-paragraph');
+  parent.throwIfAborted();
   const el = <T extends HTMLElement = HTMLButtonElement>(id: string) =>
     document.getElementById('object-' + id) as T;
   const input = (id: string) => el<HTMLInputElement>(id);
@@ -54,11 +57,12 @@ export async function editObjects(
     file: File;
   let adding: '' | 'addImage' | 'addText' = '';
   const inline = el<HTMLTextAreaElement>('inline');
+  const flow = paragraphControls(signal);
   let insertion: ObjectChange['origin'],
     pageWidth = 1,
     pageHeight = 1;
   function previewText() {
-    if (!insertion) return;
+    if (!insertion) return flow.preview();
     const px = ((input('size').valueAsNumber || 18) * paper.clientWidth) / pageWidth;
     inline.style.font = textFont(
       font.value === 'original' ? active?.originalFont?.replace(/^S247-/, '') : font.value,
@@ -73,6 +77,7 @@ export async function editObjects(
       inline.style.lineHeight = '1.5';
       inline.style.height = 1.5 * Math.min(8, inline.value.split('\n').length) + 'em';
     }
+    flow.preview();
   }
   const observer = new ResizeObserver(previewText);
   observer.observe(paper);
@@ -113,6 +118,7 @@ export async function editObjects(
     const words = add === 'addText' || obj?.kind === 'text';
     const image = add === 'addImage' || obj?.kind === 'image';
     for (const button of hits.querySelectorAll('button')) {
+      button.classList.remove('joining');
       button.setAttribute('aria-pressed', String(obj?.index === Number(button.value)));
       button.style.transform = '';
     }
@@ -134,6 +140,8 @@ export async function editObjects(
         ? 'Original · ' + obj.originalFont
         : 'Original PDF font';
     font.value = obj?.font ?? 'Helvetica';
+    flow.reset(obj, add === 'addText', items, pageWidth, pageHeight);
+    flow.preview();
     input('scale').value = '100';
     input('angle').value = '0';
     input('x').value = input('y').value = '0';
@@ -486,7 +494,14 @@ export async function editObjects(
       ...(insertion && adding ? { origin: insertion } : {}),
     };
     if (!remove) {
-      if (insertion && adding) {
+      if (adding === 'addText' || active?.kind === 'text') {
+        try {
+          flow.apply(edit);
+        } catch (error) {
+          return info((error as Error).message, true);
+        }
+      }
+      if (insertion && adding && !edit.flow) {
         const lines = edit.text.split('\n');
         const ctx = document.createElement('canvas').getContext('2d')!;
         ctx.font = textFont(edit.font, edit.size);
@@ -517,6 +532,7 @@ export async function editObjects(
           edit.font !== active.font ||
           edit.size !== active.size) &&
         (!edit.text.trim() ||
+          edit.text.length > 4050 ||
           edit.text.split('\n').some((s) => !validLine(s)) ||
           edit.text.split('\n').length > 50 ||
           !(edit.size >= 1 && edit.size <= 500))
@@ -527,7 +543,7 @@ export async function editObjects(
       if (
         !remove &&
         (adding === 'addText' || active?.kind === 'text') &&
-        (edit.text !== active?.text || edit.font !== active?.font) &&
+        (edit.flow || edit.text !== active?.text || edit.font !== active?.font) &&
         (needsScript(edit.text.replaceAll('\n', '')) ||
           (active?.originalFont?.startsWith('S247-') && edit.font === 'original'))
       ) {
@@ -584,6 +600,7 @@ export async function editObjects(
       };
       inline.hidden = false;
       inline.value = input('text').value;
+      flow.setWidth(insertion.x);
       previewText();
       inline.focus({ preventScroll: true });
     },
@@ -650,6 +667,7 @@ export async function editObjects(
   void perform(async () => {
     await display(sheet.revision);
     el('fields').hidden = false;
+    if (addParagraph) select(undefined, 'addText');
   });
   await closed;
   parent.removeEventListener('abort', abort);

@@ -42,7 +42,7 @@ export function position(mark: Ink, page: Page, measure: (text: string, size: nu
     top -= Math.max(size * 0.8, m.actualBoundingBoxAscent) / h;
     bottom += Math.max(0, m.actualBoundingBoxDescent) / h;
   } else {
-    const radius = mark.tool === 'highlight' ? 0 : size / 2;
+    const radius = ['highlight', 'whiteout'].includes(mark.tool) ? 0 : size / 2;
     for (const p of mark.points) {
       left = Math.min(left, p.x - radius / w);
       right = Math.max(right, p.x + radius / w);
@@ -77,7 +77,7 @@ export function position(mark: Ink, page: Page, measure: (text: string, size: nu
         ) <= 1
       );
     }
-    if (mark.tool !== 'pen' && mark.tool !== 'sign') return true;
+    if (!['pen', 'sign', 'line', 'arrow'].includes(mark.tool)) return true;
     // Check distance to the stroke so empty space inside a drawing stays selectable.
     return mark.points.some((end, i) => {
       const start = mark.points[i - 1] ?? end;
@@ -111,7 +111,8 @@ export function position(mark: Ink, page: Page, measure: (text: string, size: nu
       );
     const maxX = available(bounds.left, bounds.width, anchor.x);
     const maxY = available(bounds.top, bounds.height, anchor.y);
-    const free = ['box', 'ellipse', 'highlight'].includes(mark.tool) && factor !== vertical;
+    const free =
+      ['box', 'ellipse', 'highlight', 'whiteout'].includes(mark.tool) && factor !== vertical;
     const min = Math.min(1, 4 / Math.max(bounds.width * page.width, bounds.height * page.height));
     const uniform = Math.max(min, Math.min(maxX, maxY, factor));
     const sx = free ? Math.max(0.04, Math.min(maxX, factor)) : uniform;

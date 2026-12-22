@@ -167,6 +167,16 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
     const old = add ? undefined : objects.find((o) => o.index === edit.index);
     if (!add && !old) throw new Error();
     const orig = old ? r.FPDFPage_GetObject(page, old.index) : 0;
+    if (edit.flow?.join.length) {
+      if (old?.kind !== 'text' || edits.length !== 1) throw new Error();
+      for (const i of [...new Set(edit.flow.join)].sort((a, b) => b - a)) {
+        if (i <= old.index || !objects.some((o) => o.index === i && o.kind === 'text'))
+          throw new Error();
+        const line = r.FPDFPage_GetObject(page, i);
+        required(r.FPDFPage_RemoveObject(page, line));
+        r.FPDFPageObj_Destroy(line);
+      }
+    }
     const remove = () => {
       required(r.FPDFPage_RemoveObject(page, orig));
       r.FPDFPageObj_Destroy(orig);
@@ -204,9 +214,10 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
           b = edit.scale * Math.sin(theta);
         edit.scripts.forEach((line, index) => {
           if (!line) return;
-          const dy = edit.size * 1.5 * index;
-          const x = mat[4]! - r1 * dy - cx,
-            y = mat[5]! - s * dy - cy;
+          const dy = edit.size * (edit.flow?.leading ?? 1.5) * index;
+          const offset = edit.flow?.offsets[index] ?? 0;
+          const x = mat[4]! + p * offset - r1 * dy - cx,
+            y = mat[5]! + q * offset - s * dy - cy;
           placed.push({
             edit,
             index,
@@ -261,13 +272,13 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       } else if (
         edit.action === 'addText' ||
         (old?.kind === 'text' &&
-          (edit.text !== old.text || edit.font !== old.font || edit.size !== old.size))
+          (edit.flow || edit.text !== old.text || edit.font !== old.font || edit.size !== old.size))
       ) {
         if (
           !edit.text.trim() ||
           (edit.text !== old?.text && /[^\n -~]/.test(edit.text)) ||
           edit.text.split('\n').length > 50 ||
-          edit.text.length > 1000 ||
+          edit.text.length > 4050 ||
           !(edit.size >= 1 && edit.size <= 500)
         )
           throw new Error();
@@ -278,7 +289,7 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
         for (const [i, line] of edit.text.split('\n').entries()) {
           if (!line.trim()) continue;
           // Keep the source text state, including its encoding, baseline and transform.
-          if (sourceFont && !edit.text.includes('\n')) {
+          if (sourceFont && !edit.text.includes('\n') && !edit.flow?.offsets[0]) {
             if (edit.text !== old!.text) {
               m.stringToUTF16(line, buf, 32768);
               required(r.FPDFText_SetText(orig, buf));
@@ -297,13 +308,18 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
           required(part);
           m.stringToUTF16(line, buf, 32768);
           required(r.FPDFText_SetText(part, buf));
-          const distance = edit.size * 1.25 * i;
-          assign(part, [...basis, mat[4]! - basis[2]! * distance, mat[5]! - basis[3]! * distance]);
+          const distance = edit.size * (edit.flow?.leading ?? 1.25) * i;
+          const offset = edit.flow?.offsets[i] ?? 0;
+          assign(part, [
+            ...basis,
+            mat[4]! + basis[0]! * offset - basis[2]! * distance,
+            mat[5]! + basis[1]! * offset - basis[3]! * distance,
+          ]);
           lines.push(part);
         }
         obj = lines[0] ?? orig;
       }
-      if (!placed.length) {
+      if (!edit.scripts) {
         if (!obj) throw new Error();
         const theta = (-edit.angle * Math.PI) / 180;
         const a = edit.scale * Math.cos(theta),

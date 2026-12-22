@@ -1,0 +1,704 @@
+[
+  {
+    "code": "afr",
+    "name": "Afrikaans",
+    "hash": "09e69cf5478cd6a0fb3ec5e7e7fa95a04f5cafb3",
+    "bytes": 2652786
+  },
+  {
+    "code": "sqi",
+    "name": "Albanian",
+    "hash": "9624fbf33452a95dd5a0a3a93fe9876108104895",
+    "bytes": 1874705
+  },
+  {
+    "code": "amh",
+    "name": "Amharic",
+    "hash": "7a302b2bf6306c34177f594e0824eafc48906965",
+    "bytes": 5470094
+  },
+  {
+    "code": "grc",
+    "name": "Ancient Greek",
+    "hash": "e94990006fc18e88ab120e7ca6681cc3b290269b",
+    "bytes": 2246328
+  },
+  {
+    "code": "ara",
+    "name": "Arabic",
+    "hash": "c8d129c67821c1592cac46836686b057ecc203dc",
+    "bytes": 1432056
+  },
+  {
+    "code": "hye",
+    "name": "Armenian",
+    "hash": "ec2e2f3adea785e8964b9771871c44349a6e1b40",
+    "bytes": 3463717
+  },
+  {
+    "code": "asm",
+    "name": "Assamese",
+    "hash": "086035c6eacd5788c1f06d58c250023cee2aeb28",
+    "bytes": 2045427
+  },
+  {
+    "code": "aze",
+    "name": "Azerbaijani",
+    "hash": "27bc73edf08e5e5f0c3e43c315c5c6d965c2f075",
+    "bytes": 3524799
+  },
+  {
+    "code": "aze_cyrl",
+    "name": "Azerbaijani (Cyrillic)",
+    "hash": "e2b1b953a5b8db9247c6ddfcb58f062dc0b3b574",
+    "bytes": 1943672
+  },
+  {
+    "code": "eus",
+    "name": "Basque",
+    "hash": "6247f975443ec82c219c39e0b5ea76b4833c82fe",
+    "bytes": 5175921
+  },
+  {
+    "code": "bel",
+    "name": "Belarusian",
+    "hash": "65d83dad535f876de31847f5fa2ff1bdd57c7bab",
+    "bytes": 3692098
+  },
+  {
+    "code": "ben",
+    "name": "Bengali",
+    "hash": "7e9054d1de309714009a85555f5276168d41af9c",
+    "bytes": 855841
+  },
+  {
+    "code": "bos",
+    "name": "Bosnian",
+    "hash": "95bed5c32e3759347db0471569303f06e3485f42",
+    "bytes": 2498242
+  },
+  {
+    "code": "bre",
+    "name": "Breton",
+    "hash": "c01691329561938fb7d491ea7611c591202952dd",
+    "bytes": 6335007
+  },
+  {
+    "code": "bul",
+    "name": "Bulgarian",
+    "hash": "1e65588d127d918ef3ba95b785b446f15827d60f",
+    "bytes": 1675212
+  },
+  {
+    "code": "mya",
+    "name": "Burmese",
+    "hash": "cf28ddca604dc7f46bc34f2f4c6a193a0706c03b",
+    "bytes": 4640561
+  },
+  {
+    "code": "cat",
+    "name": "Catalan",
+    "hash": "3fcd350dd2bb76503de90249111fff4e3c6aa0f0",
+    "bytes": 1146012
+  },
+  {
+    "code": "ceb",
+    "name": "Cebuano",
+    "hash": "5a1b96928e54b175db96f00d2aa84b5878d301b9",
+    "bytes": 716214
+  },
+  {
+    "code": "chr",
+    "name": "Cherokee",
+    "hash": "e0799a2b888466e5bc2ca60f1f2fb4a7ff4c6990",
+    "bytes": 374944
+  },
+  {
+    "code": "chi_sim",
+    "name": "Chinese (Simplified)",
+    "hash": "388bac276d033d06e5ed5ba7a7ad14ae58f97dab",
+    "bytes": 2469156
+  },
+  {
+    "code": "chi_tra",
+    "name": "Chinese (Traditional)",
+    "hash": "1955cd8b8d076b898616e9c2c1ace65b43105356",
+    "bytes": 2366642
+  },
+  {
+    "code": "cos",
+    "name": "Corsican",
+    "hash": "3105b7fb0cd6c26f4fb144ec5d594430e88927cb",
+    "bytes": 2299099
+  },
+  {
+    "code": "hrv",
+    "name": "Croatian",
+    "hash": "6dd4f8638a58eb0663e8f9a80a355c505dcf01a6",
+    "bytes": 4103348
+  },
+  {
+    "code": "ces",
+    "name": "Czech",
+    "hash": "dd6fc79a62f9fcd1c7c6da06b31bb4fdb10dc173",
+    "bytes": 3795684
+  },
+  {
+    "code": "dan",
+    "name": "Danish",
+    "hash": "85501b582937493f9ae6a64ccd0a6bb0a2ea33d5",
+    "bytes": 2580059
+  },
+  {
+    "code": "div",
+    "name": "Divehi",
+    "hash": "53b46df7d6ae94f75913d6377182867ea09d950b",
+    "bytes": 1774535
+  },
+  {
+    "code": "nld",
+    "name": "Dutch",
+    "hash": "53ce95a9c2488a9a0228939944a184157373d0ae",
+    "bytes": 6050296
+  },
+  {
+    "code": "dzo",
+    "name": "Dzongkha",
+    "hash": "3c31175be56ab4db42af614f384ea52ce949082c",
+    "bytes": 449596
+  },
+  {
+    "code": "epo",
+    "name": "Esperanto",
+    "hash": "235fc67adf52f43d34b409d44d426d560aefc8e3",
+    "bytes": 4728393
+  },
+  {
+    "code": "est",
+    "name": "Estonian",
+    "hash": "a2b52c3388358e6dfc4eb8d64d8fc6afbb3630ea",
+    "bytes": 4458101
+  },
+  {
+    "code": "fao",
+    "name": "Faroese",
+    "hash": "1b845e73759785908aef57161ae4c86a70cce622",
+    "bytes": 3439772
+  },
+  {
+    "code": "fil",
+    "name": "Filipino",
+    "hash": "785f80decce6ddb6b50bd99f4840414359c806ff",
+    "bytes": 1841715
+  },
+  {
+    "code": "fin",
+    "name": "Finnish",
+    "hash": "73f92402f1891b9066e0e145f245145a2402105c",
+    "bytes": 7865732
+  },
+  {
+    "code": "fra",
+    "name": "French",
+    "hash": "d9e2b2160be0d1ca3b8f1bf2730fae476ef3b4a6",
+    "bytes": 1130365
+  },
+  {
+    "code": "glg",
+    "name": "Galician",
+    "hash": "7bc00b38f40f8de1575397f7d05387e5fbbacca4",
+    "bytes": 2554555
+  },
+  {
+    "code": "kat",
+    "name": "Georgian",
+    "hash": "1a3ae11fdd248891dd3fc74f156a0ce246ec1a15",
+    "bytes": 2524769
+  },
+  {
+    "code": "kat_old",
+    "name": "Georgian (historical)",
+    "hash": "f4ae5ab4b3fe4bb3226639d9b23fa71513a40ec8",
+    "bytes": 423167
+  },
+  {
+    "code": "deu",
+    "name": "German",
+    "hash": "97ed7b2b60f2771c07040660ef0f6daf596dc7bf",
+    "bytes": 1525436
+  },
+  {
+    "code": "deu_latf",
+    "name": "German (Fraktur)",
+    "hash": "11a641044a93413454f75fbb8e05b085bd0b9d8d",
+    "bytes": 6423052
+  },
+  {
+    "code": "ell",
+    "name": "Greek",
+    "hash": "ed98ae1a88d84414da316e6eeab3232f2c68639b",
+    "bytes": 1419514
+  },
+  {
+    "code": "guj",
+    "name": "Gujarati",
+    "hash": "151b9aad2945e3103118e5d36eee288f631d985a",
+    "bytes": 1418394
+  },
+  {
+    "code": "hat",
+    "name": "Haitian Creole",
+    "hash": "30d3baeaeef791781d782e58feb415b25921df3f",
+    "bytes": 1976902
+  },
+  {
+    "code": "heb",
+    "name": "Hebrew",
+    "hash": "7356caf3cddc9c867fe6727e17726727b8284608",
+    "bytes": 961404
+  },
+  {
+    "code": "hun",
+    "name": "Hungarian",
+    "hash": "5d24fa8e922d6b57853dcb0cc490060c76643cab",
+    "bytes": 5296273
+  },
+  {
+    "code": "isl",
+    "name": "Icelandic",
+    "hash": "20d3bdf8cb8f2289a1f45aa9cdf4ddf2a22e7462",
+    "bytes": 2278973
+  },
+  {
+    "code": "ind",
+    "name": "Indonesian",
+    "hash": "3013f50cd2af9aceca00e865ed889144865f0848",
+    "bytes": 1122661
+  },
+  {
+    "code": "iku",
+    "name": "Inuktitut",
+    "hash": "6eab87ffe818b5f89baa869c458cb0a6dbed6b2d",
+    "bytes": 2802266
+  },
+  {
+    "code": "gle",
+    "name": "Irish",
+    "hash": "a7abc7be9aadc862b31ab7c7bc672051cd0245fb",
+    "bytes": 1181824
+  },
+  {
+    "code": "ita",
+    "name": "Italian",
+    "hash": "edbffbe0e51892b240630b5eeabededa7e7c9c4f",
+    "bytes": 2701314
+  },
+  {
+    "code": "ita_old",
+    "name": "Italian (historical)",
+    "hash": "c8a2c3c3d8c82a2d953b0fc64b949c1aa0918c09",
+    "bytes": 3286123
+  },
+  {
+    "code": "jpn",
+    "name": "Japanese",
+    "hash": "c4178f89991bde90b7fdc647e3e1901868423bd0",
+    "bytes": 2471260
+  },
+  {
+    "code": "jav",
+    "name": "Javanese",
+    "hash": "3155b8184d50af28dbf8dcbd972e26b388ab1581",
+    "bytes": 2982741
+  },
+  {
+    "code": "kan",
+    "name": "Kannada",
+    "hash": "78252baeed24bcf327e62226c321c60242108a24",
+    "bytes": 3608331
+  },
+  {
+    "code": "kaz",
+    "name": "Kazakh",
+    "hash": "f889e2b8ffd093d4f2dff8ffca2fa0b73296c028",
+    "bytes": 4734644
+  },
+  {
+    "code": "khm",
+    "name": "Khmer",
+    "hash": "d466dc2a7e35bf90cb7b54364985703728398687",
+    "bytes": 1446926
+  },
+  {
+    "code": "kor",
+    "name": "Korean",
+    "hash": "60986d44497689f3abace0b148199476d93292e1",
+    "bytes": 1677415
+  },
+  {
+    "code": "kmr",
+    "name": "Kurdish (Kurmanji)",
+    "hash": "d1afefb7c5a67e273c6612aba77753021506b557",
+    "bytes": 3568615
+  },
+  {
+    "code": "kir",
+    "name": "Kyrgyz",
+    "hash": "3e04f2954f33dd021b95de4befffb68904d9e142",
+    "bytes": 9928497
+  },
+  {
+    "code": "lao",
+    "name": "Lao",
+    "hash": "10bd41ae9352889f85a489eb3183eb0cbebc2516",
+    "bytes": 6386744
+  },
+  {
+    "code": "lat",
+    "name": "Latin",
+    "hash": "30dab6a24339f262d1eb21a3ee272d16c46aeba3",
+    "bytes": 3187463
+  },
+  {
+    "code": "lav",
+    "name": "Latvian",
+    "hash": "71d925c8b6c73980157fd0128412b46e6e8396b5",
+    "bytes": 2717247
+  },
+  {
+    "code": "lit",
+    "name": "Lithuanian",
+    "hash": "af9e2b3cd6a65650206b7d89f1b93b51683b9692",
+    "bytes": 3154896
+  },
+  {
+    "code": "ltz",
+    "name": "Luxembourgish",
+    "hash": "c1ac5b922bbcad34b2654ba471c0a752c0397404",
+    "bytes": 2606426
+  },
+  {
+    "code": "mkd",
+    "name": "Macedonian",
+    "hash": "fb0b245fb9ec61696e818887a70d8413b2914905",
+    "bytes": 1600188
+  },
+  {
+    "code": "msa",
+    "name": "Malay",
+    "hash": "f0e2b8bef0a681f09baac99a418529205ee80201",
+    "bytes": 1747801
+  },
+  {
+    "code": "mal",
+    "name": "Malayalam",
+    "hash": "70e96f02cbc2f26630225112cd323a7f0b6ccdf3",
+    "bytes": 5275996
+  },
+  {
+    "code": "mlt",
+    "name": "Maltese",
+    "hash": "4242f9cd016987f16feb06973e988eced9604787",
+    "bytes": 2308796
+  },
+  {
+    "code": "mri",
+    "name": "Māori",
+    "hash": "eab6b1a98e4b6ed510d6443a5e3d14519da3b338",
+    "bytes": 862973
+  },
+  {
+    "code": "mar",
+    "name": "Marathi",
+    "hash": "79138fadcdb256ec7b59e3bf9df18bd5fb492bee",
+    "bytes": 2118233
+  },
+  {
+    "code": "enm",
+    "name": "Middle English",
+    "hash": "e49b5b86da60f2e728ff2b7f4357692ac32b6a6d",
+    "bytes": 3101551
+  },
+  {
+    "code": "frm",
+    "name": "Middle French",
+    "hash": "ed06039efef821b78f22c86abb6c5aea7f02461e",
+    "bytes": 2024948
+  },
+  {
+    "code": "mon",
+    "name": "Mongolian",
+    "hash": "2ef212c519edc66ff2508f48dbe1bb836a4ea274",
+    "bytes": 2137042
+  },
+  {
+    "code": "nep",
+    "name": "Nepali",
+    "hash": "948e365b55f9fe8179dde2ff0134feffb210496e",
+    "bytes": 1002911
+  },
+  {
+    "code": "nor",
+    "name": "Norwegian",
+    "hash": "9209df2c9904c127437c07e16c287cdefd024e7c",
+    "bytes": 3610079
+  },
+  {
+    "code": "oci",
+    "name": "Occitan",
+    "hash": "4017d4405b09333f22a3de2a4d30cf009bdb4a9b",
+    "bytes": 6322087
+  },
+  {
+    "code": "ori",
+    "name": "Odia",
+    "hash": "ae0f9ed13d5c9ad4a4de57c7266c434b83a9f583",
+    "bytes": 1480066
+  },
+  {
+    "code": "pus",
+    "name": "Pashto",
+    "hash": "220cdf92efdc76a227439c0b8734196af9743b98",
+    "bytes": 1772087
+  },
+  {
+    "code": "fas",
+    "name": "Persian",
+    "hash": "1a17ee02076107e73abd15d2038389150c8f824f",
+    "bytes": 431500
+  },
+  {
+    "code": "pol",
+    "name": "Polish",
+    "hash": "2382f568f0ce0c4c0a7f4380a291255514e5e97f",
+    "bytes": 4765518
+  },
+  {
+    "code": "por",
+    "name": "Portuguese",
+    "hash": "e9f373e95c66b4bf557c263721ef31f78e5bc301",
+    "bytes": 1982756
+  },
+  {
+    "code": "pan",
+    "name": "Punjabi",
+    "hash": "d4f00533a6c76ce4045aa6ad40b39f47eeaa333f",
+    "bytes": 497721
+  },
+  {
+    "code": "que",
+    "name": "Quechua",
+    "hash": "d80c1f308973b3129183843759f23fdcb1c5c2be",
+    "bytes": 5026336
+  },
+  {
+    "code": "ron",
+    "name": "Romanian",
+    "hash": "04cd2bc7b471431354e9446e973f3472f442e189",
+    "bytes": 2376323
+  },
+  {
+    "code": "rus",
+    "name": "Russian",
+    "hash": "b146cb2263acbc6383f8e92ea0ce759537687bb8",
+    "bytes": 3861738
+  },
+  {
+    "code": "san",
+    "name": "Sanskrit",
+    "hash": "3df043f3247fd41a21ac47c3b199bc87643e984b",
+    "bytes": 12404677
+  },
+  {
+    "code": "gla",
+    "name": "Scottish Gaelic",
+    "hash": "e8bae7f1863dd1872ab7d2b2e7f319874c480e60",
+    "bytes": 3068307
+  },
+  {
+    "code": "srp",
+    "name": "Serbian",
+    "hash": "530fb4b1cb27f369bbee7eb0add89bfd73d6f15c",
+    "bytes": 2149931
+  },
+  {
+    "code": "srp_latn",
+    "name": "Serbian (Latin)",
+    "hash": "5f81e591adad58a179a2d371aacccaf0801f93a2",
+    "bytes": 3281787
+  },
+  {
+    "code": "snd",
+    "name": "Sindhi",
+    "hash": "1ef6548d22977dc1f236be879dce3a62ac6a47ed",
+    "bytes": 1694035
+  },
+  {
+    "code": "sin",
+    "name": "Sinhala",
+    "hash": "d0c8584e78c44666efcd7fbd47940a8a1121550d",
+    "bytes": 1727413
+  },
+  {
+    "code": "slk",
+    "name": "Slovak",
+    "hash": "ca99e3e82f69a0e16b48cdfec3c4e706758269f2",
+    "bytes": 4427661
+  },
+  {
+    "code": "slv",
+    "name": "Slovenian",
+    "hash": "835954e891897d3c8b63db48cb5c2712ef2e6b11",
+    "bytes": 3003829
+  },
+  {
+    "code": "spa",
+    "name": "Spanish",
+    "hash": "72e901f13ca52cfe34cf239a368b9ed3c0ddaf26",
+    "bytes": 2294433
+  },
+  {
+    "code": "spa_old",
+    "name": "Spanish (historical)",
+    "hash": "42b281f55736b2f714598accfc2a78f409db1f0c",
+    "bytes": 2894755
+  },
+  {
+    "code": "sun",
+    "name": "Sundanese",
+    "hash": "894891425c1fe302ce1d8f115a3c00967c6c2832",
+    "bytes": 1369500
+  },
+  {
+    "code": "swa",
+    "name": "Swahili",
+    "hash": "633d73b35869600452eec58dcd9036cc702c3e48",
+    "bytes": 2167651
+  },
+  {
+    "code": "swe",
+    "name": "Swedish",
+    "hash": "684e1fa66e4a55b983febf5f9ed04f26ad946e59",
+    "bytes": 4167034
+  },
+  {
+    "code": "syr",
+    "name": "Syriac",
+    "hash": "462aefc8a1485ae4c38db82f7f50fd105bf30195",
+    "bytes": 2207208
+  },
+  {
+    "code": "tgk",
+    "name": "Tajik",
+    "hash": "044766728ce9cb2cc73976175b970a4cea9a870a",
+    "bytes": 2602685
+  },
+  {
+    "code": "tam",
+    "name": "Tamil",
+    "hash": "fa1793d68f9aba8bf191e8ff1036e2271d288e44",
+    "bytes": 3237963
+  },
+  {
+    "code": "tat",
+    "name": "Tatar",
+    "hash": "9485ca27d48bb161a47584f8381420462ef6fa27",
+    "bytes": 1072896
+  },
+  {
+    "code": "tel",
+    "name": "Telugu",
+    "hash": "ee8a33b0f658fc75b8cbfe8c10413eac4f41e6ad",
+    "bytes": 2769654
+  },
+  {
+    "code": "tha",
+    "name": "Thai",
+    "hash": "ea28de3985668cac00d261c5b91f023ea66e19cd",
+    "bytes": 1072600
+  },
+  {
+    "code": "bod",
+    "name": "Tibetan",
+    "hash": "7bb5029466eaef46aad59fc23b96648df0e4f176",
+    "bytes": 1966440
+  },
+  {
+    "code": "tir",
+    "name": "Tigrinya",
+    "hash": "55e62eb0297e07360db5e9dc5dd86aab8e0a1e9c",
+    "bytes": 378822
+  },
+  {
+    "code": "ton",
+    "name": "Tongan",
+    "hash": "9eff0fd002798089f5f7d8307be968a36f1ce433",
+    "bytes": 947249
+  },
+  {
+    "code": "tur",
+    "name": "Turkish",
+    "hash": "1f0b331ef29f50ceb7c44da58e38c7ec42314d0a",
+    "bytes": 4550554
+  },
+  {
+    "code": "ukr",
+    "name": "Ukrainian",
+    "hash": "d02cf90b2911a3da66dac6ae380bcefb18dd7663",
+    "bytes": 3825102
+  },
+  {
+    "code": "urd",
+    "name": "Urdu",
+    "hash": "715a159d4abea25294c82971be28be215b3d1c4a",
+    "bytes": 1398718
+  },
+  {
+    "code": "uig",
+    "name": "Uyghur",
+    "hash": "36124d6b0ed1c2654a13551203c25b44b4013978",
+    "bytes": 2794272
+  },
+  {
+    "code": "uzb",
+    "name": "Uzbek",
+    "hash": "109abc765273b2c9eabd55781f0a619320c80007",
+    "bytes": 6470703
+  },
+  {
+    "code": "uzb_cyrl",
+    "name": "Uzbek (Cyrillic)",
+    "hash": "c2ff8b9c282a9712b5f24970927377bc18dea7cf",
+    "bytes": 1563501
+  },
+  {
+    "code": "vie",
+    "name": "Vietnamese",
+    "hash": "e54a5912fb634c581c4a45ae9f37cbc021ec7140",
+    "bytes": 531275
+  },
+  {
+    "code": "cym",
+    "name": "Welsh",
+    "hash": "900cf17f74514934f87e9a8df3b29cb16b5606fe",
+    "bytes": 2208919
+  },
+  {
+    "code": "fry",
+    "name": "Western Frisian",
+    "hash": "17199d2c33e201d6ad4003a6c86db5f8f273ddc1",
+    "bytes": 1906018
+  },
+  {
+    "code": "yid",
+    "name": "Yiddish",
+    "hash": "6349588bbabf99f8a812e8231c98c015ea7b60c6",
+    "bytes": 545606
+  },
+  {
+    "code": "yor",
+    "name": "Yoruba",
+    "hash": "3e0cd582f65f17844039173057dfc015bf19f61d",
+    "bytes": 963400
+  }
+]

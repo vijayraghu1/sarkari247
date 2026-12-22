@@ -73,7 +73,8 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
         break;
       }
       case 'highlight':
-        page.drawRectangle({ ...box, color, opacity: 0.35 });
+      case 'whiteout':
+        page.drawRectangle({ ...box, color, opacity: mark.tool === 'whiteout' ? 1 : 0.35 });
         break;
       case 'box':
         page.drawRectangle({ ...box, borderColor: color, borderWidth: size });

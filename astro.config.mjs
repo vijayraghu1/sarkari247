@@ -1,4 +1,5 @@
 import { buildOffline } from './scripts/offline.mjs';
+import { buildModels, devModels } from './scripts/ocr-models.mjs';
 import { defineConfig } from 'astro/config';
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -8,7 +9,9 @@ export default defineConfig({
     {
       name: 'decoder-notices',
       hooks: {
+        'astro:server:setup': ({ server }) => devModels(server),
         'astro:build:done': async ({ dir }) => {
+          await buildModels(dir);
           await buildOffline(dir);
           const texts = await Promise.all(
             ['LICENSE', 'NOTICE'].map((name) =>
@@ -55,6 +58,9 @@ export default defineConfig({
               'tslib/CopyrightNotice.txt',
               'pako/LICENSE',
             ].map(async (path) => path + '\n' + (await readFile('node_modules/' + path, 'utf8'))),
+          );
+          notices.push(
+            'Additional OCR language data from https://github.com/tesseract-ocr/tessdata_fast at 87416418657359cb625c412a48b6e1d6d41c29bd. Apache License 2.0 as reproduced above. Models are packaged with gzip compression.',
           );
           await writeFile(new globalThis.URL('pdf-license.txt', dir), notices.join('\n\n'));
           await writeFile(new globalThis.URL('decoder-license.txt', dir), texts.join('\n\n'));

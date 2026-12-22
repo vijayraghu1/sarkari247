@@ -232,7 +232,7 @@ export const catalog = [
     'T25',
     'PDF OCR',
     'PDF',
-    'Read scanned Hindi or English.',
+    'Read multilingual scans.',
     'text',
     'red',
     'recognize scanned image to text optical character recognition hindi english extract txt searchable',

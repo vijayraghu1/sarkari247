@@ -13,6 +13,7 @@ export type PageObject = {
   h: number;
 };
 export type ObjectChange = {
+  flow?: import('./pdf-paragraph').ParagraphFlow;
   scripts?: (import('./pdf-script').ScriptLine | null)[];
   action: 'update' | 'remove' | 'addText' | 'addImage';
   index: number;

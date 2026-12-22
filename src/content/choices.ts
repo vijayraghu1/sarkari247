@@ -38,7 +38,7 @@ export const choices: Record<string, [input: string, output: string]> = {
   T23: ['PDF pages, margins and a paper size', 'A PDF with adjusted page boundaries'],
   T24: ['A static PDF', 'An edited PDF with your changes and annotations'],
   T25: [
-    'Printed Hindi or English on scanned PDF pages',
+    'Printed text in Hindi, English and other languages on scanned PDF pages',
     'Recognised text as TXT or a searchable PDF',
   ],
   T26: ['PDF pages containing selectable text or scans', 'Editable text in a DOCX file'],

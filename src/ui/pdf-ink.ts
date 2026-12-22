@@ -65,11 +65,12 @@ export function attachInk(changed: () => void) {
   const manage = get<HTMLButtonElement>('manage');
   const content = get<HTMLButtonElement>('content');
   const ocr = get<HTMLButtonElement>('ocr');
-  async function editPage(scan: boolean) {
+  const paragraph = get<HTMLButtonElement>('paragraph');
+  async function editPage(scan: boolean, addParagraph = false) {
     const sheet = active;
     const signal = controller?.signal;
     if (!sheet || !signal) return;
-    content.disabled = ocr.disabled = true;
+    content.disabled = ocr.disabled = paragraph.disabled = true;
     try {
       const editObjects = scan
         ? (await import('./pdf-scan')).editScan
@@ -85,6 +86,7 @@ export function attachInk(changed: () => void) {
         page.selectedIndex + 1,
         signal,
         remaining,
+        addParagraph,
       );
       if (result && !signal.aborted && sheet === active) {
         if (result.revision) sheet.revision = result.revision;
@@ -96,10 +98,11 @@ export function attachInk(changed: () => void) {
     } catch {
       if (!signal.aborted) info('Could not open page editing. Reopen this PDF and try again.');
     } finally {
-      content.disabled = ocr.disabled = !active;
+      content.disabled = ocr.disabled = paragraph.disabled = !active;
     }
   }
   content.onclick = () => void editPage(false);
+  paragraph.onclick = () => void editPage(false, true);
   ocr.onclick = () => void editPage(true);
   const selection = get('selection');
   let selected = -1;
@@ -253,9 +256,11 @@ export function attachInk(changed: () => void) {
           ? 'Drag to pan.'
           : tool.value === 'text'
             ? 'Click on the page to type. Enter finishes, Escape cancels.'
-            : tool.value === 'sign'
-              ? 'Draw your signature. Visual only, without a certificate.'
-              : 'Drag on the page to add a mark.';
+            : tool.value === 'whiteout'
+              ? 'Whiteout only covers content visually. The original text remains searchable.'
+              : tool.value === 'sign'
+                ? 'Draw your signature. Visual only, without a certificate.'
+                : 'Drag on the page to add a mark.';
     const count = active.ink?.length ?? 0;
     const tip =
       count && !['hand', 'select'].includes(tool.value)
@@ -288,7 +293,10 @@ export function attachInk(changed: () => void) {
       selection.style.top = top * 100 + '%';
       selection.style.width = width * 100 + '%';
       selection.style.height = height * 100 + '%';
-      selection.classList.toggle('free', ['box', 'ellipse', 'highlight'].includes(mark.tool));
+      selection.classList.toggle(
+        'free',
+        ['box', 'ellipse', 'highlight', 'whiteout'].includes(mark.tool),
+      );
       selection.hidden = false;
     }
     for (const m of [...visible, draft]) {
@@ -327,7 +335,8 @@ export function attachInk(changed: () => void) {
           }
           break;
         case 'highlight':
-          ctx.globalAlpha = 0.35;
+        case 'whiteout':
+          ctx.globalAlpha = m.tool === 'whiteout' ? 1 : 0.35;
           ctx.fillRect(x, y, dx, dy);
           break;
         case 'box':
@@ -510,7 +519,7 @@ export function attachInk(changed: () => void) {
   };
   function close() {
     finishTyping();
-    content.disabled = ocr.disabled = true;
+    content.disabled = ocr.disabled = paragraph.disabled = true;
     controller?.abort();
     if (active) histories.set(active, { past, removed });
     cancelDrag();
@@ -553,7 +562,7 @@ export function attachInk(changed: () => void) {
       active = sheet;
       pointsPerUnit = Math.max(result.images[0]!.width, result.images[0]!.height) / 1000;
       properties();
-      content.disabled = ocr.disabled = false;
+      content.disabled = ocr.disabled = paragraph.disabled = false;
       const history = histories.get(sheet);
       if (history) ({ past, removed } = history);
       get('stage').hidden = false;
@@ -593,7 +602,7 @@ export function attachInk(changed: () => void) {
     get('properties').hidden = tool.value === 'hand' || (tool.value === 'select' && !words);
     get('select-hint').hidden = tool.value !== 'select' || words;
     get('label').hidden = get('size-label').hidden = !words;
-    get('weight').hidden = words || tool.value === 'highlight';
+    get('weight').hidden = words || tool.value === 'highlight' || tool.value === 'whiteout';
     if (mark?.tool === 'text') {
       pt.value = String(Math.round(mark.size * pointsPerUnit * 10) / 10);
       font.value = mark.font ?? 'Helvetica';
@@ -614,7 +623,13 @@ export function attachInk(changed: () => void) {
       properties();
       layer.classList.toggle('typing', tool.value === 'text');
       color.value =
-        tool.value === 'highlight' ? '#ffdb00' : tool.value === 'sign' ? '#101828' : '#1745db';
+        tool.value === 'whiteout'
+          ? '#ffffff'
+          : tool.value === 'highlight'
+            ? '#ffdb00'
+            : tool.value === 'sign'
+              ? '#101828'
+              : '#1745db';
       draft = undefined;
       paint();
       hint();
@@ -812,6 +827,19 @@ export function attachInk(changed: () => void) {
           draft = undefined;
           info('This stroke was too long. Draw it in shorter sections.');
         }
+      } else if (draft.tool === 'arrow') {
+        const from = draft.points[0]!,
+          w = layer.width,
+          h = layer.height;
+        const x = (cursor.x - from.x) * w,
+          y = (cursor.y - from.y) * h,
+          angle = Math.atan2(y, x);
+        const distance = Math.min(Math.hypot(x, y) * 0.4, draft.size * Math.max(w, h) * 0.005);
+        const tip = (a: number) => ({
+          x: clamp(cursor.x - (distance * Math.cos(angle + a)) / w),
+          y: clamp(cursor.y - (distance * Math.sin(angle + a)) / h),
+        });
+        draft.points = [from, cursor, tip(0.55), cursor, tip(-0.55)];
       } else draft.points[1] = cursor;
     }
     paint();
@@ -827,7 +855,7 @@ export function attachInk(changed: () => void) {
     const first = mark.points[0]!,
       last = mark.points.at(-1)!;
     if (
-      ['box', 'ellipse', 'highlight'].includes(mark.tool) &&
+      ['box', 'ellipse', 'highlight', 'whiteout'].includes(mark.tool) &&
       (first.x === last.x || first.y === last.y)
     ) {
       paint();

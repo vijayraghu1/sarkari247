@@ -1,0 +1,13 @@
+---
+import models from '../content/ocr-models.json';
+const { word = false } = Astro.props;
+---
+
+<option value="eng">{word ? 'Scan · English OCR' : 'English'}</option>
+<option value="hin">{word ? 'Scan · Hindi OCR' : 'Hindi (हिन्दी)'}</option>
+<option value="hin+eng">{word ? 'Scan · Hindi + English OCR' : 'Hindi + English'}</option>
+<optgroup label="More OCR languages · online first use">
+  {models.map(({ code, name }) => (
+    <option value={code}>{name}</option>
+  ))}
+</optgroup>

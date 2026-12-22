@@ -3,6 +3,10 @@ import console from 'node:console';
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import models from '../src/content/ocr-models.json' with { type: 'json' };
+import { modelPath, localPreview } from './ocr-models.mjs';
+import { gunzipSync } from 'node:zlib';
+import { Buffer } from 'node:buffer';
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true });
 const digest = createHash('sha256');
@@ -70,7 +74,32 @@ for (const line of readFileSync('dist/_redirects', 'utf8').trim().split(/\r?\n/)
 const titles = new Set(),
   descriptions = new Set(),
   links = new Set();
+const packs = new Map(models.map((m) => [modelPath(m), m]));
+assert.equal(packs.size, 117);
+if (localPreview) {
+  const count = assets.filter((name) => packs.has(name)).length;
+  assert(count > 0);
+  console.log('Local preview with ' + count + ' cached extra OCR packs');
+} else for (const name of packs.keys()) assert(assets.includes(name), 'Missing OCR asset ' + name);
 for (const path of assets) {
+  if (packs.has(path)) {
+    const model = packs.get(path);
+    const js = readFileSync('dist/' + path, 'ascii');
+    const prefix = 'export default "data:application/gzip;base64,';
+    assert(js.length < 25 * 1024 * 1024 && js.startsWith(prefix) && js.endsWith('";\n'));
+    const payload = js.slice(prefix.length, -3);
+    assert(!/[^a-zA-Z0-9+/=]/.test(payload));
+    const data = gunzipSync(Buffer.from(payload, 'base64'), { maxOutputLength: model.bytes });
+    assert.equal(
+      createHash('sha1')
+        .update('blob ' + model.bytes + '\0')
+        .update(data)
+        .digest('hex'),
+      model.hash,
+    );
+    digest.update(path).update(js);
+    continue;
+  }
   if (path === 'indexnow.txt') {
     const proof = readFileSync('dist/' + path, 'utf8');
     assert.match(proof, /^[a-f0-9]{32}\r?\n?$/);
@@ -278,6 +307,8 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/pdf-paragraph\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 5000, 'Paragraph controls exceed 5 KB');
   } else if (/^_astro\/pdf-cleaner\.worker[.-]/.test(path)) {
     assert(data.length < 1000000, 'Cleaner worker exceeds 1 MB');
   } else if (/^_astro\/pdf-cleaner\.[\w-]+\.js$/.test(path)) {

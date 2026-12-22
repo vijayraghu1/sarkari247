@@ -29,6 +29,7 @@ import { pageImageChecks } from './page-images.mjs';
 import { objectChecks } from './pdf-objects.mjs';
 import { typingChecks } from './pdf-typing.mjs';
 import { languageChecks } from './pdf-languages.mjs';
+import { paragraphChecks, expandedOcrChecks } from './pdf-paragraph.mjs';
 import { correctionChecks } from './pdf-corrections.mjs';
 import { moveChecks } from './move-marks.mjs';
 import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
@@ -106,6 +107,8 @@ try {
   await objectChecks(page, origin, fit, accessibility);
   await typingChecks(page, origin, fit, accessibility);
   await languageChecks(page, origin, fit, accessibility);
+  await paragraphChecks(page, origin, fit, accessibility);
+  await expandedOcrChecks(page, origin, fit, accessibility);
   await correctionChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);

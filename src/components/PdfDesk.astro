@@ -1,6 +1,7 @@
 ---
 import { maxPdfPages, pdfModes, type PdfMode } from '../core/pdf-pages';
 import PdfReader from './PdfReader.astro';
+import OcrOptions from './OcrOptions.astro';
 import DropArt from './DropArt.astro';
 import Icon from './Icon.astro';
 import '../styles/pdf-desk.css';
@@ -192,9 +193,7 @@ const hints: Record<PdfMode, string> = {
         <label for="pages-word-source">Text source</label>
         <select id="pages-word-source">
           <option value="text">Selectable text</option>
-          <option value="eng">Scan · English OCR</option>
-          <option value="hin">Scan · Hindi OCR</option>
-          <option value="hin+eng">Scan · Hindi + English OCR</option>
+          <OcrOptions word />
         </select>
         <p class="notice" id="pages-word-scan" hidden>
           OCR reads every selected page on this device. Language files load on first use. Check
@@ -219,9 +218,7 @@ const hints: Record<PdfMode, string> = {
         </p>
         <label for="pages-language">Document language</label>
         <select id="pages-language">
-          <option value="eng">English</option>
-          <option value="hin">Hindi (हिन्दी)</option>
-          <option value="hin+eng">Hindi + English</option>
+          <OcrOptions />
         </select>
         <p class="notice">
           The recognition engine and selected languages load on first use. Your PDF stays on this

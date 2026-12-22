@@ -17,6 +17,8 @@ export async function recognize(
   note: (message: string) => void,
 ) {
   signal.throwIfAborted();
+  if (!/^(?:hin\+eng|[a-z]{3}(?:_[a-z]{3,4})?)$/.test(language))
+    throw new Error('Choose an OCR language.');
   note('Loading OCR on this device…');
   const worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' });
   const failure =
@@ -61,11 +63,16 @@ export async function recognize(
           name === 'eng'
             ? (await import('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url&inline'))
                 .default
-            : (await import('@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz?url&inline'))
-                .default,
+            : name === 'hin'
+              ? (
+                  await import('@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz?url&inline')
+                ).default
+              : (await import(/* @vite-ignore */ '/ocr-data/' + name + '-874164186573.js')).default,
       })),
     ).catch(() => {
-      throw new Error(failure);
+      throw new Error(
+        'Could not load the selected OCR language. Connect to the internet for extra languages and retry.',
+      );
     });
     await ask({ models });
     await renderPdf(

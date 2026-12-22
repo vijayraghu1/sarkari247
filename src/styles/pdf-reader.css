@@ -308,6 +308,37 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   display: block;
   margin-top: 6px;
 }
+#object-editor .paragraph-controls {
+  background: var(--paper);
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  margin-block: 0.8rem;
+}
+#object-editor .paragraph-controls label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+#object-editor .paragraph-controls input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--blue);
+}
+#object-editor .paragraph-controls #object-join-label {
+  margin-top: 8px;
+  font-weight: 400;
+}
+#object-editor #object-hits .hit.joining {
+  background: #145eff20;
+  border-color: #3068ff;
+}
+#ink-panel #ink-paragraph {
+  width: 100%;
+}
 #object-editor #object-results button {
   padding-inline: 4px;
   min-height: 36px;
@@ -425,7 +456,8 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
   gap: 5px;
   margin-bottom: 0.45rem;
 }
-#ink-panel #ink-ocr {
+#ink-panel #ink-ocr,
+#ink-panel #ink-paragraph {
   border: 1px solid var(--line);
   color: var(--blue);
   width: 100%;
@@ -738,10 +770,13 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
     display: none;
   }
   #ink-tools {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
     gap: 1px;
   }
   #ink-tools button {
+    flex: 1 0 36px;
     justify-content: center;
     padding-inline: 3px;
     min-height: 38px;
