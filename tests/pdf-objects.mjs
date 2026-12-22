@@ -55,8 +55,15 @@ export async function objectChecks(page, origin, fit, accessibility, save = fals
   assert.doesNotMatch(await list.textContent(), /Project notes/);
   await click('object-undo');
   await wait('Project notes');
-  await click('object-done');
-  await el('ink-page').selectOption('2');
+  // Navigate before the browser dispatches the queued dialog close event.
+  await el('object-done').evaluate(async (button) => {
+    button.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    const picker = button.ownerDocument.getElementById('ink-page');
+    picker.value = '2';
+    picker.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+  });
   await click('ink-content');
   await wait('image');
   await page.setViewportSize({ width: 360, height: 810 });

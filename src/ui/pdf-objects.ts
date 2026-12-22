@@ -1,7 +1,7 @@
 import type { Sheet } from '../core/pdf-pages';
 import type { ObjectChange, ObjectTask, ObjectResult, PageObject } from '../core/pdf-objects';
 import { renderPdf } from './pdf-render';
-import { dialogZoom } from './pdf-zoom';
+import { dialogZoom, editorSession } from './pdf-zoom';
 import { textFont } from './pdf-font';
 
 function processPage(job: ObjectTask, signal: AbortSignal) {
@@ -474,14 +474,14 @@ export async function editObjects(
       });
   el('original').onclick = () => void perform(() => append());
   el('cancel').onclick = () => dialog.close('cancel');
-  el('done').onclick = () => dialog.close('done');
+  const { closed, accept } = editorSession(dialog);
+  el('done').onclick = accept;
   const abort = () => dialog.close('cancel');
   parent.addEventListener('abort', abort, { once: true });
   dialog.returnValue = 'cancel';
   dialog.showModal();
   paper.style.width = '100%';
   const fitPage = dialogZoom(dialog, el('view'), paper, signal, () => {});
-  const closed = new Promise<void>((resolve) => (dialog.onclose = () => resolve()));
   void perform(async () => {
     await display(sheet.revision);
     el('fields').hidden = false;

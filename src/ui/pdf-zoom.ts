@@ -1,3 +1,20 @@
+// A native close event can arrive after the next page change. Resolve Done in the
+// same task so the reader stores the revision before navigation or export.
+export function editorSession(dialog: HTMLDialogElement) {
+  let finish!: () => void;
+  const closed = new Promise<void>((resolve) => {
+    finish = resolve;
+    dialog.addEventListener('close', finish, { once: true });
+  });
+  return {
+    closed,
+    accept() {
+      dialog.close('done');
+      finish();
+    },
+  };
+}
+
 // Keep the point under the cursor (or between the fingers) fixed inside the viewport.
 export function localZoom(
   view: HTMLElement,

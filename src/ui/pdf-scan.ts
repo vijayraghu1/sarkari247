@@ -1,6 +1,6 @@
 import type { Sheet, ScanWord } from '../core/pdf-pages';
 import { renderPdf } from './pdf-render';
-import { dialogZoom } from './pdf-zoom';
+import { dialogZoom, editorSession } from './pdf-zoom';
 
 function drawCorrection(canvas: HTMLCanvasElement, source: HTMLCanvasElement, word: ScanWord) {
   const ctx = canvas.getContext('2d')!;
@@ -193,7 +193,7 @@ export async function editScan(
   status('Reading the page on this device…');
   dialog.showModal();
   const fit = dialogZoom(dialog, el('view'), paper, signal, () => {});
-  const closed = new Promise<void>((resolve) => (dialog.onclose = () => resolve()));
+  const { closed, accept } = editorSession(dialog);
   const cancel = () => dialog.close('cancel');
   parent.addEventListener('abort', cancel, { once: true });
   el('cancel').onclick = cancel;
@@ -255,7 +255,7 @@ export async function editScan(
             'Edited pages can total up to 30 MB. Save a copy before editing this page.',
           );
         result = revision;
-        dialog.close('done');
+        accept();
       } finally {
         worker.terminate();
       }
@@ -288,7 +288,6 @@ export async function editScan(
   await closed;
   controller.abort();
   parent.removeEventListener('abort', cancel);
-  dialog.onclose = null;
   find.oninput = entry.oninput = entry.onkeydown = list.onchange = null;
   for (const button of dialog.querySelectorAll('button')) button.onclick = null;
   find.value = entry.value = '';
