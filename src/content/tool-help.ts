@@ -96,6 +96,10 @@ export const toolHelp: Record<string, [string, string]> = {
     'Will the Word document look exactly like the PDF?',
     'The DOCX contains editable text. Use paragraphs for prose or keep lines for lists and addresses. Word may wrap text onto additional pages. Images, table grids, signatures and original fonts are not reproduced. Check columns, spelling and numbers before sharing.',
   ],
+  T30: [
+    'Why can a URL still look clickable after cleaning?',
+    'The cleaner removes link annotations. Printed addresses remain part of the page, and some readers automatically detect them as links. The report checks what is stored inside the PDF. Cleaning is not redaction.',
+  ],
   T29: [
     'What happens if I forget the PDF password?',
     'Sarkari247 does not keep your password. Keep the original in a safe place and save the password in your password manager. Send the password separately from the PDF. Anyone with the password can open and copy the contents.',

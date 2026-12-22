@@ -93,6 +93,7 @@ export function attachResults(open: (file: File, view: string) => void, clearHis
           ['#organize', 'Organize pages'],
           ['#pdf-form', 'Fill form'],
           ['#protect-pdf', 'Protect PDF'],
+          ['#pdf-cleaner', 'Clean PDF'],
           ['#merge', 'Merge PDF'],
           ['#compressPdf', 'Compress PDF'],
           ['#annotate', 'PDF editor'],

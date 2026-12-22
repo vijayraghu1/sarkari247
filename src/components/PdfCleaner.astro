@@ -1,0 +1,112 @@
+---
+import DropArt from './DropArt.astro';
+import Icon from './Icon.astro';
+import '../styles/pdf-cleaner.css';
+const { active = false } = Astro.props;
+const Heading = active ? 'h1' : 'h2';
+const items = [
+  ['links', 'Clickable links', 'Web, email and page links'],
+  ['metadata', 'Document metadata', 'Author, title, dates, XMP and file ID'],
+  ['bookmarks', 'Bookmarks', 'The navigation outline'],
+  ['comments', 'Comments & annotations', 'Includes highlights, stamps and drawings'],
+];
+---
+
+<section id="pdf-cleaner" class="wrap text-desk" hidden={!active} aria-labelledby="clean-title">
+  <div class="trail">
+    <a href="/tools/">All Tools</a> / PDF
+  </div>
+  <div class="text-head">
+    <Heading id="clean-title" class="page-title" tabindex="-1">
+      PDF Cleaner
+    </Heading>
+    <span class="local">
+      <Icon name="shield" /> On this device
+    </span>
+  </div>
+  <div class="protect-grid">
+    <div>
+      <div id="clean-drop">
+        <DropArt type="pdf" />
+        <strong id="clean-name">Drop a PDF here</strong>
+        <span id="clean-info">One PDF · Up to 30 MB and 300 pages</span>
+        <button class="primary" id="clean-add" disabled>
+          Choose PDF
+        </button>
+        <button class="link" id="clean-sample" disabled>
+          Try a sample PDF
+        </button>
+        <input type="file" accept=".pdf,application/pdf" id="clean-picker" hidden />
+      </div>
+      <div id="clean-report" hidden>
+        <table>
+          <caption>Document report</caption>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Before</th>
+              <th scope="col">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ...items,
+              ['attachments', 'Embedded files'],
+              ['actions', 'Automatic or blocked actions'],
+              ['pages', 'Pages'],
+            ].map(([id, label]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                <td id={'clean-before-' + id}></td>
+                <td id={'clean-after-' + id}></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <details id="clean-details">
+          <summary>Document properties</summary>
+          <dl id="clean-fields"></dl>
+        </details>
+      </div>
+    </div>
+    <div class="age-inputs" id="clean-panel">
+      <h2>What to remove</h2>
+      <div id="clean-options">
+        {items.map(([id, label, help]) => (
+          <label>
+            <input
+              type="checkbox"
+              id={'clean-' + id}
+              checked={id === 'metadata' || id === 'links'}
+            />
+            <span>
+              {label}
+              <small>{help}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p class="notice">
+        Attachments and automatic actions are always removed. Keep annotations to preserve visible
+        notes and their author details.
+      </p>
+      <p id="clean-status" role="status"></p>
+      <button class="primary" id="clean-run" disabled>
+        Clean PDF
+      </button>
+      <button class="link" id="clean-cancel" hidden>
+        Cancel
+      </button>
+      <a class="primary" id="clean-download" download="cleaned.pdf" hidden>
+        Download clean PDF
+      </a>
+      <button class="link" id="clean-clear" hidden>
+        Clear document
+      </button>
+    </div>
+  </div>
+  <p class="notice">
+    Printed URLs can still be detected by PDF readers. Cleaning does not redact visible content or
+    remove metadata inside images. Use an unsigned, unencrypted PDF without form fields.
+  </p>
+</section>

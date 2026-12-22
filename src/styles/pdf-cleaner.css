@@ -1,0 +1,150 @@
+#clean-drop {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.8rem;
+  min-height: 22rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 2px dashed var(--line);
+  background: var(--ice);
+  text-align: center;
+}
+#clean-drop.dragging {
+  border-color: var(--blue);
+}
+#clean-drop.compact {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 1rem;
+  border-style: solid;
+  border-width: 1px;
+}
+#clean-drop.compact svg {
+  display: none;
+}
+#clean-drop.compact strong {
+  width: 100%;
+}
+#clean-drop.compact .primary {
+  margin-left: auto;
+}
+#clean-drop .primary {
+  width: auto;
+  margin-top: 0.25rem;
+}
+#clean-panel {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 1.25rem;
+}
+#clean-panel :is(h2, p, .primary) {
+  margin: 0;
+}
+#clean-panel h2 {
+  font-size: 1.2rem;
+}
+#clean-panel .link,
+#clean-drop .link {
+  color: var(--blue);
+  min-height: 42px;
+}
+#clean-panel label {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  cursor: pointer;
+  margin: 0;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+#clean-options input[type='checkbox'] {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  accent-color: var(--blue);
+  margin: 0.2rem 0 0;
+}
+#clean-options small {
+  display: block;
+  color: var(--text);
+  font-weight: 400;
+  margin-top: 0.16rem;
+  line-height: 1.45;
+}
+#clean-report table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.94rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+#clean-report caption {
+  text-align: left;
+  font-size: 1.1rem;
+  font-weight: 650;
+  padding: 1.25rem 0 0.7rem;
+}
+#clean-report :is(th, td) {
+  padding: 0.65rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+#clean-report th[scope='row'] {
+  font-weight: 450;
+}
+#clean-report tr > :not(:first-child) {
+  text-align: right;
+  width: 19%;
+}
+#clean-report td:last-child {
+  font-weight: 650;
+  color: var(--blue);
+}
+#clean-report summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+  padding: 1rem 0;
+}
+#clean-fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr);
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--ice);
+  border-radius: 0.75rem;
+}
+#clean-fields dd {
+  margin: 0;
+  unicode-bidi: plaintext;
+}
+#clean-status:empty {
+  display: none;
+}
+#clean-status {
+  padding: 0.7rem;
+  background: var(--ice);
+  border-radius: 0.6rem;
+  font-size: 0.95rem;
+}
+#clean-status.bad {
+  border-left: 4px solid #c9660a;
+}
+@media (max-width: 50rem) {
+  #clean-drop {
+    min-height: 14rem;
+  }
+  #clean-panel {
+    padding: 1rem;
+  }
+  #clean-report table {
+    font-size: 0.87rem;
+  }
+}

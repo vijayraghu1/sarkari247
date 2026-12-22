@@ -28,6 +28,8 @@ it.each([
   ['docx to pdf', 'T27'],
   ['pdf form fill', 'T28'],
   ['pdf password lagao', 'T29'],
+  ['remove pdf links', 'T30'],
+  ['pdf meta data hatao', 'T30'],
   ['पीडीएफ लॉक', 'T29'],
   ['फॉर्म भरें', 'T28'],
   ['वर्ड से पीडीएफ', 'T27'],

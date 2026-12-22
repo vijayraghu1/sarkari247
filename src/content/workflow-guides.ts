@@ -133,6 +133,11 @@ const lessons: Record<(typeof paths)[number]['slug'], Lesson> = {
         'T24',
       ],
       [
+        'Inspect the copy before sharing',
+        'For a flattened, unsigned PDF, use PDF Cleaner to check links, attachments and document properties. Remove unnecessary author details and review the result. Keep visible notes if they belong on the final copy. Printed addresses remain on the page.',
+        'T30',
+      ],
+      [
         'Check delivery rules before adding a password',
         'Some destinations reject protected PDFs. If the recipient accepts them, protect a copy after finishing edits, keep the password separately and send it through a different channel. Keep the original in a safe location.',
         'T29',

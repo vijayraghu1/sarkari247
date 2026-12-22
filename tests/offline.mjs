@@ -161,6 +161,12 @@ try {
         .waitFor({ timeout: 45000 });
       await page.locator('#object-cancel').click();
       console.log('Offline PDF content editing passed.');
+      await page.goto(origin + '/tools/pdf-cleaner/');
+      await page.locator('#clean-sample').click();
+      await page.locator('#clean-run').click();
+      await page.locator('#clean-download').waitFor({ timeout: 45000 });
+      assert.equal(await page.locator('#clean-after-links').textContent(), '0');
+      console.log('Offline PDF Cleaner passed.');
       await ocrChecks(
         page,
         origin,

@@ -153,7 +153,7 @@ function inspect(
   }
   return count;
 }
-async function readDocument(file: Blob) {
+export async function readDocument(file: Blob) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const decoder = new TextDecoder('latin1');
   if (

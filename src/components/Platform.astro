@@ -19,6 +19,7 @@ import PhotoPdf from './PhotoPdf.astro';
 import WordPdf from './WordPdf.astro';
 import PdfForm from './PdfForm.astro';
 import ProtectPdf from './ProtectPdf.astro';
+import PdfCleaner from './PdfCleaner.astro';
 import Workspace from './Workspace.astro';
 import TextDesk from './TextDesk.astro';
 import Shared from './Shared.astro';
@@ -371,6 +372,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
     <WordPdf active={active('#word-pdf')} />
     <PdfForm active={active('#pdf-form')} />
     <ProtectPdf active={active('#protect-pdf')} />
+    <PdfCleaner active={active('#pdf-cleaner')} />
     <Age active={active('#age')} />
     <DateDifference active={active('#date-difference')} />
     <Json active={active('#json')} />

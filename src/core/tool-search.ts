@@ -121,6 +121,25 @@ export function searchIntent(raw: string) {
   let id = '';
   const word = words.findIndex((w) => ['word', 'docx', 'doc'].includes(w));
   if (
+    pdf >= 0 &&
+    [
+      'clean',
+      'cleaner',
+      'metadata',
+      'meta',
+      'link',
+      'links',
+      'hyperlink',
+      'hyperlinks',
+      'xmp',
+      'comments',
+      'attachments',
+      'bookmarks',
+    ].some(has) &&
+    !has('password')
+  )
+    id = 'T30';
+  else if (
     (pdf >= 0 || has('encrypt')) &&
     ['protect', 'encrypt', 'password', 'lock', 'secure'].some(has) &&
     !['unlock', 'remove', 'decrypt', 'forgot', 'reset'].some(has)

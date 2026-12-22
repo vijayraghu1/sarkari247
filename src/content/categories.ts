@@ -15,6 +15,7 @@ export const categories = [
       'T27',
       'T28',
       'T29',
+      'T30',
       'T24',
       'T23',
       'T22',

@@ -175,6 +175,15 @@ export const catalog = [
   ],
   ['T21', 'PDF to Text', 'PDF', 'Extract selectable text.', 'text', 'red', 'extract txt copy'],
   [
+    'T30',
+    'PDF Cleaner',
+    'PDF',
+    'Remove links and metadata.',
+    'shield',
+    'red',
+    'clean remove remover hyperlinks url meta data author title properties xmp privacy comments annotations bookmarks attachments hatao',
+  ],
+  [
     'T29',
     'Protect PDF',
     'PDF',

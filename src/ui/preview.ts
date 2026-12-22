@@ -268,6 +268,10 @@ function changePage(path: string, directEntry = false) {
   const docx = path === '#word-pdf';
   const filling = path === '#pdf-form';
   const protecting = path === '#protect-pdf';
+  const cleaning = path === '#pdf-cleaner';
+  one('#pdf-cleaner').hidden = !cleaning;
+  if (cleaning) void openCleaner();
+  else cleaner?.reset();
   one('#protect-pdf').hidden = !protecting;
   if (!protecting) protectDesk.leave();
   one('#pdf-form').hidden = !filling;
@@ -293,6 +297,7 @@ function changePage(path: string, directEntry = false) {
   if (editing) pdfDesk.show(pdfView);
   else pdfDesk.stop();
   home.hidden =
+    cleaning ||
     protecting ||
     filling ||
     docx ||
@@ -319,29 +324,31 @@ function changePage(path: string, directEntry = false) {
   if (home.hidden) {
     window.scrollTo(0, 0);
     one(
-      protecting
-        ? '#protect-title'
-        : filling
-          ? '#form-title'
-          : docx
-            ? '#word-title'
-            : editing
-              ? '#pages-title'
-              : json
-                ? '#json-title'
-                : percent
-                  ? '#pct-title'
-                  : units
-                    ? '#unit-title'
-                    : difference
-                      ? '#diff-title'
-                      : age
-                        ? '#age-title'
-                        : pdf
-                          ? '#pdf-title'
-                          : text
-                            ? '#text-title'
-                            : '#workspace-heading',
+      cleaning
+        ? '#clean-title'
+        : protecting
+          ? '#protect-title'
+          : filling
+            ? '#form-title'
+            : docx
+              ? '#word-title'
+              : editing
+                ? '#pages-title'
+                : json
+                  ? '#json-title'
+                  : percent
+                    ? '#pct-title'
+                    : units
+                      ? '#unit-title'
+                      : difference
+                        ? '#diff-title'
+                        : age
+                          ? '#age-title'
+                          : pdf
+                            ? '#pdf-title'
+                            : text
+                              ? '#text-title'
+                              : '#workspace-heading',
     ).focus({
       preventScroll: true,
     });
@@ -690,6 +697,18 @@ function openWord(file: File) {
 const files = attachWorkspace(navigate, sendText, openWord);
 const pdfDesk = attachPdfDesk(navigate, sendText);
 const protectDesk = attachProtect();
+let cleaner: ReturnType<typeof import('./pdf-cleaner').attachCleaner> | undefined;
+async function openCleaner(file?: File) {
+  const epoch = sessionId;
+  try {
+    const { attachCleaner } = await import('./pdf-cleaner');
+    if (epoch !== sessionId || one('#pdf-cleaner').hidden) return;
+    cleaner ??= attachCleaner();
+    if (file) void cleaner.add(file);
+  } catch {
+    one('#clean-status').textContent = 'Cleaner unavailable. Reload the page and try again.';
+  }
+}
 const formDesk = attachForm((file) => {
   if (pdfDesk.hasFiles()) {
     if (!confirm('Replace the PDF list and its unsaved edits with this document?')) return;
@@ -777,6 +796,11 @@ hero.ondrop = (event) => {
 const results = attachResults(
   (file, view) => {
     if (shared) return;
+    if (view === '#pdf-cleaner') {
+      navigate(view);
+      void openCleaner(file);
+      return;
+    }
     if (view === '#protect-pdf') {
       navigate(view);
       void protectDesk.add(file);
@@ -842,6 +866,7 @@ function resetSession(enabled: boolean) {
   wordPdf.reset();
   formDesk.reset();
   protectDesk.reset();
+  cleaner?.reset();
   shared = enabled;
   files.setWorkflow(false);
   files.reset();

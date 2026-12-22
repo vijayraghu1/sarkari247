@@ -45,6 +45,7 @@ export const choices: Record<string, [input: string, output: string]> = {
   T27: ['One unprotected DOCX file', 'A PDF with a searchable text layer'],
   T28: ['A standard PDF form with interactive fields', 'An editable or flattened PDF copy'],
   T29: ['One unprotected PDF and a new password', 'A password-protected PDF copy'],
+  T30: ['One unsigned PDF without form fields', 'A cleaned PDF and a before-and-after report'],
 };
 export const routes = [
   [
@@ -58,7 +59,7 @@ export const routes = [
     'Combine photos, certificates and a cover letter',
     ['T05', 'T06', 'T07', 'T08', 'T22', 'T23', 'T27'],
   ],
-  ['complete-pdf-form', 'Fill, annotate and share a PDF form', ['T28', 'T24', 'T29']],
+  ['complete-pdf-form', 'Fill, annotate and share a PDF form', ['T28', 'T24', 'T30', 'T29']],
   ['check-application-numbers', 'Check dates and marks on an application', ['T12', 'T13', 'T14']],
   ['text-limits', 'Check a text limit without losing information', ['T09', 'T10', 'T17']],
 ] as const;

@@ -227,6 +227,22 @@ export const guides = [
     ['T27', 'T21', 'T25', 'T08'],
   ),
   tool(
+    'T30',
+    'pdf-cleaner',
+    'pdf-cleaner',
+    'PDF Cleaner',
+    'PDF Cleaner – Remove PDF Links, Metadata & Comments',
+    'Inspect and remove PDF hyperlinks, author details, XMP metadata and optional comments on your device. Compare the results and download a clean copy for free.',
+    [
+      'Choose one PDF. Review the counts and expand Document properties to see the title, author and other fields stored in the file.',
+      'Choose which items to remove. Keep annotations if you need highlights or drawings. File attachments and automatic actions are removed during cleanup.',
+      'Select Clean PDF, compare the before and after counts, then download and check the copy in your PDF reader.',
+    ],
+    'Before sharing class notes, remove embedded links and author information. Leave annotations unchecked to keep the highlights you studied.',
+    'One unsigned, unencrypted PDF up to 30 MB and 300 pages. Forms and some interactive documents are unsupported. Printed URLs, page text, image metadata and flattened notes may remain. Cleaning is not secure redaction.',
+    ['T29', 'T24', 'T19', 'T08'],
+  ),
+  tool(
     'T29',
     'protect-pdf',
     'protect-pdf',
@@ -240,7 +256,7 @@ export const guides = [
     ],
     'Before sharing a completed form, protect a copy and send its password to the recipient through a separate channel.',
     'One PDF up to 30 MB and 300 pages. Signed, encrypted and scripted files are unsupported. Some links, attachments and complex forms are unsupported. The original stays unchanged. Protection does not stop an authorized reader from copying or sharing the contents.',
-    ['T28', 'T05', 'T19', 'T24'],
+    ['T28', 'T30', 'T19', 'T24'],
   ),
   tool(
     'T28',
