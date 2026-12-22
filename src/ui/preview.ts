@@ -424,10 +424,13 @@ document.addEventListener('click', (event) => {
       intent.cap &&
       Number.isInteger((intent.cap.amount * intent.cap.unit) / 1000) &&
       intent.cap.amount * intent.cap.unit <= 30000000
-    )
+    ) {
+      one<HTMLSelectElement>('#pages-unit').value = 'KB';
       one<HTMLInputElement>('#pages-target').value = String(
         (intent.cap.amount * intent.cap.unit) / 1000,
       );
+      one<HTMLInputElement>('#pages-target').dispatchEvent(new Event('input', { bubbles: true }));
+    }
   }
 });
 const switchTool = one('#switch-tool');

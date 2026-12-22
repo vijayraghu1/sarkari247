@@ -23,6 +23,7 @@ import { editingChecks } from './pdf-edit.mjs';
 import { mergeChecks } from './merge-plan.mjs';
 import { splitChecks } from './split-output.mjs';
 import { organizerChecks } from './organizer.mjs';
+import { compressionChecks } from './pdf-compression.mjs';
 import { moveChecks } from './move-marks.mjs';
 import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
@@ -94,6 +95,7 @@ try {
   await mergeChecks(page, origin, fit, accessibility);
   await splitChecks(page, origin, fit, accessibility);
   await organizerChecks(page, origin, fit, accessibility);
+  await compressionChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);
   await docxChecks(page, origin, fit, accessibility);
   await formChecks(page, origin, fit, accessibility);

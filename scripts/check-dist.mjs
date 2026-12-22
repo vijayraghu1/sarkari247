@@ -274,6 +274,10 @@ for (const path of assets) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 4000, 'On-demand document checks exceed 4 KB');
     console.log('On-demand document checks (gzip)', bytes);
+  } else if (/^_astro\/compress-document\.[\w-]+\.js$/.test(path)) {
+    const bytes = gzipSync(data).length;
+    assert(bytes <= 4000, 'On-demand compression controls exceed 4 KB');
+    console.log('On-demand compression controls (gzip)', bytes);
   } else if (/^_astro\/organizer\.[\w-]+\.js$/.test(path)) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 3500, 'On-demand organizer controls exceed 3.5 KB');

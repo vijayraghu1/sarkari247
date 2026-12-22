@@ -231,6 +231,7 @@ export async function preparePdf(
 }
 export async function writePages(job: PdfJob) {
   const { files, pages, images } = job;
+  const scans = job.mode === 'compressPdf' ? job.scanPages : undefined;
   if (!pages.length || pages.length > maxPdfPages)
     throw new Error('Choose 1 to ' + maxPdfPages + ' pages.');
   const sources: PDFDocument[] = [];
@@ -257,7 +258,8 @@ export async function writePages(job: PdfJob) {
         job.mode === 'ocr' && job.positions ? searchLayer(out, job.positions) : undefined;
       const positions = new Map<Sheet, import('pdf-lib').PDFPage>();
       for (const [n, source] of sources.entries()) {
-        const refs = group.filter((p) => p.file === n);
+        const refs = group.filter((p, i) => p.file === n && !scans?.has(i));
+        if (!refs.length) continue;
         const copied = await out.copyPages(
           source,
           refs.map((p) => p.index),
@@ -265,6 +267,18 @@ export async function writePages(job: PdfJob) {
         refs.forEach((ref, i) => positions.set(ref, copied[i]!));
       }
       for (const [i, ref] of group.entries()) {
+        const scan = scans?.get(i);
+        if (scan) {
+          const { width, height } = scan;
+          const page = out.addPage([width, height]);
+          page.drawImage(await out.embedJpg(await scan.blob.arrayBuffer()), {
+            x: 0,
+            y: 0,
+            width,
+            height,
+          });
+          continue;
+        }
         const page = out.addPage(positions.get(ref)!);
         page.setRotation(degrees((page.getRotation().angle + ref.turn + 360) % 360));
         addLayer?.(page, i);

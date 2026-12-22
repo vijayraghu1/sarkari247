@@ -33,6 +33,77 @@
 #pages-separate-wrap {
   margin-bottom: 1rem;
 }
+.pdf-cap,
+.pdf-scan-settings {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) 5rem;
+}
+.pdf-scan-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.pdf-cap input,
+.pdf-scan-settings select {
+  min-width: 0;
+}
+#pages-compress {
+  container-type: inline-size;
+}
+#pdf-limits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: -0.45rem 0 1rem;
+}
+#pdf-limits button {
+  background: var(--paper);
+  color: var(--blue);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  min-height: 44px;
+  font-size: 0.8rem;
+  padding: 0.2rem;
+}
+#pdf-limits button:hover,
+#pdf-limits [aria-pressed='true'] {
+  background: var(--ice);
+  border-color: var(--blue);
+}
+#pdf-detail-hint,
+#pdf-method {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.55;
+  margin: 0.45rem 0 1rem;
+}
+#pdf-savings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  border-radius: 0.8rem;
+  background: var(--ice);
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+#pdf-savings span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+#pdf-savings > strong,
+#pdf-method {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#pdf-delta {
+  color: var(--accent);
+}
+@container (max-width: 18.1rem) {
+  #pdf-limits {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 #split-shortcuts {
   display: flex;
   gap: 0.35rem;

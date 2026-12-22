@@ -138,6 +138,12 @@ try {
       await page.locator('#pages-run').click();
       await page.locator('#pages-download').waitFor();
       console.log('Offline organizer passed.');
+      await page.goto(origin + '/tools/compress-pdf/');
+      await page.locator('#pages-sample').click();
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor({ timeout: 45000 });
+      assert.match(await page.locator('#pdf-method').innerText(), /1 of 2 pages/);
+      console.log('Offline mixed compression passed.');
       await ocrChecks(
         page,
         origin,

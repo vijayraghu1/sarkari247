@@ -6,6 +6,73 @@ import { fillForm, type FormJob } from '../core/pdf-form';
 import { PDFDocument, rgb } from 'pdf-lib';
 
 type Sample = 'merge' | 'split' | 'organize';
+async function sampleDocument() {
+  const doc = await PDFDocument.create();
+  const cover = doc.addPage([400, 520]);
+  const blue = rgb(0.11, 0.25, 0.69);
+  cover.drawRectangle({ x: 0, y: 380, width: 400, height: 140, color: blue });
+  cover.drawText('SARKARI247   /   SAMPLE PDF', { x: 32, y: 474, size: 12, color: rgb(1, 1, 1) });
+  cover.drawText('Field notes', { x: 32, y: 414, size: 34, color: rgb(1, 1, 1) });
+  cover.drawText('01   Selectable text', { x: 32, y: 324, size: 22, color: blue });
+  cover.drawText('Try copying this line after compression.', { x: 32, y: 292, size: 15 });
+  cover.drawText('02   Scanned page', { x: 32, y: 218, size: 22, color: blue });
+  cover.drawText('Compare the table and its small print.', { x: 32, y: 186, size: 15 });
+  const canvas = new OffscreenCanvas(1600, 2080);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fcfaf4';
+  ctx.fillRect(0, 0, 1600, 2080);
+  ctx.scale(4, 4);
+  ctx.fillStyle = '#163974';
+  ctx.font = 'bold 25px sans-serif';
+  ctx.fillText('Field observations', 28, 62);
+  ctx.font = '13px sans-serif';
+  ctx.fillText('Weekly rainfall in millimetres', 28, 90);
+  ctx.fillRect(28, 117, 344, 32);
+  ctx.fillStyle = '#fff';
+  ctx.fillText('Station', 40, 138);
+  ctx.fillText('Week 1          Week 2', 190, 138);
+  const rows = [
+    'Lake Road',
+    'West Hill',
+    'Orchard',
+    'South Gate',
+    'Old Town',
+    'River Bend',
+    'North Park',
+    'East Ridge',
+  ];
+  rows.forEach((name, i) => {
+    const y = 170 + i * 32;
+    ctx.fillStyle = i % 2 ? '#e2ecfa' : '#fff';
+    ctx.fillRect(28, y - 21, 344, 32);
+    ctx.fillStyle = '#132b49';
+    ctx.fillText(name, 40, y);
+    ctx.fillText((7 + i * 1.7).toFixed(1), 190, y);
+    ctx.fillText((12 + i * 1.3).toFixed(1), 286, y);
+  });
+  ctx.font = '10px sans-serif';
+  ctx.fillText('Sample data  /  Readings rounded to the nearest 0.1 mm.', 28, 445);
+  ctx.fillText('SARKARI247     /     SCAN                                          02', 28, 491);
+  // Reproducible light paper grain makes the scan a realistic compression example.
+  const grain = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let seed = 37;
+  for (let i = 0; i < grain.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const shade = (seed >>> 28) - 8;
+    for (let c = 0; c < 3; c++) grain.data[i + c] = grain.data[i + c]! + shade;
+  }
+  ctx.putImageData(grain, 0, 0);
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.96 });
+  doc.addPage([400, 520]).drawImage(await doc.embedJpg(await blob.arrayBuffer()), {
+    x: 0,
+    y: 0,
+    width: 400,
+    height: 520,
+  });
+  return new File([new Uint8Array(await doc.save())], 'Field notes.pdf', {
+    type: 'application/pdf',
+  });
+}
 async function sampleScan(back: boolean, mode: Sample = 'merge') {
   const split = mode === 'split',
     organize = mode === 'organize';
@@ -76,14 +143,18 @@ async function sampleScan(back: boolean, mode: Sample = 'merge') {
 }
 globalThis.onmessage = async ({
   data,
-}: MessageEvent<PdfJob | FormJob | { sample: Sample } | { unpack: File } | { checkPdf: File }>) => {
+}: MessageEvent<
+  PdfJob | FormJob | { sample: Sample | 'compressPdf' } | { unpack: File } | { checkPdf: File }
+>) => {
   try {
     if ('sample' in data) {
       globalThis.postMessage({
         samples:
-          data.sample !== 'merge'
-            ? [await sampleScan(false, data.sample)]
-            : [await sampleScan(false), await sampleScan(true)],
+          data.sample === 'compressPdf'
+            ? [await sampleDocument()]
+            : data.sample !== 'merge'
+              ? [await sampleScan(false, data.sample)]
+              : [await sampleScan(false), await sampleScan(true)],
       });
       return;
     }

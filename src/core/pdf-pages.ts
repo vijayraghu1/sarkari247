@@ -57,4 +57,5 @@ export type PdfJob = {
   firstPage?: number;
   layout?: PrintSettings;
   images?: { blob: Blob; width: number; height: number }[];
+  scanPages?: Map<number, { blob: Blob; width: number; height: number }>;
 };

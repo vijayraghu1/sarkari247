@@ -250,29 +250,64 @@ const Heading = mode ? 'h1' : 'h2';
           <option value="keep">Keep text and graphics</option>
           <option value="scan">Flatten as JPEG · loses text</option>
         </select>
-        <label for="pages-target">Target KB (optional)</label>
-        <input
-          id="pages-target"
-          type="number"
-          min="1"
-          max="30000"
-          placeholder="Smallest available"
-        />
+        <label for="pages-target">Target file size (optional)</label>
+        <div class="pdf-cap">
+          <input
+            id="pages-target"
+            type="number"
+            step="any"
+            inputmode="decimal"
+            placeholder="No target"
+          />
+          <select id="pages-unit" aria-label="Target size unit">
+            <option>KB</option>
+            <option>MB</option>
+          </select>
+        </div>
+        <div id="pdf-limits" role="group" aria-label="Quick size targets">
+          {['100 KB', '200 KB', '500 KB', '1 MB'].map((size) => (
+            <button type="button">{size}</button>
+          ))}
+        </div>
         <div id="pages-scans">
-          <label for="pages-quality">Scan quality</label>
-          <select id="pages-quality">
-            <option value="0.76">Balanced</option>
-            <option value="0.5">Smaller file</option>
-            <option value="0.9">Higher quality</option>
-          </select>
-          <label for="pages-dpi">Maximum scan resolution</label>
-          <select id="pages-dpi">
-            <option value="144">144 DPI</option>
-            <option value="96">96 DPI</option>
-            <option value="72">72 DPI</option>
-            <option value="200">200 DPI</option>
-          </select>
-          <p>Scan pages are limited to 2,400 px per side. A size target may lower scan quality.</p>
+          <div class="pdf-scan-settings">
+            <label>
+              Scan quality
+              <select id="pages-quality">
+                <option value="0.82">Balanced</option>
+                <option value="0.92">Higher quality</option>
+                <option value="0.64">Smaller file</option>
+              </select>
+            </label>
+            <label>
+              Resolution
+              <select id="pages-dpi">
+                <option value="144">144 DPI</option>
+                <option value="96">96 DPI</option>
+                <option value="72">72 DPI</option>
+                <option value="200">200 DPI</option>
+              </select>
+            </label>
+          </div>
+          <label class="diff-option">
+            <input type="checkbox" id="pages-protect" checked /> Protect scan detail
+          </label>
+          <p id="pdf-detail-hint">
+            Keep your scan settings even if the result exceeds the target. Scans are capped at 2,400
+            px per side.
+          </p>
+        </div>
+        <div id="pdf-savings" hidden>
+          <div>
+            <span>Before</span>
+            <strong id="pdf-input-size"></strong>
+          </div>
+          <div>
+            <span>After</span>
+            <strong id="pdf-output-size"></strong>
+          </div>
+          <strong id="pdf-delta"></strong>
+          <p id="pdf-method"></p>
         </div>
       </div>
       <div id="pages-images">

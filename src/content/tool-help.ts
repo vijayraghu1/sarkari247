@@ -66,7 +66,7 @@ export const toolHelp: Record<string, [string, string]> = {
   ],
   T19: [
     'Why is my compressed PDF larger?',
-    'Text often takes less space than a full-page image. Auto protects text and keeps the smaller file for an unchanged document. Reordering, merging and rotating pages can add data. If only a few pages are required, extracting them can reduce size while retaining selectable text.',
+    'A text page can take less space than a picture of the same page. Auto keeps text pages and tries JPEG on simple scans. An unchanged single PDF is kept if compression would make it bigger. Combining files or editing pages can still increase the size.',
   ],
   T20: [
     'Should I use JPG or PNG for a PDF page?',

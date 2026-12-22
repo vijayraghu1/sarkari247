@@ -162,7 +162,7 @@ export const catalog = [
     'Shrink or optimise a PDF.',
     'compress',
     'red',
-    'reduce size smaller scans',
+    'reduce size smaller scans optimise mixed documents 100kb 200kb 500kb 1mb',
   ],
   [
     'T20',

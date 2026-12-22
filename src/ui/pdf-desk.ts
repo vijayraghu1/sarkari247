@@ -25,12 +25,11 @@ const hints: Record<PdfMode, string> = {
   pdfImages: 'Each selected page becomes an image. Multiple images download in a ZIP.',
   ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
   pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
-  compressPdf:
-    'Auto keeps text and graphics. Only image-only scans are considered for JPEG compression.',
+  compressPdf: 'Auto compresses scan-only pages and keeps pages with text or graphics intact.',
   stamp: 'Add a watermark in English and optional page numbers at the bottom.',
 };
 type PdfResult = { count: number; pagesOnly?: Blob; omitted?: string; blob: Blob };
-type SampleJob = { sample: 'merge' | 'split' | 'organize' };
+type SampleJob = { sample: 'merge' | 'split' | 'organize' | 'compressPdf' };
 export function runPdfTask(job: SampleJob, signal: AbortSignal): Promise<{ samples: File[] }>;
 export function runPdfTask(job: PdfJob, signal: AbortSignal): Promise<PdfResult>;
 export function runPdfTask(job: FormJob, signal: AbortSignal): Promise<FormResult>;
@@ -195,6 +194,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   const searchable = get<HTMLAnchorElement>('searchable');
   const transcript = get<HTMLTextAreaElement>('transcript');
   function revoke() {
+    document.getElementById('pdf-savings')!.hidden = true;
     offerResult(searchable);
     offerResult(link);
     if (searchable.hasAttribute('href')) URL.revokeObjectURL(searchable.href);
@@ -289,7 +289,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   function render() {
     plan.close();
-    btn('sample').hidden = !['merge', 'split', 'organize'].includes(mode) || !!files.length;
+    btn('sample').hidden =
+      !['merge', 'split', 'organize', 'compressPdf'].includes(mode) || !!files.length;
     btn('sample').textContent = mode === 'merge' ? 'Try two sample PDFs' : 'Try a sample PDF';
     btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
@@ -483,6 +484,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     }
   }
   function stop() {
+    get('compress').inert = false;
     get('separate-wrap').inert = false;
     plan.close();
     task?.abort();
@@ -495,6 +497,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   async function work(fn: (signal: AbortSignal) => Promise<void>) {
     if (task) return;
+    get('compress').inert = true;
     get('separate-wrap').inert = true;
     refresh();
     const current = new AbortController();
@@ -533,7 +536,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         note('Preparing sample…');
         incoming = (
           await process(
-            { sample: mode === 'split' || mode === 'organize' ? mode : 'merge' },
+            {
+              sample:
+                mode === 'split' || mode === 'organize' || mode === 'compressPdf' ? mode : 'merge',
+            },
             signal,
           )
         ).samples;
@@ -633,6 +639,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     ].includes(mode);
     get('layout').hidden = mode !== 'layout';
     get('compress').hidden = mode !== 'compressPdf';
+    if (mode === 'compressPdf') compressionSettings();
     get('images').hidden = mode !== 'pdfImages';
     get('stamp').hidden = mode !== 'stamp';
     if (!task) render();
@@ -692,6 +699,9 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     field('policy').value = 'auto';
     field('dpi').value = '144';
     field('target').value = '';
+    field('unit').value = 'KB';
+    field('protect').checked = true;
+    compressionSettings();
     get('scans').hidden = false;
     range.value = field('mark').value = picker.value = '';
     field('search-layer').checked = false;
@@ -708,80 +718,30 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       0;
     render();
   }
-  async function compressDocument(request: PdfJob, signal: AbortSignal) {
-    const mode = field('policy').value;
-    const target = field('target');
-    if (!target.validity.valid) throw new Error('Enter a whole number from 1 to 30,000 KB.');
-    const goal = target.valueAsNumber * 1000;
-    const first = files[0]!;
-    const unchanged =
-      files.length === 1 &&
-      pages.length === counts.get(first) &&
-      pages.every((p, i) => p.index === i && !p.turn);
-    let best = (await process(request, signal)).blob;
-    let method = 'Kept page content';
-    if (unchanged && first.size <= best.size) {
-      best = first.slice(0, first.size, 'application/pdf');
-      method = detached.has(first) ? 'Kept pages-only copy' : 'Kept original';
-    }
-    if (mode !== 'keep' && !(best.size <= goal)) {
-      try {
-        const engine = await import('./pdf-render');
-        const update = (i: number) =>
-          note('Checking page ' + (i + 1) + ' of ' + pages.length + '…');
-        const flatten =
-          mode === 'scan' ||
-          (await engine.renderPdf(files, pages, 'scanCheck', signal, update)).scan;
-        if (flatten) {
-          const dpi = Number(field('dpi').value);
-          const quality = Number(field('quality').value);
-          for (const [q, resolution] of [
-            [quality, dpi],
-            [Math.min(quality, 0.52), Math.min(dpi, 96)],
-            [0.36, 72],
-          ] as const) {
-            const { images } = await engine.renderPdf(
-              files,
-              pages,
-              'compressPdf',
-              signal,
-              (i) => note('Encoding page ' + (i + 1) + '…'),
-              q,
-              'jpeg',
-              undefined,
-              resolution,
-            );
-            signal.throwIfAborted();
-            const candidate = (await process({ ...request, images }, signal)).blob;
-            if (candidate.size < best.size) {
-              best = candidate;
-              method = 'JPEG pages · no selectable text';
-            }
-            if (!goal || best.size <= goal) break;
-          }
-        }
-      } catch {
-        signal.throwIfAborted();
-        method += ' · scan compression unavailable';
-      }
-    }
-    const outcome =
-      best.size < size()
-        ? (((size() - best.size) * 100) / size()).toFixed(1) + '% smaller'
-        : 'No size saving';
-    return {
-      blob: best,
-      summary:
-        method +
-        ' · ' +
-        fileSize(size()) +
-        ' → ' +
-        fileSize(best.size) +
-        ' · ' +
-        outcome +
-        (goal ? (best.size <= goal ? ' · Target met' : ' · Above target') : ''),
-    };
+  const caps = document.querySelectorAll<HTMLButtonElement>('#pdf-limits button');
+  function compressionSettings() {
+    get('scans').hidden = field('policy').value === 'keep';
+    document.getElementById('pdf-detail-hint')!.textContent = field('protect').checked
+      ? 'Keep your scan settings even if the result exceeds the target. Scans are capped at 2,400 px per side.'
+      : 'Allow lower quality and resolution to approach a target. Check small print before sharing.';
+    for (const cap of caps)
+      cap.setAttribute(
+        'aria-pressed',
+        String(cap.textContent === field('target').value + ' ' + field('unit').value),
+      );
   }
+  for (const cap of caps)
+    cap.onclick = () => {
+      const [amount, unit] = cap.textContent!.split(' ');
+      field('target').value = amount!;
+      field('unit').value = unit!;
+      compressionSettings();
+      refresh();
+    };
+  get('compress').oninput = () => {
+    compressionSettings();
+    refresh();
+  };
   btn('run').onclick = () =>
     void work(async (signal) => {
       const request = job();
@@ -817,6 +777,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         throw new Error('Enter a first page number between 1 and 99,999.');
       note('Preparing output…');
       let blob: Blob | undefined;
+      let comparisonPage = selected[0]!;
+      let over = false;
       if (mode === 'ocr') {
         const { recognize } = await import('./ocr');
         const result = await recognize(files, request.pages, field('language').value, signal, note);
@@ -895,7 +857,19 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
               ? 'Review the reading order in Word.'
               : 'Check the recognized text in Word.');
       } else if (mode === 'compressPdf') {
-        ({ blob, summary } = await compressDocument(request, signal));
+        const { compressDocument } = await import('./compress-document');
+        signal.throwIfAborted();
+        const first = files[0]!;
+        const unchanged =
+          files.length === 1 &&
+          pages.length === counts.get(first) &&
+          pages.every((p, i) => p.index === i && !p.turn);
+        ({
+          blob,
+          summary,
+          preview: comparisonPage,
+          over,
+        } = await compressDocument(request, signal, process, unchanged, detached.has(first), note));
       } else if (mode === 'pdfImages' || mode === 'pdfText') {
         const engine = await import('./pdf-render');
         signal.throwIfAborted();
@@ -918,7 +892,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       if (mode === 'layout' || mode === 'compressPdf') {
         note('Preparing comparison…');
         try {
-          await compare(blob, selected[0]!, signal);
+          await compare(blob, comparisonPage, signal);
         } catch {
           signal.throwIfAborted();
           previewFailed = true;
@@ -970,6 +944,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             : mode === 'layout'
               ? selected.length + ' of ' + pages.length + ' pages adjusted.'
               : 'Ready · ' + selected.length + ' pages · ' + fileSize(blob.size),
+        over,
       );
     });
   function updateTranscript() {
@@ -1072,10 +1047,6 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('word-scan').hidden = field('word-source').value === 'text';
     refresh();
   };
-  field('policy').oninput = () => {
-    get('scans').hidden = field('policy').value === 'keep';
-    refresh();
-  };
   for (const id of [
     'search-layer',
     'word-format',
@@ -1083,11 +1054,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     'location',
     'fade',
     'start',
-    'dpi',
-    'target',
     'language',
     'type',
-    'quality',
     'mark',
     'numbers',
   ])

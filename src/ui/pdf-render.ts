@@ -66,6 +66,7 @@ export async function renderPdf(
 ) {
   const images: { width: number; height: number; blob: Blob }[] = [];
   const text: string[] = [];
+  const scanIndices: number[] = [];
   let total = 0;
   for (const [n, file] of files.entries()) {
     const refs = pages.map((p, i) => ({ ...p, i })).filter((p) => p.file === n);
@@ -92,13 +93,21 @@ export async function renderPdf(
         const p = await doc.getPage(ref.index + 1);
         if (action === 'scanCheck') {
           const { fnArray } = await p.getOperatorList({ annotationMode: AnnotationMode.DISABLE });
-          const scan =
-            !fnArray.includes(OPS.beginText) &&
-            !fnArray.includes(OPS.constructPath) &&
+          // Preserve unfamiliar drawing operations, OCR layers and vector content.
+          const allowed: number[] = [
+            OPS.save,
+            OPS.restore,
+            OPS.transform,
+            OPS.dependency,
+            OPS.paintImageXObject,
+            OPS.paintInlineImageXObject,
+          ];
+          if (
+            fnArray.every((op) => allowed.includes(op)) &&
             (fnArray.includes(OPS.paintImageXObject) ||
-              fnArray.includes(OPS.paintInlineImageXObject));
-          p.cleanup();
-          if (!scan) return { images, scan: false };
+              fnArray.includes(OPS.paintInlineImageXObject))
+          )
+            scanIndices.push(ref.i);
         } else if (action === 'pdfText' || action === 'pdfWord') {
           const content = await p.getTextContent();
           text[ref.i] = content.items
@@ -149,7 +158,7 @@ export async function renderPdf(
           const blob = await new Promise<Blob>((resolve, reject) =>
             canvas.toBlob(
               (b) => (b ? resolve(b) : reject(new Error('Cannot encode this page.'))),
-              'image/' + format,
+              action === 'compare' ? 'image/png' : 'image/' + format,
               quality,
             ),
           );
@@ -182,5 +191,5 @@ export async function renderPdf(
       images,
     };
   }
-  return { images, scan: action === 'scanCheck' };
+  return { images, scanIndices };
 }
