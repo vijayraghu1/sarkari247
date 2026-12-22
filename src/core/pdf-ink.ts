@@ -9,6 +9,7 @@ import {
   StandardFonts,
 } from 'pdf-lib';
 import type { Sheet } from './pdf-pages';
+import { drawScript } from './pdf-script';
 
 export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, PDFFont>) {
   const media = page.getMediaBox(),
@@ -46,6 +47,21 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
     };
     switch (mark.tool) {
       case 'text': {
+        const decorate = (length: number) => {
+          if (mark.decoration === 'underline' || mark.decoration === 'strike')
+            page.drawRectangle({
+              x: a.x,
+              y: a.y + size * (mark.decoration === 'underline' ? -0.195 : 0.255),
+              width: length,
+              height: size * 0.055,
+              color,
+            });
+        };
+        if (mark.script) {
+          drawScript(page, mark.script, [1, 0, 0, 1, a.x, a.y], size, mark.color);
+          decorate((mark.script.advance * size) / mark.script.em);
+          break;
+        }
         const name = mark.font ?? StandardFonts.Helvetica;
         let font = fonts.get(name);
         if (!font) {
@@ -53,6 +69,7 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
           fonts.set(name, font);
         }
         page.drawText(mark.text, { ...a, color, font, size });
+        decorate(font.widthOfTextAtSize(mark.text, size));
         break;
       }
       case 'highlight':

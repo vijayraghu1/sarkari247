@@ -18,6 +18,20 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              ...[
+                'devanagari',
+                'bengali',
+                'gurmukhi',
+                'gujarati',
+                'tamil',
+                'telugu',
+                'kannada',
+                'malayalam',
+                'oriya',
+                'arabic',
+                'hebrew',
+                'thai',
+              ].map((script) => '@fontsource/noto-sans-' + script + '/LICENSE'),
               '@embedpdf/pdfium/LICENSE',
               '@embedpdf/pdfium/LICENSE.pdfium',
               '@libpdf/core/LICENSE.md',

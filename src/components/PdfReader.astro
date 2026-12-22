@@ -92,6 +92,7 @@ const tools = [
       ></canvas>
       <input
         id="ink-text"
+        dir="auto"
         hidden
         type="text"
         maxlength="120"
@@ -191,7 +192,15 @@ const tools = [
       </label>
       <label id="ink-edit-label">
         Edit note
-        <input id="ink-edit" maxlength="120" autocomplete="off" />
+        <input id="ink-edit" dir="auto" maxlength="120" autocomplete="off" />
+      </label>
+      <label id="ink-decoration-label">
+        Text style
+        <select id="ink-decoration">
+          <option value="none">Plain</option>
+          <option value="underline">Underline</option>
+          <option value="strike">Strikethrough</option>
+        </select>
       </label>
       <label>
         Mark colour
@@ -202,6 +211,7 @@ const tools = [
         Apply changes
       </button>
       <button id="ink-select">Select &amp; move</button>
+      <button id="ink-duplicate">Duplicate</button>
       <button id="ink-delete">Delete mark</button>
       <button id="ink-done">Cancel</button>
     </dialog>
@@ -239,8 +249,9 @@ const tools = [
         <div id="object-hits"></div>
         <textarea
           id="object-inline"
+          dir="auto"
           hidden
-          aria-label="Insert text on this page"
+          aria-label="Edit text on this page"
           rows="1"
           wrap="off"
           maxlength="1000"
@@ -258,8 +269,30 @@ const tools = [
         </div>
         <label>
           Find on page
-          <input type="search" id="object-query" placeholder="Search text" autocomplete="off" />
+          <input
+            type="search"
+            id="object-query"
+            dir="auto"
+            maxlength="250"
+            placeholder="Search text"
+            autocomplete="off"
+          />
         </label>
+        <div id="object-results" hidden>
+          <div class="object-pair">
+            <button id="object-previous">Previous</button>
+            <button id="object-next">Next</button>
+          </div>
+          <small id="object-count" role="status"></small>
+          <label>
+            Replace with
+            <input id="object-replacement" autocomplete="off" dir="auto" maxlength="250" />
+          </label>
+          <div class="object-pair">
+            <button id="object-replace">Replace</button>
+            <button id="object-replace-all">Replace all</button>
+          </div>
+        </div>
         <label>
           Page objects<select id="object-list"></select>
         </label>
@@ -267,7 +300,13 @@ const tools = [
           <div id="object-words">
             <label>
               Text
-              <textarea id="object-text" rows="2" maxlength="1000" autocomplete="off"></textarea>
+              <textarea
+                id="object-text"
+                dir="auto"
+                rows="2"
+                maxlength="1000"
+                autocomplete="off"
+              ></textarea>
             </label>
             <label>
               Font
@@ -285,8 +324,8 @@ const tools = [
               <input type="number" min="1" max="500" step="0.1" id="object-size" />
             </label>
             <small>
-              Edit in English. Keep the original font when available or choose a replacement. Press
-              Enter for a new line. Each line becomes a separate object.
+              Use any keyboard. Complex scripts use local fonts. Check the preview before saving.
+              Press Enter for a new line. Each line becomes a separate object.
             </small>
           </div>
           <label id="object-image-wrap">
@@ -376,6 +415,7 @@ const tools = [
           Replacement
           <input
             id="scan-text"
+            dir="auto"
             maxlength="160"
             autocomplete="off"
             placeholder="Leave empty to remove"

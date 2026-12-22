@@ -2,6 +2,7 @@ import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url&inline';
 import { openStatic } from '../core/pdf-edit';
 import { PDFDocument } from 'pdf-lib';
+import { drawScript, type TextMatrix } from '../core/pdf-script';
 import type { PageObject, ObjectTask, ObjectResult } from '../core/pdf-objects';
 
 async function start() {
@@ -37,7 +38,7 @@ function required(n: number | boolean) {
 }
 async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResult> {
   // Each request has its own worker. Only one validated static page enters PDFium.
-  const file = job.edit ? job.source : await pageFile(job.source, job.index);
+  const file = job.edit || job.batch ? job.source : await pageFile(job.source, job.index);
   const m = r.pdfium;
   const alloc = (n: number) => {
     const p = m.wasmExports.malloc(n);
@@ -102,6 +103,7 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       w = Math.abs(a - c),
       h = Math.abs(b - d);
     if (x >= 1 || y >= 1 || x + w <= 0 || y + h <= 0) continue;
+    let baseline: PageObject['baseline'];
     let text = '',
       size = 14,
       color = '#000000',
@@ -113,6 +115,16 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       const length = r.FPDFTextObj_GetText(obj, texts, buf, 32768);
       if (length > 2 && length <= 32768) text = m.UTF16ToString(buf);
       const transform = matrix(obj);
+      const [bx, by] = display(transform[4]!, transform[5]!);
+      if (
+        bx >= 0 &&
+        bx < 1 &&
+        by > 0 &&
+        by <= 1 &&
+        Math.abs(by - y) < h * 1.5 &&
+        Math.abs(bx - x) < 0.03
+      )
+        baseline = { x: bx, y: by };
       if (r.FPDFTextObj_GetFontSize(obj, buf))
         size = Math.round(m.HEAPF32[buf / 4]! * Math.hypot(transform[0]!, transform[1]!) * 10) / 10;
       const f = r.FPDFTextObj_GetFont(obj);
@@ -136,6 +148,7 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
       color,
       font,
       originalFont,
+      ...(baseline ? { baseline } : {}),
       x,
       y,
       w,
@@ -144,141 +157,181 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
     });
   }
   r.FPDFText_ClosePage(texts);
-  const edit = job.edit;
-  if (!edit) return { file, objects };
-  const add = edit.action === 'addText' || edit.action === 'addImage';
-  const old = add ? undefined : objects.find((o) => o.index === edit.index);
-  if (!add && !old) throw new Error();
-  const orig = old ? r.FPDFPage_GetObject(page, old.index) : 0;
-  const remove = () => {
-    required(r.FPDFPage_RemoveObject(page, orig));
-    r.FPDFPageObj_Destroy(orig);
-  };
-  if (edit.action === 'remove') remove();
-  else {
-    let obj = orig;
-    const lines: number[] = [];
-    const origin = old ?? edit.origin ?? { x: 0.1, y: 0.15 };
-    const [left, top] = point(origin.x, origin.y);
-    const [toX, toY] = point(origin.x + edit.dx, origin.y + edit.dy);
-    const [cx, cy] = point(
-      (old?.x ?? 0.1) + (old?.w ?? 0) / 2,
-      (old?.y ?? 0.15) + (old?.h ?? 0) / 2,
-    );
-    const [u, v] = point(0, 0),
-      [right, bottom] = point(1, 1);
-    const side = Math.min(Math.abs(right - u), Math.abs(bottom - v));
-    // Orient new objects relative to the visible page, including organizer rotations.
-    const orientation = r.FPDFPage_GetRotation(page);
-    const cos = [1, 0, -1, 0][orientation]!,
-      sin = [0, 1, 0, -1][orientation]!;
-    if (edit.image) {
-      if (edit.image.size > 8000000) throw new Error();
-      const bitmap = await createImageBitmap(edit.image);
-      const { width, height } = bitmap;
-      if (width * height > 12000000 || Math.max(width, height) > 8192) throw new Error();
-      const canvas = new OffscreenCanvas(width, height),
-        ctx = canvas.getContext('2d')!;
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      const pixels = ctx.getImageData(0, 0, width, height).data;
-      for (let i = 0; i < pixels.length; i += 4) {
-        const red = pixels[i]!;
-        pixels[i] = pixels[i + 2]!;
-        pixels[i + 2] = red;
-      }
-      const native = r.FPDFBitmap_Create(width, height, 1);
-      required(native);
-      m.HEAPU8.set(pixels, r.FPDFBitmap_GetBuffer(native));
-      obj = r.FPDFPageObj_NewImageObj(doc);
-      required(obj);
-      required(r.FPDFImageObj_SetBitmap(0, 0, obj, native));
-      r.FPDFBitmap_Destroy(native);
-      const k = (side * 0.38) / Math.max(width, height);
-      assign(
-        obj,
-        old
-          ? matrix(orig)
-          : [
-              cos * width * k,
-              sin * width * k,
-              -sin * height * k,
-              cos * height * k,
-              left + sin * height * k,
-              top - cos * height * k,
-            ],
+  const edits = job.edit ? [job.edit] : job.batch;
+  if (!edits) return { file, objects };
+  if (!edits.length || edits.length > 50) throw new Error();
+  const placed: { matrix: TextMatrix; index: number; edit: (typeof edits)[number] }[] = [];
+  // Work backwards so that deleting a text run never invalidates a later index.
+  for (const edit of edits.sort((a, b) => b.index - a.index)) {
+    const add = edit.action === 'addText' || edit.action === 'addImage';
+    const old = add ? undefined : objects.find((o) => o.index === edit.index);
+    if (!add && !old) throw new Error();
+    const orig = old ? r.FPDFPage_GetObject(page, old.index) : 0;
+    const remove = () => {
+      required(r.FPDFPage_RemoveObject(page, orig));
+      r.FPDFPageObj_Destroy(orig);
+    };
+    if (edit.action === 'remove') remove();
+    else {
+      let obj = orig;
+      const lines: number[] = [];
+      const origin = old ?? edit.origin ?? { x: 0.1, y: 0.15 };
+      const [left, top] = point(origin.x, origin.y);
+      const [toX, toY] = point(origin.x + edit.dx, origin.y + edit.dy);
+      const [cx, cy] = point(
+        (old?.x ?? 0.1) + (old?.w ?? 0) / 2,
+        (old?.y ?? 0.15) + (old?.h ?? 0) / 2,
       );
-    } else if (
-      edit.action === 'addText' ||
-      (old?.kind === 'text' &&
-        (edit.text !== old.text || edit.font !== old.font || edit.size !== old.size))
-    ) {
-      if (
-        !edit.text.trim() ||
-        /[^\n -~]/.test(edit.text) ||
-        edit.text.split('\n').length > 50 ||
-        edit.text.length > 1000 ||
-        !(edit.size >= 1 && edit.size <= 500)
-      )
-        throw new Error();
-      const mat = old ? matrix(orig) : [cos, sin, -sin, cos, left, top];
-      const sourceFont = old && edit.font === 'original' ? r.FPDFTextObj_GetFont(orig) : 0;
-      const mag = Math.hypot(mat[0]!, mat[1]!) || 1;
-      const basis = mat.slice(0, 4).map((n) => n / mag);
-      for (const [i, line] of edit.text.split('\n').entries()) {
-        if (!line.trim()) continue;
-        // Keep the source text state, including its encoding, baseline and transform.
-        if (sourceFont && !edit.text.includes('\n')) {
-          if (edit.text !== old!.text) {
-            m.stringToUTF16(line, buf, 32768);
-            required(r.FPDFText_SetText(orig, buf));
-          }
-          if (edit.size !== old!.size) {
-            required(r.FPDFTextObj_GetFontSize(orig, buf));
-            const ratio = edit.size / m.HEAPF32[buf / 4]!;
-            required(Number.isFinite(ratio));
-            assign(orig, [...basis.map((n) => n * ratio), mat[4]!, mat[5]!]);
-          }
-          break;
+      const [u, v] = point(0, 0),
+        [right, bottom] = point(1, 1);
+      const side = Math.min(Math.abs(right - u), Math.abs(bottom - v));
+      // Orient new objects relative to the visible page, including organizer rotations.
+      const orientation = r.FPDFPage_GetRotation(page);
+      const cos = [1, 0, -1, 0][orientation]!,
+        sin = [0, 1, 0, -1][orientation]!;
+      if (edit.scripts) {
+        // Remove the old content, then embed each shaped line using its original baseline.
+        const mat = old ? matrix(orig) : [cos, sin, -sin, cos, left, top];
+        const mag = Math.hypot(mat[0]!, mat[1]!) || 1;
+        const [p, q, r1, s] = mat.slice(0, 4).map((n) => n / mag) as [
+          number,
+          number,
+          number,
+          number,
+        ];
+        const theta = (-edit.angle * Math.PI) / 180;
+        const a = edit.scale * Math.cos(theta),
+          b = edit.scale * Math.sin(theta);
+        edit.scripts.forEach((line, index) => {
+          if (!line) return;
+          const dy = edit.size * 1.5 * index;
+          const x = mat[4]! - r1 * dy - cx,
+            y = mat[5]! - s * dy - cy;
+          placed.push({
+            edit,
+            index,
+            matrix: [
+              a * p - b * q,
+              b * p + a * q,
+              a * r1 - b * s,
+              b * r1 + a * s,
+              cx + toX - left + a * x - b * y,
+              cy + toY - top + b * x + a * y,
+            ],
+          });
+        });
+        required(placed.length);
+        if (old) remove();
+      } else if (edit.image) {
+        if (edit.image.size > 8000000) throw new Error();
+        const bitmap = await createImageBitmap(edit.image);
+        const { width, height } = bitmap;
+        if (width * height > 12000000 || Math.max(width, height) > 8192) throw new Error();
+        const canvas = new OffscreenCanvas(width, height),
+          ctx = canvas.getContext('2d')!;
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const red = pixels[i]!;
+          pixels[i] = pixels[i + 2]!;
+          pixels[i + 2] = red;
         }
-        const part = sourceFont
-          ? r.FPDFPageObj_CreateTextObj(doc, sourceFont, edit.size)
-          : r.FPDFPageObj_NewTextObj(doc, edit.font, edit.size);
-        required(part);
-        m.stringToUTF16(line, buf, 32768);
-        required(r.FPDFText_SetText(part, buf));
-        const distance = edit.size * 1.25 * i;
-        assign(part, [...basis, mat[4]! - basis[2]! * distance, mat[5]! - basis[3]! * distance]);
-        lines.push(part);
-      }
-      obj = lines[0] ?? orig;
-    }
-    if (!obj) throw new Error();
-    const theta = (-edit.angle * Math.PI) / 180;
-    const a = edit.scale * Math.cos(theta),
-      b = edit.scale * Math.sin(theta);
-    const replacements = lines.length ? lines : [obj];
-    if (old && obj !== orig) remove();
-    for (const [i, part] of replacements.entries()) {
-      if (!edit.image && (obj !== orig || edit.color !== old?.color)) {
-        const n = parseInt(edit.color.slice(1), 16);
-        required(r.FPDFPageObj_SetFillColor(part, n >> 16, (n >> 8) & 255, n & 255, 255));
-        if (old?.kind === 'shape')
-          r.FPDFPageObj_SetStrokeColor(part, n >> 16, (n >> 8) & 255, n & 255, 255);
-      }
-      if (edit.scale !== 1 || edit.dx || edit.dy || edit.angle)
-        r.FPDFPageObj_Transform(
-          part,
-          a,
-          b,
-          -b,
-          a,
-          toX - left + (1 - a) * cx + b * cy,
-          toY - top + (1 - a) * cy - b * cx,
+        const native = r.FPDFBitmap_Create(width, height, 1);
+        required(native);
+        m.HEAPU8.set(pixels, r.FPDFBitmap_GetBuffer(native));
+        obj = r.FPDFPageObj_NewImageObj(doc);
+        required(obj);
+        required(r.FPDFImageObj_SetBitmap(0, 0, obj, native));
+        r.FPDFBitmap_Destroy(native);
+        const k = (side * 0.38) / Math.max(width, height);
+        assign(
+          obj,
+          old
+            ? matrix(orig)
+            : [
+                cos * width * k,
+                sin * width * k,
+                -sin * height * k,
+                cos * height * k,
+                left + sin * height * k,
+                top - cos * height * k,
+              ],
         );
-      if (obj !== orig) {
-        if (old) required(r.FPDFPage_InsertObjectAtIndex(page, part, old.index + i));
-        else r.FPDFPage_InsertObject(page, part);
+      } else if (
+        edit.action === 'addText' ||
+        (old?.kind === 'text' &&
+          (edit.text !== old.text || edit.font !== old.font || edit.size !== old.size))
+      ) {
+        if (
+          !edit.text.trim() ||
+          (edit.text !== old?.text && /[^\n -~]/.test(edit.text)) ||
+          edit.text.split('\n').length > 50 ||
+          edit.text.length > 1000 ||
+          !(edit.size >= 1 && edit.size <= 500)
+        )
+          throw new Error();
+        const mat = old ? matrix(orig) : [cos, sin, -sin, cos, left, top];
+        const sourceFont = old && edit.font === 'original' ? r.FPDFTextObj_GetFont(orig) : 0;
+        const mag = Math.hypot(mat[0]!, mat[1]!) || 1;
+        const basis = mat.slice(0, 4).map((n) => n / mag);
+        for (const [i, line] of edit.text.split('\n').entries()) {
+          if (!line.trim()) continue;
+          // Keep the source text state, including its encoding, baseline and transform.
+          if (sourceFont && !edit.text.includes('\n')) {
+            if (edit.text !== old!.text) {
+              m.stringToUTF16(line, buf, 32768);
+              required(r.FPDFText_SetText(orig, buf));
+            }
+            if (edit.size !== old!.size) {
+              required(r.FPDFTextObj_GetFontSize(orig, buf));
+              const ratio = edit.size / m.HEAPF32[buf / 4]!;
+              required(Number.isFinite(ratio));
+              assign(orig, [...basis.map((n) => n * ratio), mat[4]!, mat[5]!]);
+            }
+            break;
+          }
+          const part = sourceFont
+            ? r.FPDFPageObj_CreateTextObj(doc, sourceFont, edit.size)
+            : r.FPDFPageObj_NewTextObj(doc, edit.font, edit.size);
+          required(part);
+          m.stringToUTF16(line, buf, 32768);
+          required(r.FPDFText_SetText(part, buf));
+          const distance = edit.size * 1.25 * i;
+          assign(part, [...basis, mat[4]! - basis[2]! * distance, mat[5]! - basis[3]! * distance]);
+          lines.push(part);
+        }
+        obj = lines[0] ?? orig;
+      }
+      if (!placed.length) {
+        if (!obj) throw new Error();
+        const theta = (-edit.angle * Math.PI) / 180;
+        const a = edit.scale * Math.cos(theta),
+          b = edit.scale * Math.sin(theta);
+        const replacements = lines.length ? lines : [obj];
+        if (old && obj !== orig) remove();
+        for (const [i, part] of replacements.entries()) {
+          if (!edit.image && (obj !== orig || edit.color !== old?.color)) {
+            const n = parseInt(edit.color.slice(1), 16);
+            required(r.FPDFPageObj_SetFillColor(part, n >> 16, (n >> 8) & 255, n & 255, 255));
+            if (old?.kind === 'shape')
+              r.FPDFPageObj_SetStrokeColor(part, n >> 16, (n >> 8) & 255, n & 255, 255);
+          }
+          if (edit.scale !== 1 || edit.dx || edit.dy || edit.angle)
+            r.FPDFPageObj_Transform(
+              part,
+              a,
+              b,
+              -b,
+              a,
+              toX - left + (1 - a) * cx + b * cy,
+              toY - top + (1 - a) * cy - b * cx,
+            );
+          if (obj !== orig) {
+            if (old) required(r.FPDFPage_InsertObjectAtIndex(page, part, old.index + i));
+            else r.FPDFPage_InsertObject(page, part);
+          }
+        }
       }
     }
   }
@@ -290,7 +343,14 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
   if (n < 1 || n > 30000000) throw new Error();
   const result = alloc(n);
   required(r.PDFiumExt_GetFileWriterData(writer, result, n));
-  const updated = await pageFile(new Blob([new Uint8Array(m.HEAPU8.slice(result, result + n))]), 0);
+  let dataBlob = new Blob([new Uint8Array(m.HEAPU8.slice(result, result + n))]);
+  if (placed.length) {
+    const output = await openStatic(dataBlob);
+    for (const { edit, index, matrix } of placed.sort((a, b) => a.edit.index - b.edit.index))
+      drawScript(output.getPage(0), edit.scripts![index]!, matrix, edit.size, edit.color);
+    dataBlob = new Blob([new Uint8Array(await output.save({ objectsPerTick: Infinity }))]);
+  }
+  const updated = await pageFile(dataBlob, 0);
   return { file: updated, objects: [] };
 }
 globalThis.onmessage = async ({ data }: MessageEvent<ObjectTask>) => {

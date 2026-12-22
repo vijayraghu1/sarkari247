@@ -295,6 +295,31 @@ body:has(#pages-desk.reading:not([hidden])) :is(.mast, .bottom, footer, #guide) 
 #object-hits.placing .hit {
   pointer-events: none;
 }
+#object-editor #object-hits .hit.match:not([aria-pressed='true']) {
+  background: #ffd44545;
+  border-color: #a1610a;
+}
+#object-results {
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+#object-count {
+  display: block;
+  margin-top: 6px;
+}
+#object-editor #object-results button {
+  padding-inline: 4px;
+  min-height: 36px;
+}
+#object-editor :is(#object-text, #object-query, #object-replacement, #object-list),
+#ink-panel #ink-edit,
+#scan-editor #scan-text {
+  font-family:
+    Arial, S247devanagari, S247bengali, S247gurmukhi, S247gujarati, S247tamil, S247telugu,
+    S247kannada, S247malayalam, S247oriya, S247arabic, S247hebrew, S247thai, sans-serif;
+  line-height: 1.55;
+}
 #object-hits.placing,
 #ink-layer.typing {
   cursor: text;

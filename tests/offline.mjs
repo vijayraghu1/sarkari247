@@ -159,8 +159,17 @@ try {
         .locator('#object-list')
         .filter({ hasText: 'Field notes' })
         .waitFor({ timeout: 45000 });
-      await page.locator('#object-cancel').click();
-      console.log('Offline PDF content editing passed.');
+      await page.locator('#object-query').fill('Field notes');
+      await page.locator('#object-text').fill('हिन्दी परीक्षा');
+      await page.locator('#object-apply').click();
+      await page
+        .locator('#object-list')
+        .filter({ hasText: 'हिन्दी परीक्षा' })
+        .waitFor({ timeout: 45000 });
+      await page.locator('#object-done').click();
+      await page.locator('#pages-run').click();
+      await page.locator('#pages-download').waitFor({ timeout: 45000 });
+      console.log('Offline Hindi PDF editing and export passed.');
       await page.goto(origin + '/tools/pdf-cleaner/');
       await page.locator('#clean-sample').click();
       await page.locator('#clean-run').click();

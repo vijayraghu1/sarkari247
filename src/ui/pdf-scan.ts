@@ -1,4 +1,5 @@
 import type { Sheet, ScanWord } from '../core/pdf-pages';
+import { direction, textFont } from './pdf-font';
 import { renderPdf } from './pdf-render';
 import { dialogZoom, editorSession } from './pdf-zoom';
 
@@ -21,7 +22,9 @@ function drawCorrection(canvas: HTMLCanvasElement, source: HTMLCanvasElement, wo
   ctx.fillRect(x - padding, y - padding, w + 2 * padding, h + 2 * padding);
   if (!word.text) return;
   ctx.fillStyle = rgb.reduce((a, b) => a + b, 0) > 385 ? '#111111' : '#ffffff';
-  ctx.font = '100px Arial, "Nirmala UI", sans-serif';
+  ctx.font = textFont('Helvetica', 100);
+  ctx.direction = direction(word.text);
+  ctx.textAlign = 'left';
   const m = ctx.measureText(word.text);
   const ascent = m.actualBoundingBoxAscent,
     descent = m.actualBoundingBoxDescent;

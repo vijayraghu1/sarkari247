@@ -864,6 +864,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         signal.throwIfAborted();
         blob = result.blob;
       }
+      if (mode === 'annotate') {
+        const { prepareInk } = await import('./pdf-ink');
+        signal.throwIfAborted();
+        request.pages = await prepareInk(request.pages, signal);
+      }
       if (!blob) blob = (await process(request, signal)).blob;
       signal.throwIfAborted();
       let previewFailed = false;

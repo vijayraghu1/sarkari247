@@ -15,8 +15,10 @@ export const pdfModes = {
 } as const;
 export type PdfMode = keyof typeof pdfModes;
 export type Ink = {
+  script?: import('./pdf-script').ScriptLine;
   tool: string;
   font?: string;
+  decoration?: string;
   color: string;
   size: number;
   text: string;

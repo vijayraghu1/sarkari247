@@ -1,7 +1,40 @@
 import type { Ink, Sheet } from '../core/pdf-pages';
 import { position } from '../core/ink-position';
 import { localZoom } from './pdf-zoom';
-import { textFont } from './pdf-font';
+import { textFont, direction, validLine, needsScript, scriptLine } from './pdf-font';
+import { localFonts } from './pdf-languages';
+export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
+  const prepared: Sheet[] = [];
+  const cache = new Map<string, ReturnType<typeof scriptLine>>();
+  let bytes = 0;
+  for (const sheet of sheets) {
+    if (!sheet.ink) {
+      prepared.push(sheet);
+      continue;
+    }
+    const ink: Ink[] = [];
+    for (const mark of sheet.ink) {
+      if (mark.tool !== 'text' || !needsScript(mark.text)) {
+        ink.push(mark);
+        continue;
+      }
+      const key = mark.font + '\n' + mark.text;
+      let script = cache.get(key);
+      if (!script) {
+        script = scriptLine(mark.text, mark.font);
+        cache.set(key, script);
+        bytes += script.mask.length;
+        if (bytes > 24000000)
+          throw new Error('Save this copy before adding more multilingual text.');
+        if (cache.size % 8 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+        signal.throwIfAborted();
+      }
+      ink.push({ ...mark, script });
+    }
+    prepared.push({ ...sheet, ink });
+  }
+  return prepared;
+}
 export function attachInk(changed: () => void) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
@@ -88,6 +121,8 @@ export function attachInk(changed: () => void) {
       { width: layer.width, height: layer.height, turn: active!.turn },
       (value, size) => {
         ctx.font = textFont(mark.font, size);
+        ctx.direction = direction(value);
+        ctx.textAlign = 'left';
         return ctx.measureText(value);
       },
     );
@@ -133,6 +168,8 @@ export function attachInk(changed: () => void) {
     const mark = active?.ink?.[list.selectedIndex];
     if (!mark) return;
     get('edit-label').hidden = mark.tool !== 'text';
+    get('decoration-label').hidden = mark.tool !== 'text';
+    input('decoration').value = mark.decoration ?? 'none';
     input('edit').value = mark.text;
     input('tint').value = mark.color;
     get('problem').textContent = '';
@@ -165,25 +202,39 @@ export function attachInk(changed: () => void) {
     if (remove) marks.splice(i, 1);
     else {
       if (mark.tool === 'text') {
-        const angle = (active.turn - mark.turn + 360) % 360;
-        const width = angle % 180 ? layer.height : layer.width;
-        ctx.font = textFont(mark.font, (mark.size * Math.max(layer.width, layer.height)) / 1000);
-        if (
-          !value ||
-          /[^ -~]/.test(value) ||
-          ctx.measureText(value).width > width * (1 - mark.points[0]!.x)
-        ) {
-          get('problem').textContent = 'Use a shorter note in English that fits on this page.';
+        if (!value || !validLine(value) || !fits({ ...mark, text: value })) {
+          get('problem').textContent = 'Use a shorter note that fits on this page.';
           return;
         }
       }
-      marks[i] = { ...mark, color: input('tint').value, text: value };
+      marks[i] = {
+        ...mark,
+        color: input('tint').value,
+        text: value,
+        decoration: input('decoration').value,
+      };
     }
     commit(marks, true, !remove && tool.value === 'select' ? i : -1);
     dialog.close();
   }
   get('apply').onclick = () => adjust(false);
   get('delete').onclick = () => adjust(true);
+  function duplicate(i: number) {
+    const marks = active?.ink,
+      mark = marks?.[i];
+    if (!marks || !mark || limitReached(mark.points.length)) return;
+    const bounds = layout(mark).bounds;
+    const step = Math.min(0.12, bounds.height + 0.02);
+    const copy = layout(mark).shift(
+      { x: 0, y: 0 },
+      { x: 0.02, y: bounds.top + bounds.height + step <= 1 ? step : -step },
+    );
+    dialog.close();
+    get('tools').querySelector<HTMLButtonElement>('[data-ink="select"]')!.click();
+    commit([...marks, { ...copy }], true, marks.length);
+    layer.focus({ preventScroll: true });
+  }
+  get('duplicate').onclick = () => duplicate(list.selectedIndex);
   let cursor = { x: 0.5, y: 0.5 },
     keyboard = false;
   const info = (s: string) => (get('info').textContent = s);
@@ -210,7 +261,15 @@ export function attachInk(changed: () => void) {
       count && !['hand', 'select'].includes(tool.value)
         ? ' Use Select & move to reposition marks.'
         : '';
-    info(help + tip + ' Page ' + (page.selectedIndex + 1) + ' · ' + count + ' marks');
+    info(
+      help +
+        tip +
+        ' Page ' +
+        (page.selectedIndex + 1) +
+        ' · ' +
+        count +
+        (count === 1 ? ' mark' : ' marks'),
+    );
   }
   function paint() {
     ctx.clearRect(0, 0, layer.width, layer.height);
@@ -254,7 +313,18 @@ export function attachInk(changed: () => void) {
       switch (m.tool) {
         case 'text':
           ctx.font = textFont(m.font, ctx.lineWidth);
+          ctx.direction = direction(m.text);
+          ctx.textAlign = 'left';
           ctx.fillText(m.text, x, y);
+          if (m.decoration === 'underline' || m.decoration === 'strike') {
+            const em = ctx.lineWidth;
+            ctx.fillRect(
+              x,
+              y + em * (m.decoration === 'underline' ? 0.14 : -0.31),
+              ctx.measureText(m.text).width,
+              em * 0.055,
+            );
+          }
           break;
         case 'highlight':
           ctx.globalAlpha = 0.35;
@@ -470,7 +540,10 @@ export function attachInk(changed: () => void) {
     try {
       const engine = await import('./pdf-render');
       signal.throwIfAborted();
-      const result = await engine.renderPdf(files, [sheet], 'reader', signal, () => {}, 0.95);
+      const [result] = await Promise.all([
+        engine.renderPdf(files, [sheet], 'reader', signal, () => {}, 0.95),
+        localFonts(),
+      ]);
       signal.throwIfAborted();
       base.src = URL.createObjectURL(result.images[0]!.blob);
       await base.decode();
@@ -583,10 +656,12 @@ export function attachInk(changed: () => void) {
     const at = typing.at;
     const px = ((pt.valueAsNumber || 14) * stage.clientWidth) / (naturalWidth * 0.75);
     text.style.font = textFont(font.value, px);
+    text.style.height = needsScript(text.value) ? '1.6em' : '1.25em';
     text.style.color = color.value;
     text.style.left = at.x * 100 + '%';
     text.style.top = at.y * 100 + '%';
     ctx.font = text.style.font;
+    ctx.direction = direction(text.value);
     text.style.width =
       Math.min(
         (1 - at.x) * stage.clientWidth,
@@ -616,7 +691,7 @@ export function attachInk(changed: () => void) {
     paint();
     text.focus({ preventScroll: true });
     if (mark) text.select();
-    info('Type in English. Enter finishes, Escape cancels.');
+    info('Type in Hindi or another language. Enter finishes, Escape cancels.');
   }
   function fits(mark: Ink) {
     const b = layout(mark).bounds;
@@ -631,6 +706,7 @@ export function attachInk(changed: () => void) {
     const mark: Ink = {
       tool: 'text',
       text: text.value.trim(),
+      decoration: before[index]?.decoration ?? 'none',
       font: font.value,
       size: pt.valueAsNumber / pointsPerUnit,
       color: color.value,
@@ -638,7 +714,7 @@ export function attachInk(changed: () => void) {
       turn: active.turn,
     };
     const valid =
-      !!pt.value && pt.validity.valid && !!mark.text && !/[^ -~]/.test(mark.text) && fits(mark);
+      !!pt.value && pt.validity.valid && !!mark.text && validLine(mark.text) && fits(mark);
     text.setAttribute('aria-invalid', String(!valid && !!mark.text));
     const marks = before.slice();
     if (valid) marks[index] = mark;
@@ -648,7 +724,7 @@ export function attachInk(changed: () => void) {
     info(
       valid || !mark.text
         ? 'Enter finishes, Escape cancels.'
-        : 'Use English text that fits on the page. Shorten the line or reduce the size.',
+        : 'Shorten the line or reduce the size to fit this page.',
     );
   }
   function finishTyping(cancel = false) {
@@ -886,6 +962,23 @@ export function attachInk(changed: () => void) {
   };
   layer.onkeydown = (e) => {
     const selectedMark = active?.ink?.[selected];
+    if (selectedMark && !drag) {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        commit(active!.ink!.filter((_, i) => i !== selected));
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        duplicate(selected);
+        return;
+      }
+      if (e.key === 'F2' && selectedMark.tool === 'text') {
+        e.preventDefault();
+        beginTyping(selected);
+        return;
+      }
+    }
     if (selectedMark && !drag && !e.ctrlKey && !e.metaKey && ['+', '=', '-'].includes(e.key)) {
       e.preventDefault();
       const current = layout(selectedMark),
