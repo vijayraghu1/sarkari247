@@ -118,6 +118,64 @@
   display: block;
   cursor: crosshair;
 }
+#dc .dc-form-note {
+  padding: 14px 0 8px;
+  font-size: 14px;
+  text-align: center;
+}
+#dc .dc-paper-frame {
+  overflow: hidden;
+  margin: 12px auto;
+  box-shadow: 0 2px 12px #1a264424;
+}
+#dc .dc-paper {
+  position: relative;
+  transform-origin: 0 0;
+  background: white;
+  color: #152338;
+  font:
+    13px/1.3 Arial,
+    sans-serif;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  isolation: isolate;
+}
+#dc .dc-paper * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#dc .dc-paper .dc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+#dc .dc-static {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+#dc .dc-field {
+  display: flex;
+  align-items: center;
+}
+#dc .dc-field > div,
+#dc .dc-field div:has(> .dc-answer) {
+  flex: 1;
+}
+#dc .dc-answer {
+  display: block;
+  background: #eff5ff;
+  color: #132946;
+  border-bottom: 1px solid #87a5d3;
+  padding: 2px 4px;
+  white-space: pre-wrap;
+  min-height: 1.35em;
+  cursor: text;
+}
+#dc .dc-answer:hover {
+  background: #d5e6ff;
+}
 #dc-guide {
   position: absolute;
   border: 2px dashed #154fdb;

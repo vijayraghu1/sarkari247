@@ -307,7 +307,7 @@ export async function designChecks(page, origin, fit, accessibility, save = fals
     const streamOf = (s) =>
       repeated.context.register(repeated.context.flateStream(new TextEncoder().encode(s)));
     const tpl =
-      '<template><subform name="Form"><subform name="Line"><field name="Units"/><field name="Rate"/><field name="Amount"><calculate><script>Units * Rate</script></calculate></field></subform><field name="Grand"><calculate><script>Sum(Line[*].Amount)</script></calculate></field></subform></template>';
+      '<template><subform name="Form"><subform name="Line"><occur min="1" max="3"/><field name="Units"/><field name="Rate"/><field name="Amount"><calculate><script>Units * Rate</script></calculate></field></subform><field name="Grand"><calculate><script>Sum(Line[*].Amount)</script></calculate></field></subform></template>';
     const data =
       '<datasets><data><Form><Line><Units>2</Units><Rate>5</Rate></Line><Line><Units>3</Units><Rate>7</Rate></Line></Form></data></datasets>';
     repeated
@@ -332,5 +332,22 @@ export async function designChecks(page, origin, fit, accessibility, save = fals
     await el('calculations').waitFor({ timeout: 30000 });
     assert.equal(await el('field-6').inputValue(), '34');
     console.log('Repeated XFA rows and missing calculated nodes passed.');
+    await el('groups').getByText('Add row').click();
+    await el('field-9').waitFor();
+    assert(await el('groups').getByText('Add row').isDisabled());
+    assert(await el('download').isHidden());
+    await el('field-6').fill('2');
+    await el('field-7').fill('9');
+    assert.equal(await el('field-9').inputValue(), '52');
+    await el('save').click();
+    await el('download').waitFor({ timeout: 30000 });
+    await open(await PDFDocument.load(await download()), true);
+    await el('field-9').waitFor();
+    assert.equal(await el('field-9').inputValue(), '52');
+    page.once('dialog', (d) => d.accept());
+    await el('groups').getByText('Remove last row').click();
+    await el('field-9').waitFor({ state: 'detached' });
+    assert.equal(await el('field-6').inputValue(), '34');
+    console.log('Adding and removing repeatable subforms passed.');
   }
 }

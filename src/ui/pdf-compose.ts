@@ -12,9 +12,10 @@ const template = `
 <button id="dc-undo">Undo</button><button id="dc-redo">Redo</button>
 <button id="dc-close" aria-label="Close document editor">Close</button></header>
 <div class="dc-main">
-<section aria-label="Current PDF" class="dc-view">
+<section aria-label="Current PDF" class="dc-view" tabindex="0">
 <div class="dc-bar"><button id="dc-prev" aria-label="Previous preview page">←</button>
 <select id="dc-page" aria-label="Preview page"></select><span id="dc-count"></span><button id="dc-next" aria-label="Next preview page">→</button></div>
+<div id="dc-preview" hidden></div>
 <div class="dc-canvas"><img id="dc-img" alt="Applied PDF page"><div id="dc-guide" hidden></div></div>
 </section>
 <section class="dc-edit" aria-label="Layout controls">
@@ -24,6 +25,8 @@ const template = `
 <small>Detect and edit aligned body text across pages. Check reading order and fonts before downloading.</small>
 <label><input type="checkbox" id="dc-repeat" checked> Continue with the last body page design</label>
 <small>New pages repeat all fixed content including artwork, notes and headers. Check page numbers. Uncheck for plain pages.</small>
+<div class="dc-bar"><label>First page<input id="dc-first" type="number" min="1" value="1"></label>
+<label>Last page<input id="dc-last" type="number" min="1"></label></div>
 <button id="dc-analyze">Detect body text</button>
 <label>Body text<textarea id="dc-copy" rows="12" maxlength="60000" dir="auto" disabled></textarea></label>
 <p role="status" id="dc-fit"></p>
@@ -56,9 +59,9 @@ const template = `
 <p id="dc-summary" aria-live="polite"></p><button class="primary" id="dc-apply">Apply reflow</button>
 </div>
 <div id="dc-fields" hidden>
-<p id="dc-xfa" hidden>XFA data editor · The preview shows the fallback PDF. Check the saved answers and original template in an XFA reader.</p>
+<p id="dc-xfa" hidden>XFA form · Select a value in the preview to edit it here. Check the saved form in an XFA reader.</p>
 <p id="dc-calculations" role="status" hidden></p>
-<div id="dc-fill"><h3>Fill existing fields</h3><div id="dc-answers"></div>
+<div id="dc-fill"><h3>Fill existing fields</h3><div id="dc-groups"></div><div id="dc-answers"></div>
 <button class="primary" id="dc-save">Apply answers</button></div>
 <div id="dc-create"><h3>Add a fillable field</h3>
 <small>Choose a preview page and click where the field should start. Coordinates are measured in points from the top left.</small>
@@ -108,6 +111,8 @@ export async function composeDialog(
     dirty = false,
     answerDirty = false;
   let saved: ComposeResult | undefined, preview: AbortController | undefined;
+  let formView: ReturnType<typeof import('./pdf-xfa-view').formPreview> | undefined;
+  let visibleFields = new Map<number, boolean>();
   // Rebuild the latest layout from its pre-edit snapshot when the story grows or shrinks.
   let latest:
     | {
@@ -155,11 +160,16 @@ export async function composeDialog(
     dirty = true;
     download.hidden = true;
     btn('keep').hidden = true;
-    status('Apply changes to update the preview and download.');
+    status(
+      xfa
+        ? 'Apply answers to update the downloadable PDF.'
+        : 'Apply changes to update the preview and download.',
+    );
   }
+  const rowDrafts = new WeakSet<ComposeResult>();
   function ready() {
     dirty = answerDirty = false;
-    download.hidden = state === initial;
+    download.hidden = state === initial || rowDrafts.has(state);
     btn('keep').hidden = download.hidden || !!state.fields.length;
     btn('undo').disabled = !past.length;
     btn('redo').disabled = !future.length;
@@ -210,6 +220,27 @@ export async function composeDialog(
     if (img.src) URL.revokeObjectURL(img.src);
     img.hidden = true;
     guide();
+    if (xfa) {
+      const host = el('preview');
+      host.hidden = false;
+      picker.parentElement!.hidden = true;
+      formView?.close();
+      host.textContent = 'Preparing form preview…';
+      try {
+        const { formPreview } = await import('./pdf-xfa-view');
+        task.signal.throwIfAborted();
+        formView = formPreview(host, state, task.signal, (i) => {
+          const a = controls[i]!;
+          a.scrollIntoView({ block: 'center' });
+          a.focus({ preventScroll: true });
+        });
+        formView.update(valuesOfFields(), visibleFields);
+      } catch {
+        if (!task.signal.aborted)
+          host.textContent = 'Form layout unavailable. Use the answer panel.';
+      }
+      return;
+    }
     try {
       const result = await renderPdf(
         [state.file],
@@ -282,7 +313,7 @@ export async function composeDialog(
       }
       status('Checking text, images and page boundaries…');
       const { analyze } = await import('./pdf-preserve');
-      design = await analyze(state, signal);
+      design = await analyze(state, signal, num('first'), num('last'));
       lastDesign = state;
       input('copy').value = design.text;
       input('copy').disabled = false;
@@ -292,6 +323,12 @@ export async function composeDialog(
       status('Check the detected text before applying.');
       void show(design.first);
     });
+  for (const id of ['first', 'last'])
+    input(id).oninput = () => {
+      btn('reflow').disabled = true;
+      input('copy').disabled = true;
+      el('fit').textContent = 'Detect body text again to use this range.';
+    };
   input('repeat').onchange = () => {
     if (design) noteChange();
   };
@@ -305,6 +342,11 @@ export async function composeDialog(
         throw new Error('Detect body text again after changing the document.');
       status('Fitting text into the original layout…');
       const result = await design.apply(val('copy'), input('repeat').checked);
+      if (result === state) {
+        status('The detected text is unchanged.');
+        ready();
+        return;
+      }
       lastDesign = result;
       commit(result, design.first);
     });
@@ -318,9 +360,14 @@ export async function composeDialog(
     const engine = xfa?.formulas(state);
     const message = el('calculations');
     message.hidden = !engine;
-    if (!engine) return;
+    visibleFields = new Map();
+    if (!engine) {
+      formView?.update(valuesOfFields(), visibleFields);
+      return;
+    }
     try {
       const { result, hidden, failed } = engine.run(valuesOfFields());
+      visibleFields = hidden;
       for (const [i, a] of controls.entries()) {
         if (engine.calculated.has(i)) a.value = result[i]!;
         a.parentElement!.hidden = hidden.get(i) ?? false;
@@ -330,15 +377,49 @@ export async function composeDialog(
       message.textContent =
         'Local formulas active · ' +
         engine.calculated.size +
-        ' calculated fields. Review totals before saving.';
+        (engine.calculated.size === 1 ? ' calculated field.' : ' calculated fields.') +
+        ' Review totals before saving.';
       btn('save').disabled = false;
     } catch (e) {
       for (const i of engine.calculated.keys()) controls[i]!.value = '';
       message.textContent = (e as Error).message;
       btn('save').disabled = true;
     }
+    formView?.update(valuesOfFields(), visibleFields);
   }
   function answers() {
+    el('groups').replaceChildren();
+    if (xfa)
+      for (const [index, g] of xfa.repeats(state).entries()) {
+        const bar = document.createElement('div');
+        bar.className = 'dc-bar';
+        bar.append(g.name + ' · ' + g.count);
+        for (const add of [true, false]) {
+          const action = document.createElement('button');
+          action.textContent = add ? 'Add row' : 'Remove last row';
+          action.disabled = !(add ? g.canAdd : g.canRemove);
+          action.onclick = () =>
+            void run(async () => {
+              if (!add && !window.confirm('Remove the last ' + g.name + ' row and its answers?')) {
+                status('No rows removed.');
+                return;
+              }
+              const values = valuesOfFields();
+              const xml = xfa.updateXfa(state, values, { index, add });
+              const result = xfa.exposeXfa(
+                await runPdfTask(
+                  { composeFile: state.file, xfaEdit: { xml, answers: [], appearances: {} } },
+                  signal,
+                ),
+              );
+              rowDrafts.add(result);
+              commit(result, 0);
+              status('Row count updated. Check the values and apply answers before downloading.');
+            });
+          bar.append(action);
+        }
+        el('groups').append(bar);
+      }
     controls.length = 0;
     el('answers').replaceChildren();
     el('fill').hidden = !state.fields.length;
@@ -367,7 +448,7 @@ export async function composeDialog(
       a.disabled = !!computed || f.readOnly;
       a.required = f.required;
       a.onfocus = () => {
-        if (page !== f.page) void show(f.page);
+        if (!xfa && page !== f.page) void show(f.page);
       };
       a.oninput = () => {
         answerDirty = true;
@@ -387,8 +468,12 @@ export async function composeDialog(
     refreshFields();
   }
   function display(next: ComposeResult, n: number) {
+    formView?.close();
+    formView = undefined;
     state = next;
     if (state !== lastDesign) {
+      input('first').value = '1';
+      input('last').value = String(state.sizes.length);
       design = undefined;
       lastDesign = undefined;
       input('copy').value = '';
@@ -417,7 +502,13 @@ export async function composeDialog(
     status(
       state === initial
         ? 'Original PDF · Apply changes to preview them.'
-        : 'Applied · ' + next.sizes.length + ' pages · ' + next.fields.length + ' fillable fields',
+        : 'Applied · ' +
+            (xfa
+              ? 'XFA form'
+              : next.sizes.length + (next.sizes.length === 1 ? ' page' : ' pages')) +
+            (next.fields.length
+              ? ' · ' + next.fields.length + (next.fields.length === 1 ? ' field' : ' fields')
+              : ''),
     );
   }
   function commit(result: ComposeResult, n: number) {
@@ -1020,6 +1111,7 @@ export async function composeDialog(
     return saved;
   } finally {
     preview?.abort();
+    formView?.close();
     window.clearTimeout(timer);
     if (img.src) URL.revokeObjectURL(img.src);
     if (download.href) URL.revokeObjectURL(download.href);

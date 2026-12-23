@@ -318,7 +318,7 @@ for (const path of assets) {
     assert(gzipSync(data).length < 370000, 'On-demand document fonts exceed 370 KB');
   } else if (/^_astro\/pdf-font\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 2000, 'On-demand PDF text shaping exceeds 2 KB');
-  } else if (/^_astro\/pdf-(tables|preserve|xfa)\.[\w-]+\.js$/.test(path)) {
+  } else if (/^_astro\/pdf-(tables|preserve|xfa|xfa-view)\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 7000, 'On-demand document module exceeds 7 KB');
   } else if (/^_astro\/pdf-flow\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 3000, 'On-demand flow engine exceeds 3 KB');

@@ -46,8 +46,21 @@ function family(slot: Slot) {
   );
 }
 
-export async function analyze(source: ComposeResult, signal: AbortSignal) {
-  const { slots } = await story({ story: source.file }, signal);
+export async function analyze(
+  source: ComposeResult,
+  signal: AbortSignal,
+  from = 1,
+  to = source.sizes.length,
+) {
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 1 ||
+    from > to ||
+    to > source.sizes.length
+  )
+    throw new Error('Check the page range for Keep design.');
+  const { slots } = await story({ story: source.file, range: { from, to } }, signal);
   if (!slots.length)
     throw new Error(
       'No compatible body lines found. Use standard Reflow or recognize a scan with OCR.',
@@ -76,6 +89,7 @@ export async function analyze(source: ComposeResult, signal: AbortSignal) {
       ' pages. Excluded regions remain unchanged.',
     template: slots.at(-1)!.page,
     async apply(value: string, reuse: boolean) {
+      if (value === text) return source;
       const { lines, copies, overflow } = flowBody(
         slots,
         value,

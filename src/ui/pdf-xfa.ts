@@ -218,17 +218,79 @@ function bindings(meta: ComposeResult) {
     throw new Error('This PDF has unmapped AcroForm and XFA fields. Use an XFA reader.');
   return { nodes, xml, specs, template, targets };
 }
+// Only repeat named, flat data groups explicitly declared by the template.
+// Hybrid fields have fixed page widgets, so their structure stays locked.
+function repeatable(template: Document, xml: Document, nodes: (Element | undefined)[]) {
+  const groups = [];
+  const data = Array.from(xml.getElementsByTagNameNS('*', 'datasets')[0]!.children).find(
+    (n) => n.localName === 'data',
+  )!;
+  const occurrences = template.getElementsByTagNameNS('*', 'occur');
+  if (occurrences.length > 250) return [];
+  for (const occur of Array.from(occurrences)) {
+    const form = occur.parentElement,
+      name = form?.getAttribute('name');
+    const maximum = Number(occur.getAttribute('max') ?? '1');
+    if (!form || form.localName !== 'subform' || !name || !(maximum === -1 || maximum > 1))
+      continue;
+    const rows = Array.from(data.getElementsByTagNameNS('*', name));
+    const first = rows[0],
+      last = rows.at(-1);
+    if (!first || !last || !first.children.length || first.children.length > 30) continue;
+    const keys = Array.from(first.children, (c) => c.localName);
+    if (
+      rows.some(
+        (r) =>
+          r.parentElement !== first.parentElement ||
+          r.children.length !== keys.length ||
+          Array.from(r.children).some(
+            (c, i) => c.children.length || c.localName !== keys[i] || !nodes.includes(c),
+          ),
+      )
+    )
+      continue;
+    const definitions = Array.from(form.children).filter((c) => c.localName === 'field');
+    if (keys.some((key) => !definitions.some((f) => f.getAttribute('name') === key))) continue;
+    const min = Math.max(1, Number(occur.getAttribute('min') ?? '1'));
+    const max = Math.min(100, maximum === -1 ? 100 : maximum);
+    groups.push({
+      name,
+      count: rows.length,
+      canAdd: rows.length < max && nodes.length + keys.length <= 250,
+      canRemove: rows.length > min,
+      last,
+    });
+  }
+  return groups;
+}
+type Group = Omit<ReturnType<typeof repeatable>[number], 'last'>;
+const groups = new WeakMap<ComposeResult, Group[]>();
+export const repeats = (meta: ComposeResult) => groups.get(meta) ?? [];
 export function exposeXfa(meta: ComposeResult) {
   if (meta.xfa) {
-    const { specs, template, targets, nodes } = bindings(meta);
+    const { specs, template, targets, nodes, xml } = bindings(meta);
+    if (!meta.xfa.widgets)
+      groups.set(
+        meta,
+        repeatable(template, xml, nodes).map(({ name, count, canAdd, canRemove }) => ({
+          name,
+          count,
+          canAdd,
+          canRemove,
+        })),
+      );
     const engine = fieldRules(template, targets, specs, nodes);
     if (engine) engines.set(meta, engine);
     meta.fields = specs;
   }
   return meta;
 }
-export function updateXfa(meta: ComposeResult, values: string[]) {
-  const { nodes, xml } = bindings(meta);
+export function updateXfa(
+  meta: ComposeResult,
+  values: string[],
+  change?: { index: number; add: boolean },
+) {
+  const { nodes, xml, template } = bindings(meta);
   const computed = formulas(meta);
   if (computed) {
     const { result, failed } = computed.run(values);
@@ -261,5 +323,17 @@ export function updateXfa(meta: ComposeResult, values: string[]) {
               ? '1'
               : '0';
   });
+  if (change) {
+    const group = repeatable(template, xml, nodes)[change.index];
+    if (meta.xfa?.widgets || !group || !(change.add ? group.canAdd : group.canRemove))
+      throw new Error('This form does not allow the requested row count.');
+    const row = group.last;
+    if (change.add) {
+      const next = xml.createElementNS(row.namespaceURI, row.localName);
+      for (const child of Array.from(row.children))
+        next.append(xml.createElementNS(child.namespaceURI, child.localName));
+      row.after(next);
+    } else row.remove();
+  }
   return new XMLSerializer().serializeToString(xml);
 }

@@ -4,6 +4,38 @@ import { zipSync } from 'fflate';
 import { imageScale, imageName } from '../core/page-image';
 import { revisedPages, type Sheet, type ScanWord } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
+// Only the form desk requests XFA. Return layout data, never install the
+// document's attributes, links or event handlers in the browsing context.
+export async function xfaLayouts(file: File, signal: AbortSignal) {
+  const data = await file.arrayBuffer();
+  signal.throwIfAborted();
+  const task = getDocument({
+    data,
+    enableXfa: true,
+    disableWorkerRendering: true,
+    disableFontFace: true,
+    useWasm: false,
+    stopAtErrors: true,
+  });
+  const stop = () => void task.destroy();
+  const timer = setTimeout(stop, 20000);
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    const pdf = await task.promise;
+    const pages: unknown[] = [];
+    if (pdf.isPureXfa && pdf.numPages <= 300) {
+      for (let i = 1; i <= pdf.numPages; i++) {
+        signal.throwIfAborted();
+        pages.push(await (await pdf.getPage(i)).getXfa());
+      }
+    }
+    return pages;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+    await task.destroy();
+  }
+}
 // Verify with a second implementation. Never offer a file that opens without a prompt.
 export async function verifyProtected(
   blob: Blob,

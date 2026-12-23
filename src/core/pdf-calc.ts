@@ -51,6 +51,16 @@ function binary(op: string, a: Value, b: Value): Value {
   }
 }
 function call(fn: string, args: Value[]): Value {
+  if (fn === 'fixed') {
+    const digits = number(args[1]!);
+    if (!Number.isInteger(digits) || digits < 0 || digits > 12) return invalid();
+    return checked(number(args[0]!)).toFixed(digits);
+  }
+  if (fn === 'parsefloat') return checked(parseFloat(String(args[0])));
+  if (fn === 'parseint') {
+    if (args.length > 1 && number(args[1]!) !== 10) return invalid();
+    return checked(parseInt(String(args[0]), 10));
+  }
   if (fn === 'count') return args.filter((x) => x !== '').length;
   if (fn === 'concat') {
     const s = args.join('');
@@ -142,7 +152,8 @@ export function expression(raw: string): Expression {
     if (!/^[\p{L}_$]/u.test(t)) return invalid();
     if (t === 'true' || t === 'false') return () => t === 'true';
     if (take('(')) {
-      const fn = t.toLowerCase().replace(/^math\./, '');
+      const fixed = t.endsWith('.toFixed');
+      const fn = fixed ? 'fixed' : t.toLowerCase().replace(/^math\./, '');
       if (
         ![
           'abs',
@@ -157,10 +168,14 @@ export function expression(raw: string): Expression {
           'floor',
           'if',
           'concat',
+          'fixed',
+          'parsefloat',
+          'parseint',
         ].includes(fn)
       )
         return invalid();
       const args: Expression[] = [];
+      if (fixed) args.push((read) => read(t.slice(0, -8))[0]!);
       const lists = new Map<number, string>();
       do {
         const arg = tokens[pos];
@@ -183,7 +198,9 @@ export function expression(raw: string): Expression {
         return (read) => (number(args[0]!(read)) ? yes(read) : no(read));
       }
       if (
-        (['abs', 'number', 'ceil', 'floor'].includes(fn) && args.length !== 1) ||
+        (['abs', 'number', 'ceil', 'floor', 'parsefloat'].includes(fn) && args.length !== 1) ||
+        (fn === 'fixed' && args.length !== 2) ||
+        (fn === 'parseint' && args.length > 2) ||
         (fn === 'round' && args.length > 2)
       )
         invalid();
@@ -194,6 +211,7 @@ export function expression(raw: string): Expression {
         );
     }
     if (t.includes('[*]')) return invalid();
+    if (t.endsWith('.length')) return (read) => String(read(t.slice(0, -7))[0]!).length;
     return (read) => read(t)[0]!;
   }
   function parse(level = 0): Expression {
@@ -225,6 +243,85 @@ export function expression(raw: string): Expression {
   return result;
 }
 
+// Local declarations and terminal branches compile to the same bounded
+// arithmetic interpreter. No eval, function construction or ambient globals.
+export function fieldProgram(raw: string): Expression {
+  if (raw.length > 2048) return invalid();
+  if (!/^\s*(?:let\b|var\b|const\b|if\s*\()/i.test(raw)) return expression(raw);
+  let pos = 0;
+  function skip() {
+    while (pos < raw.length && /\s/.test(raw[pos]!)) pos++;
+  }
+  function take(s: string) {
+    skip();
+    if (!raw.startsWith(s, pos)) return false;
+    pos += s.length;
+    return true;
+  }
+  function until(end: string) {
+    const start = pos;
+    let quote = '',
+      depth = 0;
+    while (pos < raw.length) {
+      const c = raw[pos]!;
+      if (quote) {
+        if (c === quote) quote = '';
+      } else if (c === '"' || c === "'") quote = c;
+      else if (depth === 0 && (c === end || c === '}')) break;
+      else if (c === '(') depth++;
+      else if (c === ')') depth--;
+      pos++;
+    }
+    if (quote || depth !== 0) return invalid();
+    return raw.slice(start, pos).trim();
+  }
+  // FormCalc uses "if (...) then ... endif" without statement blocks.
+  if (/^\s*if\b/i.test(raw) && /\bthen\b/i.test(raw)) return expression(raw);
+  type Env = Map<string, Value>;
+  type Execute = (get: Read, env: Env) => Value;
+  function block(depth: number, braced: boolean): Execute {
+    if (depth > 8) return invalid();
+    const locals: { key: string; fn: Expression }[] = [];
+    skip();
+    while (pos < raw.length) {
+      const decl = /^(?:let|var|const)\s+([a-zA-Z_]\w*)\s*=(?!=)/.exec(raw.slice(pos));
+      if (!decl) break;
+      if (
+        locals.length >= 16 ||
+        ['this', 'constructor', 'prototype', '__proto__'].includes(decl[1]!)
+      )
+        return invalid();
+      pos += decl[0].length;
+      locals.push({ key: decl[1]!, fn: expression(until(';')) });
+      if (!take(';')) return invalid();
+      skip();
+    }
+    let run: Execute;
+    if (take('if')) {
+      if (!take('(')) return invalid();
+      const test = expression(until(')'));
+      if (!take(')') || !take('{')) return invalid();
+      const yes = block(depth + 1, true);
+      if (!take('else') || !take('{')) return invalid();
+      const no = block(depth + 1, true);
+      run = (get, env) => (number(test(get)) ? yes(get, env) : no(get, env));
+    } else {
+      const value = expression(until(';'));
+      run = (get) => value(get);
+    }
+    take(';');
+    if (braced && !take('}')) return invalid();
+    return (get, env) => {
+      const lookup: Read = (name) => (env.has(name) ? [env.get(name)!] : get(name));
+      for (const { key, fn } of locals) env.set(key, fn(lookup));
+      return run(lookup, env);
+    };
+  }
+  const execute = block(0, false);
+  skip();
+  if (pos !== raw.length) return invalid();
+  return (get) => execute(get, new Map());
+}
 export type Formula = {
   index: number;
   kind: 'calculate' | 'validate' | 'presence';
@@ -232,7 +329,7 @@ export type Formula = {
 };
 export function calculator(names: string[], rules: Formula[], groups: unknown[] = []) {
   if (rules.length > 250 || rules.reduce((s, r) => s + r.source.length, 0) > 32000) invalid();
-  const steps = rules.map((r) => ({ ...r, run: expression(r.source) }));
+  const steps = rules.map((r) => ({ ...r, run: fieldProgram(r.source) }));
   const calculated = new Map(steps.filter((s) => s.kind === 'calculate').map((s) => [s.index, s]));
   if (calculated.size !== steps.filter((s) => s.kind === 'calculate').length) invalid();
   const refs = new Map<string, number[]>();
@@ -258,7 +355,10 @@ export function calculator(names: string[], rules: Formula[], groups: unknown[] 
       let budget = 20000;
       function reader(owner: number): Read {
         return (name) => {
-          if (name === 'this.rawValue' || name === '$') return [result[owner]!];
+          if (name === 'this.rawValue' || name === '$') {
+            if (pending.has(owner)) throw new Error('The XFA calculation refers to itself.');
+            return [result[owner]!];
+          }
           let ids = resolve(name);
           if (!name.includes('[*]') && ids.length !== 1) {
             ids = ids.filter((i) => groups[owner] != null && groups[i] === groups[owner]);

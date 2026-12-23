@@ -319,7 +319,7 @@ export const guides = [
       'Review the preview and download your PDF. In Forms, apply your answers first. New fields stay fillable. Use Save PDF for ordinary page edits.',
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
-    'Use up to 300 pages and 30 MB. Keep design repeats fixed content on continuation pages. Review page numbers and merged cells. Replace rebuilds whole pages and drops their artwork. XFA supports local field calculations, validation and conditional visibility. Full dynamic rendering, arbitrary scripts and signed forms are unsupported. Whiteout is not secure redaction. Drawn signatures have no certificate.',
+    'Use up to 300 pages and 30 MB. Keep design repeats fixed content on continuation pages. Review reading order, page numbers and merged cells. Replace rebuilds whole pages and drops their artwork. XFA previews support selected dynamic layouts, local formulas and repeating rows. Check simplified previews in an XFA reader. Arbitrary scripts and signed forms are unsupported. Whiteout is not secure redaction. Drawn signatures have no certificate.',
     ['T28', 'T08', 'T23', 'T22'],
   ),
   tool(

@@ -50,6 +50,7 @@ export async function originalLayout(r: WrappedPdfiumModule, job: StoryJob): Pro
     r.FPDF_CloseDocument(from);
   }
   for (const [p, original] of originals.entries()) {
+    if (job.range && (p < job.range.from - 1 || p >= job.range.to)) continue;
     const box = original.getCropBox();
     if (original.getRotation().angle || box.x || box.y) continue;
     const changes = job.slots?.filter((l) => l.page === p && l.replacement !== l.text);
@@ -72,7 +73,16 @@ export async function originalLayout(r: WrappedPdfiumModule, job: StoryJob): Pro
         const obj = r.FPDFPage_GetObject(page, i),
           kind = r.FPDFPageObj_GetType(obj);
         if (kind !== 1) {
-          if (kind === 2 || kind === 3 || kind === 5) art.push(bounds(obj));
+          if (kind === 2 || kind === 3 || kind === 5) {
+            const rect = bounds(obj);
+            const backdrop =
+              kind === 2 &&
+              r.FPDFPath_CountSegments(obj) <= 5 &&
+              r.FPDFPath_GetDrawMode(obj, buf, buf + 4) &&
+              m.HEAPU32[buf / 4] !== 0 &&
+              !m.HEAPU32[buf / 4 + 1];
+            art.push(backdrop ? { ...rect, backgroundId: i } : rect);
+          }
           continue;
         }
         if (r.FPDFTextObj_GetTextRenderMode(obj) !== 0) continue;
@@ -146,7 +156,11 @@ export async function originalLayout(r: WrappedPdfiumModule, job: StoryJob): Pro
           continue;
         }
       }
-      for (const l of changes.sort((a, b) => b.id - a.id)) {
+      const edits = changes.flatMap((l) => [
+        l,
+        ...(l.fragments ?? []).map((id) => ({ ...l, id, replacement: '', script: undefined })),
+      ]);
+      for (const l of edits.sort((a, b) => b.id - a.id)) {
         const obj = r.FPDFPage_GetObject(page, l.id);
         requireOk(obj && r.FPDFPageObj_GetType(obj) === 1);
         const line = l.replacement!;

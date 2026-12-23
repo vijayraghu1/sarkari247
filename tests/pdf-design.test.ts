@@ -4,7 +4,22 @@ import { detectTables, combineTables } from '../src/core/pdf-tables';
 import { selectBody, flowBody, type Slot } from '../src/core/pdf-preserve';
 import { compose } from '../src/core/pdf-compose';
 import { openForm, openStatic } from '../src/core/pdf-edit';
-import { calculator, expression } from '../src/core/pdf-calc';
+import { calculator, expression, fieldProgram } from '../src/core/pdf-calc';
+it('interprets local XFA statements without running arbitrary document code', () => {
+  const fn = fieldProgram(
+    'const s = parseFloat(Price.rawValue) * Qty.rawValue; if (s >= 50) { let discounted = s * .9; this.rawValue = discounted.toFixed(2); } else { this.rawValue = s.toFixed(2); }',
+  );
+  expect(fn((name) => [name === 'Qty.rawValue' ? 3 : 20])).toBe('54.00');
+  expect(fn((name) => [name === 'Qty.rawValue' ? 1 : 20])).toBe('20.00');
+  for (const s of [
+    'let x=1; while(true) {}',
+    'const t=1; this.rawValue = t; fetch("url")',
+    'if (true) {return 1;} else {eval("code");}',
+    'let a = globalThis.alert(1); return a;',
+    'var x=0; return x.constructor("code")()',
+  ])
+    expect(() => fieldProgram(s)).toThrow();
+});
 import { paginate } from '../src/core/pdf-flow';
 
 it('calculates dependent XFA totals and rejects invalid values, cycles and unsupported scripts', () => {

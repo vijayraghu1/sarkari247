@@ -31,6 +31,7 @@ import { typingChecks } from './pdf-typing.mjs';
 import { languageChecks } from './pdf-languages.mjs';
 import { documentChecks } from './pdf-compose.mjs';
 import { designChecks } from './pdf-design.mjs';
+import { advancedChecks } from './pdf-advanced.mjs';
 import { paragraphChecks, expandedOcrChecks } from './pdf-paragraph.mjs';
 import { correctionChecks } from './pdf-corrections.mjs';
 import { moveChecks } from './move-marks.mjs';
@@ -112,6 +113,7 @@ try {
   await paragraphChecks(page, origin, fit, accessibility);
   await documentChecks(page, origin, fit, accessibility);
   await designChecks(page, origin, fit, accessibility);
+  await advancedChecks(page, origin, fit, accessibility);
   await expandedOcrChecks(page, origin, fit, accessibility);
   await correctionChecks(page, origin, fit, accessibility);
   await wordChecks(page, origin, fit, accessibility);

@@ -11,17 +11,60 @@ export type Slot = {
   color: string;
   text: string;
   replacement?: string;
+  fragments?: number[];
   script?: ScriptLine;
 };
-export type StoryJob = { story: File; slots?: Slot[]; repeat?: { page: number; count: number } };
+export type StoryJob = {
+  story: File;
+  slots?: Slot[];
+  repeat?: { page: number; count: number };
+  range?: { from: number; to: number };
+};
 export type StoryResult = { slots: Slot[]; output?: File };
 
+// Join word and glyph objects only within a baseline and a single style.
+function joinLines(page: Slot[]) {
+  const bands: Slot[][] = [];
+  for (const l of [...page].sort((a, b) => b.y - a.y)) {
+    const last = bands.at(-1);
+    if (last && Math.abs(last[0]!.y - l.y) < 0.5) last.push(l);
+    else bands.push([l]);
+  }
+  const result: Slot[] = [];
+  for (const band of bands) {
+    let prev: Slot | undefined;
+    for (const l of band.sort((a, b) => a.x - b.x)) {
+      const gap = prev ? l.x - prev.x - prev.width : Infinity;
+      if (
+        prev &&
+        gap > -0.18 * l.size &&
+        gap < 0.72 * l.size &&
+        prev.family === l.family &&
+        prev.color === l.color &&
+        Math.abs(prev.size - l.size) < 0.15 &&
+        prev.text.length + l.text.length < 250
+      ) {
+        prev.text +=
+          (gap > 0.19 * l.size && !/\s$/.test(prev.text) && !/^\s/.test(l.text) ? ' ' : '') +
+          l.text;
+        prev.width = l.x + l.width - prev.x;
+        (prev.fragments ??= []).push(l.id);
+      } else {
+        prev = { ...l };
+        result.push(prev);
+      }
+    }
+  }
+  return result;
+}
 export function selectBody(
   page: Slot[],
   width: number,
   height: number,
-  art: { left: number; bottom: number; right: number; top: number }[],
+  art: { left: number; bottom: number; right: number; top: number; backgroundId?: number }[],
 ) {
+  if (page.length > 4000) return [];
+  page = joinLines(page);
   // Use aligned, similarly styled runs. Isolated headings, stamps, captions and page numbers stay fixed.
   const candidates = page.filter(
     (l) =>
@@ -83,6 +126,14 @@ export function selectBody(
       group.some((l) =>
         art.some(
           (b) =>
+            !(
+              b.backgroundId !== undefined &&
+              b.backgroundId < l.id &&
+              b.left <= l.x - 2 &&
+              b.right >= right + 2 &&
+              b.top >= l.y + l.size &&
+              b.bottom <= l.y - l.size * 0.25
+            ) &&
             b.left < right &&
             b.right > l.x &&
             b.bottom < l.y + l.size * 0.72 &&
