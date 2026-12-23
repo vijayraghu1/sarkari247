@@ -185,12 +185,15 @@ export async function openStatic(file: Blob) {
   inspect(doc);
   return doc;
 }
-export async function openForm(file: Blob) {
+export async function openForm(file: Blob, onXfa?: (doc: PDFDocument, form: PDFDict) => void) {
   if (!file.size || file.size > 30000000) throw new Error('Choose a PDF up to 30 MB.');
   const doc = await readDocument(file);
   const acro = doc.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
-  if (acro?.has(PDFName.of('XFA')))
-    throw new Error('This PDF uses XFA. Choose a standard AcroForm PDF.');
+  if (acro?.has(PDFName.of('XFA'))) {
+    if (!onXfa)
+      throw new Error('This PDF uses XFA. Open it in PDF Editor for supported XFA data fields.');
+    onXfa(doc, acro);
+  }
   try {
     inspect(doc, false, undefined, true);
   } catch (e) {

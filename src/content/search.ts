@@ -312,14 +312,14 @@ export const guides = [
     'pdf-editor',
     'PDF Editor & Annotation',
     'Free PDF Editor – Edit Text, Images & Annotate',
-    'Edit PDF text, reflow paragraphs across pages, build tables, add fillable fields and annotate on your device. Supports Hindi and multilingual OCR.',
+    'Edit PDF text, reflow it across pages, detect tables and fill AcroForms or supported XFA datasets on your device. Includes Hindi and multilingual OCR.',
     [
       'Choose a PDF. A supported interactive form opens in Forms. For other PDFs, select a page to edit, draw, sign or correct OCR text.',
-      'In Add paragraph, use Continue across pages for longer text. Or choose Reflow, tables & forms to read a page range or paste spreadsheet cells. Choose where to place the layout and apply.',
+      'Open Reflow, tables & forms. Choose Keep design to edit detected body text across the document. For a table, choose Table and Read pages. Select the OCR language for scans and check the cells.',
       'Review the preview and download your PDF. In Forms, apply your answers first. New fields stay fillable. Use Save PDF for ordinary page edits.',
     ],
     'Highlight a deadline on page 1, then choose page 2 and draw a box around a reference number. Both marks are saved in the same PDF.',
-    'Use up to 300 pages and 30 MB. Replacing a range rebuilds whole pages from text or table cells and drops other artwork on those pages. Review imported columns. Forms require standard unsigned AcroForms without scripts. Whiteout is not secure redaction. Drawn signatures have no certificate.',
+    'Use up to 300 pages and 30 MB. Keep design reuses supported text lines and adds plain pages for overflow. Replace rebuilds whole pages and drops their artwork. Review detected text and cells. XFA editing updates existing data only. Dynamic layouts, scripts and signed forms are unsupported. Whiteout is not secure redaction. Drawn signatures have no certificate.',
     ['T28', 'T08', 'T23', 'T22'],
   ),
   tool(

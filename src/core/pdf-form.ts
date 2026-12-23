@@ -130,6 +130,16 @@ export async function fillForm({
   const count = doc.getPageCount();
   const { fields, specs } = fieldsOf(doc);
   if (!answers) return { count, fields: specs };
+  await writeAnswers(doc, { fields, specs }, answers, appearances);
+  const form = doc.getForm();
+  return saveForm(doc, form, !!flat, count, specs, answers);
+}
+export async function writeAnswers(
+  doc: PDFDocument,
+  { fields, specs }: ReturnType<typeof fieldsOf>,
+  answers: string[],
+  appearances?: Record<number, Blob>,
+) {
   if (!fields.length || answers.length !== fields.length)
     throw new Error('Choose a PDF with fillable fields.');
   for (const [i, f] of fields.entries()) {
@@ -163,6 +173,15 @@ export async function fillForm({
   } catch {
     throw new Error('This PDF cannot display a selected value. Check the text and field fonts.');
   }
+}
+async function saveForm(
+  doc: PDFDocument,
+  form: ReturnType<PDFDocument['getForm']>,
+  flat: boolean,
+  count: number,
+  specs: FormField[],
+  answers: string[],
+): Promise<FormResult> {
   let output = doc;
   if (flat) {
     form.flatten({ updateFieldAppearances: false });

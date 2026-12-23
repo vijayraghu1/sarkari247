@@ -15,6 +15,7 @@ export async function recognize(
   language: string,
   signal: AbortSignal,
   note: (message: string) => void,
+  table = false,
 ) {
   signal.throwIfAborted();
   if (!/^(?:hin\+eng|[a-z]{3}(?:_[a-z]{3,4})?)$/.test(language))
@@ -74,7 +75,7 @@ export async function recognize(
         'Could not load the selected OCR language. Connect to the internet for extra languages and retry.',
       );
     });
-    await ask({ models });
+    await ask({ models, table });
     await renderPdf(
       files,
       pages,
@@ -90,6 +91,7 @@ export async function recognize(
         for (let j = 0; j < pixels.length; j++)
           pixels[j] = (77 * rgba[j * 4]! + 150 * rgba[j * 4 + 1]! + 29 * rgba[j * 4 + 2]!) >> 8;
         canvas.width = canvas.height = 0;
+        if (table) (await import('../core/pdf-tables')).removeGrid(pixels, width, height);
         const { text, score, words } = await ask({ pixels, width, height }, [pixels.buffer]);
         if ((total += text.length) > 3000000) throw new Error('Extract fewer pages at once.');
         positions[i] = words;

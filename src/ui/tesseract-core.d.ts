@@ -7,9 +7,11 @@ declare module 'tesseract.js-core/tesseract-core-lstm.wasm.js' {
     GetUTF8Text(): string;
     MeanTextConf(): number;
     Clear(): void;
+    SetPageSegMode(mode: number): void;
   }
   export default function create(options: { TesseractProgress: () => void }): Promise<{
     TessBaseAPI: new () => Api;
+    PSM_SPARSE_TEXT: number;
     FS: { writeFile(path: string, data: Uint8Array): void; unlink(path: string): void };
     HEAPU8: Uint8Array;
     _malloc(n: number): number;

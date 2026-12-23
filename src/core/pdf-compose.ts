@@ -1,6 +1,7 @@
 import { PDFDocument, PDFName, PDFDict, PDFHexString, rgb, StandardFonts } from 'pdf-lib';
 import { openForm, openStatic } from './pdf-edit';
-import { fieldsOf, type FormField } from './pdf-form';
+import { fieldsOf, writeAnswers, type FormField } from './pdf-form';
+import { detachXfa } from './pdf-xfa';
 import { drawScript } from './pdf-script';
 import type { Section } from './pdf-flow';
 
@@ -15,8 +16,14 @@ export type Widget = {
   w: number;
   h: number;
 };
-export type ComposeJob = { composeFile: File; section?: Section; widget?: Widget };
+export type ComposeJob = {
+  composeFile: File;
+  section?: Section;
+  widget?: Widget;
+  xfaEdit?: { xml: string; answers: string[]; appearances: Record<number, Blob> };
+};
 export type ComposeResult = {
+  xfa?: { xml: string; template: string; widgets: number };
   file: File;
   fields: FormField[];
   sizes: { width: number; height: number; rotated: boolean }[];
@@ -172,8 +179,39 @@ function addSection(doc: PDFDocument, section: Section) {
 }
 
 export async function compose(job: ComposeJob): Promise<ComposeResult> {
-  const doc = await openForm(job.composeFile);
+  let packet: ReturnType<typeof detachXfa> | undefined;
+  const doc = await openForm(job.composeFile, (source, form) => {
+    packet = detachXfa(source, form);
+  });
   const before = inspect(doc, job.composeFile);
+  if (packet) {
+    if (job.section || job.widget)
+      throw new Error('This PDF uses XFA. Only form answers can be changed.');
+    const update = job.xfaEdit;
+    if (!update)
+      return {
+        ...before,
+        xfa: { xml: packet.xml, template: packet.template, widgets: before.fields.length },
+      };
+    if (before.fields.length)
+      await writeAnswers(doc, fieldsOf(doc), update.answers, update.appearances);
+    packet.restore(update.xml);
+    const bytes = await doc.save({ updateFieldAppearances: false, objectsPerTick: Infinity });
+    const after = await compose({
+      composeFile: new File([new Uint8Array(bytes)], 'filled-xfa.pdf', { type: 'application/pdf' }),
+    });
+    if (
+      after.xfa?.xml !== update.xml ||
+      after.sizes.length !== before.sizes.length ||
+      after.fields.length !== before.fields.length ||
+      after.fields.some(
+        (f, i) => f.value !== update.answers[i] || f.name !== before.fields[i]!.name,
+      )
+    )
+      throw new Error('Output verification failed. Check the XFA fields.');
+    return after;
+  }
+  if (job.xfaEdit) throw new Error('Choose an XFA PDF.');
   if (!job.section && !job.widget) return before;
   if (job.section) addSection(doc, job.section);
   if (job.widget) addField(doc, job.widget);

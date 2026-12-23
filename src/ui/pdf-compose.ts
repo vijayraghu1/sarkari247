@@ -18,7 +18,15 @@ const template = `
 <div class="dc-canvas"><img id="dc-img" alt="Applied PDF page"><div id="dc-guide" hidden></div></div>
 </section>
 <section class="dc-edit" aria-label="Layout controls">
-<div class="dc-bar"><button id="dc-flow">Reflow</button><button id="dc-table">Table</button><button id="dc-form">Forms</button></div>
+<div class="dc-bar"><button id="dc-flow">Reflow</button><button id="dc-design">Keep design</button><button id="dc-table">Table</button><button id="dc-form">Forms</button></div>
+<div id="dc-preserve" hidden>
+<h3>Reflow the whole document</h3>
+<small>Detect aligned body lines across pages. Edit the text below and check the result. Other page objects stay in place. Extra text continues on plain pages. Review reading order and fonts.</small>
+<button id="dc-analyze">Detect body text</button>
+<label>Body text<textarea id="dc-copy" rows="12" maxlength="60000" dir="auto" disabled></textarea></label>
+<p role="status" id="dc-fit"></p>
+<button class="primary" id="dc-reflow" disabled>Apply to document</button>
+</div>
 <div id="dc-print">
 <div class="dc-bar"><label>From page<input id="dc-start" type="number" min="1"></label>
 <label>To page<input id="dc-end" type="number" min="1"></label><button id="dc-load">Read pages</button></div>
@@ -26,6 +34,8 @@ const template = `
 <div id="dc-story"><label>Text across pages<textarea dir="auto" id="dc-body" rows="8" maxlength="60000" placeholder="Paste text here or choose Read pages"></textarea></label>
 <button id="dc-join">Join soft line breaks</button></div>
 <div id="dc-grid" hidden>
+<label>Detect tables <select id="dc-detect"><option value="">Selectable text and grid lines</option></select></label>
+<label id="dc-pickLabel" hidden>Detected tables<select id="dc-pick"></select></label>
 <div class="dc-scroll" id="dc-cells"></div>
 <div class="dc-bar"><button id="dc-row">+ Row</button><button id="dc-col">+ Column</button><button id="dc-dropRow">Delete row</button><button id="dc-dropCol">Delete column</button></div>
 <div class="dc-bar"><button id="dc-up">Row ↑</button><button id="dc-down">Row ↓</button><button id="dc-left">Column ←</button><button id="dc-right">Column →</button></div>
@@ -44,9 +54,10 @@ const template = `
 <p id="dc-summary" aria-live="polite"></p><button class="primary" id="dc-apply">Apply reflow</button>
 </div>
 <div id="dc-fields" hidden>
+<p id="dc-xfa" hidden>XFA data editor · Edit the saved answers below. The page preview shows the fallback PDF, which may be blank or out of date. Confirm the downloaded copy in an XFA reader. Scripts and calculations do not run.</p>
 <div id="dc-fill"><h3>Fill existing fields</h3><div id="dc-answers"></div>
 <button class="primary" id="dc-save">Apply answers</button></div>
-<h3>Add a fillable field</h3>
+<div id="dc-create"><h3>Add a fillable field</h3>
 <small>Choose a preview page and click where the field should start. Coordinates are measured in points from the top left.</small>
 <div class="dc-bar"><label>Field type<select id="dc-kind"><option value="text">Short text</option><option value="multiline">Long text</option><option value="check">Checkbox</option><option value="choice">Dropdown</option><option value="radio">Radio group</option></select></label>
 <label>Name and tooltip<input id="dc-name" maxlength="80" placeholder="Full name" autocomplete="off"></label></div>
@@ -56,6 +67,7 @@ const template = `
 </div><label><input id="dc-required" type="checkbox"> Required</label>
 <button id="dc-add" class="primary">Add field</button>
 <small>Fields stay interactive. Labels for radio options and dropdown choices use standard English characters. Required fields may be left empty when creating a template.</small>
+</div>
 </div>
 </section></div>
 <div class="dc-footer"><span id="dc-note" role="status"></span><button id="dc-keep">Continue editing</button><a class="primary" id="dc-download" hidden download="edited.pdf">Download PDF</a></div>`;
@@ -67,6 +79,8 @@ export async function composeDialog(
   text = '',
 ) {
   await localFonts();
+  const xfa = initial.xfa ? await import('./pdf-xfa') : undefined;
+  xfa?.exposeXfa(initial);
   signal.throwIfAborted();
   const dialog = document.createElement('dialog');
   dialog.id = 'dc';
@@ -119,6 +133,9 @@ export async function composeDialog(
     col = 0;
   const controls: (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[] = [];
   const sheets = (n: number) => ({ file: 0, index: n, turn: 0 });
+  const detect = el<HTMLSelectElement>('detect');
+  for (const o of document.querySelectorAll<HTMLOptionElement>('#pages-language option'))
+    detect.add(new Option('Scan · ' + o.text, o.value));
   function guard() {
     return !answerDirty || window.confirm('Discard unapplied field answers?');
   }
@@ -159,7 +176,11 @@ export async function composeDialog(
       square = radio || val('kind') === 'check';
     const n = radio ? Math.max(1, options().length) : 1;
     g.hidden =
-      mode !== 'form' || size.rotated || img.hidden || (!!state.fields.length && !val('name'));
+      !!xfa ||
+      mode !== 'form' ||
+      size.rotated ||
+      img.hidden ||
+      (!!state.fields.length && !val('name'));
     g.style.left = (100 * num('x')) / size.width + '%';
     g.style.top = (100 * num('y')) / size.height + '%';
     g.style.width = (100 * (square ? num('h') : num('w'))) / size.width + '%';
@@ -210,26 +231,67 @@ export async function composeDialog(
     }
   };
   function setMode(next: string) {
+    el('xfa').hidden = !xfa;
+    el('create').hidden = btn('flow').hidden = btn('table').hidden = !!xfa;
     if (next !== mode) {
       mode = next;
       placementOptions();
       dialog.querySelector<HTMLElement>('.dc-edit')!.scrollTop = 0;
     }
-    for (const key of ['flow', 'table', 'form'])
+    btn('design').hidden = !!state.fields.length;
+    el('preserve').hidden = mode !== 'design';
+    for (const key of ['flow', 'design', 'table', 'form'])
       btn(key).setAttribute('aria-pressed', String(mode === key));
     el('fields').hidden = mode !== 'form';
-    el('print').hidden = mode === 'form';
+    el('print').hidden = mode === 'form' || mode === 'design';
     el('grid').hidden = mode !== 'table';
     el('story').hidden = el('alignLabel').hidden = mode !== 'flow';
     el('explain').textContent =
       mode === 'table'
-        ? 'Read a simple table or paste spreadsheet cells into the grid. Check columns and missing cells before applying.'
+        ? 'Read pages detects grid lines, blank cells and aligned text. Select a scan language for OCR. Check merged cells and column order before applying.'
         : 'Read selectable text or paste your own. Review columns and line breaks.';
     btn('apply').textContent = mode === 'table' ? 'Apply table' : 'Apply reflow';
     guide();
     summary();
   }
-  for (const key of ['flow', 'table', 'form']) btn(key).onclick = () => setMode(key);
+  for (const key of ['flow', 'design', 'table', 'form']) btn(key).onclick = () => setMode(key);
+  let design: Awaited<ReturnType<typeof import('./pdf-preserve').analyze>> | undefined;
+  let lastDesign: ComposeResult | undefined;
+  btn('analyze').onclick = () =>
+    void run(async () => {
+      if (
+        design &&
+        dirty &&
+        val('copy') !== design.text &&
+        !window.confirm('Replace your edited text with text from the current document?')
+      ) {
+        status('Your text is unchanged.');
+        return;
+      }
+      status('Checking text, images and page boundaries…');
+      const { analyze } = await import('./pdf-preserve');
+      design = await analyze(state, signal);
+      lastDesign = state;
+      input('copy').value = design.text;
+      input('copy').disabled = false;
+      el('fit').textContent = design.description;
+      btn('reflow').disabled = false;
+      status('Check the detected text before applying.');
+      void show(design.first);
+    });
+  input('copy').oninput = () => {
+    noteChange();
+    btn('reflow').disabled = !val('copy').trim();
+  };
+  btn('reflow').onclick = () =>
+    void run(async () => {
+      if (!design || state !== lastDesign)
+        throw new Error('Detect body text again after changing the document.');
+      status('Fitting text into the original layout…');
+      const result = await design.apply(val('copy'));
+      lastDesign = result;
+      commit(result, design.first);
+    });
 
   function answers() {
     controls.length = 0;
@@ -266,12 +328,27 @@ export async function composeDialog(
         noteChange();
       };
       controls.push(a);
-      line.append('Page ' + (f.page + 1) + ' · ' + f.label + (f.required ? ' *' : ''), a);
+      line.append(
+        (xfa ? 'Field ' + (i + 1) : 'Page ' + (f.page + 1)) +
+          ' · ' +
+          f.label +
+          (f.required ? ' *' : ''),
+        a,
+      );
       el('answers').append(line);
     }
   }
   function display(next: ComposeResult, n: number) {
     state = next;
+    if (state !== lastDesign) {
+      design = undefined;
+      lastDesign = undefined;
+      input('copy').value = '';
+      input('copy').disabled = btn('reflow').disabled = true;
+      el('fit').textContent = '';
+    }
+    btn('design').hidden = !!state.fields.length;
+    if (state.fields.length && mode === 'design') setMode('form');
     placementOptions();
     page = Math.min(n, next.sizes.length - 1);
     picker.replaceChildren(
@@ -358,10 +435,29 @@ export async function composeDialog(
           throw new Error('Complete the required field “' + f.label + '”.');
         if (
           (f.kind === 'text' || f.kind === 'multiline') &&
+          (!xfa || !!state.xfa?.widgets) &&
           values[i] !== f.value &&
           needsScript(values[i]!)
         )
           appearances[i] = await glyphs(f, values[i]!);
+      }
+      if (xfa) {
+        const result = xfa.exposeXfa(
+          await runPdfTask(
+            {
+              composeFile: state.file,
+              xfaEdit: { xml: xfa.updateXfa(state, values), answers: values, appearances },
+            },
+            signal,
+          ),
+        );
+        if (
+          result.fields.length !== values.length ||
+          result.fields.some((f, i) => f.value !== values[i])
+        )
+          throw new Error('The XFA answers could not be verified. Keep the original.');
+        commit(result, page);
+        return;
       }
       const { blob } = await runPdfTask(
         { formFile: state.file, answers: values, appearances },
@@ -566,18 +662,103 @@ export async function composeDialog(
   btn('load').onclick = () =>
     void run(async () => {
       const { a, b } = range();
+      if (mode === 'table') {
+        const { combineTables, detectTables } = await import('../core/pdf-tables');
+        const pages = Array.from({ length: b - a }, (_, i) => sheets(a + i));
+        const scans = detect.value
+          ? (
+              await (
+                await import('./ocr')
+              ).recognize([state.file], pages, detect.value, signal, status, true)
+            ).positions
+          : undefined;
+        const tables: import('../core/pdf-tables').Detected[] = [];
+        const names: string[] = [];
+        await renderPdf(
+          [state.file],
+          pages,
+          scans ? 'ocr' : 'scanEdit',
+          signal,
+          (i) => status('Detecting tables on page ' + (a + i + 1) + '…'),
+          1,
+          'png',
+          async (canvas, i, _w, _h, words) => {
+            const { width, height } = canvas;
+            const raw = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+            const gray = new Uint8Array(width * height);
+            for (let p = 0; p < gray.length; p++)
+              gray[p] = (raw[4 * p]! + raw[4 * p + 1]! + raw[4 * p + 2]!) / 3;
+            for (const t of detectTables(scans?.[i] ?? words, gray, width, height)) {
+              tables.push(t);
+              names.push(
+                'Page ' +
+                  (a + i + 1) +
+                  ' · ' +
+                  t.rows.length +
+                  ' rows · ' +
+                  t.weights.length +
+                  ' columns',
+              );
+            }
+            canvas.width = canvas.height = 0;
+          },
+        );
+        const pick = el<HTMLSelectElement>('pick');
+        const compatible =
+          tables.every((t) => t.weights.length === tables[0]?.weights.length) &&
+          tables.length <= pages.length;
+        pick.replaceChildren(...names.map((n, i) => new Option(n, String(i))));
+        if (compatible && tables.length > 1)
+          pick.add(new Option('Join tables across pages', 'all'));
+        el('pickLabel').hidden = tables.length < 2;
+        function useTable() {
+          const t = combineTables(
+            pick.value === 'all' || !pick.value ? tables : [tables[Number(pick.value)]!],
+          );
+          init(t.rows);
+          grid.weights = t.weights;
+          for (const [r, c, n] of t.spans) {
+            const row = t.rows[r]!,
+              map = spans.get(row) ?? new Map<number, number>();
+            map.set(c, n);
+            spans.set(row, map);
+          }
+          gridView();
+          void show(a);
+          if (val('place') === 'update') placement.value = 'after';
+          summary();
+          noteChange();
+          status(
+            t.method +
+              ' · ' +
+              t.rows.length +
+              ' rows · ' +
+              t.weights.length +
+              ' columns · Review before applying.',
+          );
+        }
+        if (compatible && tables.length > 1) pick.value = 'all';
+        pick.onchange = () => {
+          try {
+            useTable();
+          } catch (e) {
+            status((e as Error).message);
+          }
+        };
+        useTable();
+        return;
+      }
       const result = await renderPdf(
         [state.file],
         Array.from({ length: b - a }, (_, i) => sheets(i + a)),
-        mode === 'table' ? 'tableText' : 'pdfWord',
+        'pdfWord',
         signal,
         () => {},
       );
       const raw = result.pageText?.join('\n') ?? '';
       if (!raw.trim() || raw.length > 60000)
         throw new Error('Choose a shorter range with selectable text. Use OCR first for scans.');
-      if (mode === 'table') init(parseGrid(raw));
-      else input('body').value = raw;
+      input('body').value = raw;
       if (val('place') === 'update') placement.value = 'after';
       summary();
       noteChange();
@@ -634,7 +815,7 @@ export async function composeDialog(
         : val('place') === 'over'
           ? 'Click a blank area in the preview to set the first line. Content may overlap existing text.'
           : 'Existing pages stay intact.';
-    if (mode === 'form') return;
+    if (mode === 'form' || mode === 'design') return;
     try {
       const p = plan();
       el('summary').textContent =

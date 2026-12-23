@@ -3,7 +3,7 @@ import { gunzipSync } from 'fflate';
 type Engine = Awaited<ReturnType<typeof create>>;
 let engine: Engine, api: InstanceType<Engine['TessBaseAPI']>;
 type Job =
-  | { models: { name: string; data: string }[] }
+  | { models: { name: string; data: string }[]; table?: boolean }
   | { pixels: Uint8Array; width: number; height: number };
 globalThis.onmessage = async ({ data }: MessageEvent<Job>) => {
   try {
@@ -18,6 +18,7 @@ globalThis.onmessage = async ({ data }: MessageEvent<Job>) => {
         engine.FS.writeFile('/' + model.name + '.traineddata', gunzipSync(zipped));
       }
       if (api.Init('/', languages.join('+'), 1) !== 0) throw new Error();
+      if (data.table) api.SetPageSegMode(engine.PSM_SPARSE_TEXT);
       for (const name of languages) engine.FS.unlink('/' + name + '.traineddata');
       globalThis.postMessage({ ready: true });
       return;

@@ -238,7 +238,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     text = '',
   ) {
     const meta = await process({ composeFile: source }, signal);
-    if (form && !meta.fields.length) return false;
+    if (form && !meta.fields.length && !meta.xfa) return false;
     const { composeDialog } = await import('./pdf-compose');
     signal.throwIfAborted();
     const edited = await composeDialog(meta, index, signal, text);

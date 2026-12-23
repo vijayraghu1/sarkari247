@@ -1,6 +1,8 @@
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url&inline';
 import { openStatic } from '../core/pdf-edit';
+import { originalLayout } from './pdf-story';
+import type { StoryJob } from '../core/pdf-preserve';
 import { PDFDocument } from 'pdf-lib';
 import { drawScript, type TextMatrix } from '../core/pdf-script';
 import type { PageObject, ObjectTask, ObjectResult } from '../core/pdf-objects';
@@ -369,10 +371,14 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
   const updated = await pageFile(dataBlob, 0);
   return { file: updated, objects: [] };
 }
-globalThis.onmessage = async ({ data }: MessageEvent<ObjectTask>) => {
+globalThis.onmessage = async ({ data }: MessageEvent<ObjectTask | StoryJob>) => {
   try {
+    if ('story' in data) {
+      globalThis.postMessage(await originalLayout(await engine, data));
+      return;
+    }
     globalThis.postMessage(await run(await engine, data));
-  } catch {
-    globalThis.postMessage({ error: true });
+  } catch (e) {
+    globalThis.postMessage({ error: 'story' in data && e instanceof Error ? e.message : true });
   }
 };
