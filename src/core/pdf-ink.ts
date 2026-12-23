@@ -68,10 +68,24 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
           font = await page.doc.embedFont(name as StandardFonts);
           fonts.set(name, font);
         }
+        if (mark.decoration === 'note' || mark.decoration === 'frame') {
+          page.drawRectangle({
+            x: a.x - size * 0.2,
+            y: a.y - size * 0.35,
+            width: font.widthOfTextAtSize(mark.text, size) + size * 0.4,
+            height: size * 1.35,
+            ...(mark.decoration === 'note'
+              ? { color: rgb(1, 0.96, 0.66) }
+              : { borderColor: color, borderWidth: size / 18 }),
+          });
+        }
         page.drawText(mark.text, { ...a, color, font, size });
         decorate(font.widthOfTextAtSize(mark.text, size));
         break;
       }
+      case 'redact':
+        page.drawRectangle({ ...box, color: rgb(0, 0, 0) });
+        break;
       case 'highlight':
       case 'whiteout':
         page.drawRectangle({ ...box, color, opacity: mark.tool === 'whiteout' ? 1 : 0.35 });

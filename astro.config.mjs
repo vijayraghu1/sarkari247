@@ -21,6 +21,7 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              'acorn/LICENSE',
               ...[
                 'devanagari',
                 'bengali',

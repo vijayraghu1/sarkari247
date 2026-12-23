@@ -4,7 +4,7 @@ import { offerResult } from './results';
 import { fileSize } from './logic';
 import { runPdfTask } from './pdf-desk';
 
-function encrypt(source: File, password: string, signal: AbortSignal) {
+export function encrypt(source: File, password: string, signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<Blob>((resolve, reject) => {
     const worker = new Worker(new URL('./pdf-protect.worker.ts', import.meta.url), {

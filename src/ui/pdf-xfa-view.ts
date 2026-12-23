@@ -1,6 +1,46 @@
 import type { ComposeResult } from '../core/pdf-compose';
 import { xfaLayouts } from './pdf-render';
 
+// Some unsigned packets have page masters but no NeedsRendering flag. Provide
+// PDF.js with a disposable XDP-only document. Never change the source PDF.
+function layoutCopy(packet: NonNullable<ComposeResult['xfa']>) {
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(packet.xml, 'application/xml');
+  const tpl = packet.template ? parser.parseFromString(packet.template, 'application/xml') : xml;
+  const master = tpl.getElementsByTagNameNS('*', 'template')[0];
+  if (!master) throw new Error('Missing template');
+  for (const script of Array.from(master.getElementsByTagNameNS('*', 'script'))) script.remove();
+  const serializer = new XMLSerializer();
+  const records = xml.getElementsByTagNameNS('*', 'datasets')[0];
+  const body =
+    '<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">' +
+    serializer.serializeToString(master) +
+    (records ? serializer.serializeToString(records) : '') +
+    '</xdp:xdp>';
+  const encode = (v: string) => new TextEncoder().encode(v);
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R /NeedsRendering true /AcroForm << /Fields [] /XFA 4 0 R >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>',
+    '<< /Length ' + encode(body).length + ' >>\nstream\n' + body + '\nendstream',
+  ];
+  let pdf = '%PDF-1.7\n',
+    xref = 'xref\n0 5\n0000000000 65535 f \n';
+  objects.forEach((v, i) => {
+    xref += String(pdf.length).padStart(10, '0') + ' 00000 n \n';
+    pdf += i + 1 + ' 0 obj\n' + v + '\nendobj\n';
+  });
+  return new File(
+    [
+      pdf,
+      xref,
+      'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + encode(pdf).length + '\n%%EOF\n',
+    ],
+    'layout.pdf',
+    { type: 'application/pdf' },
+  );
+}
+
 type Layout = {
   name?: string;
   value?: string;
@@ -22,6 +62,16 @@ function styles(el: HTMLElement, data: Layout) {
       s.alignItems = 'center';
     }
     if (c === 'xfaRlTb') s.flexDirection = 'row-reverse';
+    if (c === 'xfaLrTb' || c === 'xfaRlTb') s.flexWrap = 'wrap';
+    if (c === 'xfaTable' || c === 'xfaTb') {
+      s.display = 'flex';
+      s.flexDirection = 'column';
+    }
+    if (c === 'xfaRow' || c === 'xfaRlRow') {
+      s.display = 'flex';
+      s.alignItems = 'stretch';
+      if (c === 'xfaRlRow') s.flexDirection = 'row-reverse';
+    }
     if (c === 'xfaCaption') s.flexShrink = '0';
   }
   for (const [k, v] of Object.entries(attrs?.style ?? {})) {
@@ -37,8 +87,15 @@ function styles(el: HTMLElement, data: Layout) {
     if (k === 'borderStyle' && /^(solid|dashed|dotted|double)$/.test(v)) s.borderStyle = v;
     if (k === 'position' && ['relative', 'absolute'].includes(v)) s.position = v;
     if (k === 'fontWeight' && /^(bold|[1-9]00)$/.test(v)) s.fontWeight = v;
-    if (k === 'fontStyle' && v === 'italic') s.fontStyle = v;
     if (k === 'textAlign' && ['center', 'left', 'right', 'justify'].includes(v)) s.textAlign = v;
+    if (
+      k === 'alignItems' &&
+      ['flex-start', 'center', 'flex-end', 'stretch', 'baseline'].includes(v)
+    )
+      s.alignItems = v;
+    if (k === 'fontStyle' && ['normal', 'italic', 'oblique'].includes(v)) s.fontStyle = v;
+    if (k === 'textDecoration' && ['underline', 'line-through'].includes(v)) s.textDecoration = v;
+    if (k === 'whiteSpace' && ['pre', 'pre-wrap', 'normal'].includes(v)) s.whiteSpace = v;
     if (k === 'display' && ['none', 'flex', 'block', 'inline', 'inline-block'].includes(v))
       s.display = v;
     if (k === 'flexDirection' && ['column', 'row', 'row-reverse', 'column-reverse'].includes(v))
@@ -285,6 +342,11 @@ export function formPreview(
   }
   if (fallback()) {
     void xfaLayouts(meta.file, signal)
+      .then((pages) =>
+        pages.length || closed || signal.aborted || meta.xfa?.widgets
+          ? pages
+          : xfaLayouts(layoutCopy(meta.xfa!), signal),
+      )
       .then((pages) => {
         if (!closed && pages.length) native(pages as Layout[]);
       })

@@ -37,6 +37,7 @@ export async function editObjects(
   parent: AbortSignal,
   remaining: number,
   addParagraph = false,
+  addingImage = false,
 ) {
   const { paragraphControls } = await import('./pdf-paragraph');
   parent.throwIfAborted();
@@ -215,7 +216,7 @@ export async function editObjects(
       button.value = String(obj.index);
       button.tabIndex = -1;
       button.setAttribute('aria-label', 'Select ' + obj.kind + ' ' + (obj.index + 1));
-      button.title = obj.text.slice(0, 80) || obj.kind;
+      button.title = obj.text.trim().slice(0, 80) || obj.kind;
       button.style.left = obj.x * 100 + '%';
       button.style.top = obj.y * 100 + '%';
       button.style.width = obj.w * 100 + '%';
@@ -675,6 +676,7 @@ export async function editObjects(
     await display(sheet.revision);
     el('fields').hidden = false;
     if (addParagraph) select(undefined, 'addText');
+    if (addingImage) select(undefined, 'addImage');
   });
   await closed;
   parent.removeEventListener('abort', abort);

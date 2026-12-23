@@ -5,6 +5,24 @@ import { selectBody, flowBody, type Slot } from '../src/core/pdf-preserve';
 import { compose } from '../src/core/pdf-compose';
 import { openForm, openStatic } from '../src/core/pdf-edit';
 import { calculator, expression, fieldProgram } from '../src/core/pdf-calc';
+import { compile } from '../src/core/pdf-field-js';
+it('bounds local JavaScript loops and rejects arbitrary statements', () => {
+  expect(
+    compile('let sum=0; for(let i=0;i<3;i++){sum+=Amount.rawValue;} this.rawValue=sum.toFixed(2);')(
+      () => [12],
+    ),
+  ).toBe('36.00');
+  expect(compile('let i=2;while(i<5){i++;}return i;')(() => [])).toBe(5);
+  for (const code of [
+    'let i=0;while(i>=0){i++;}return i;',
+    'fetch("url");',
+    'const a=1;a++;return a;',
+    'this.rawValue=1;window.alert(2);',
+    'function f(){return 2;}return f();',
+  ]) {
+    expect(() => compile(code)(() => [])).toThrow();
+  }
+});
 it('interprets local XFA statements without running arbitrary document code', () => {
   const fn = fieldProgram(
     'const s = parseFloat(Price.rawValue) * Qty.rawValue; if (s >= 50) { let discounted = s * .9; this.rawValue = discounted.toFixed(2); } else { this.rawValue = s.toFixed(2); }',

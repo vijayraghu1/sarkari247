@@ -110,7 +110,8 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await ink('text').press('Enter');
   assert(await el('run').isEnabled());
   await ink('undo').click();
-  assert(await el('run').isDisabled());
+  assert.match(await ink('info').innerText(), /0 marks/);
+  assert(await el('run').isEnabled()); // Multiple files and a rotated page still need saving.
   await ink('redo').click();
   await ink('manage').click();
   await ink('edit').fill('Reviewed');
@@ -118,7 +119,8 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await ink('manage').click();
   assert.equal(await ink('edit').inputValue(), 'Reviewed');
   await ink('delete').click();
-  assert(await el('run').isDisabled());
+  assert.match(await ink('info').innerText(), /0 marks/);
+  assert(await el('run').isEnabled());
   await ink('undo').click();
   await ink('undo').click();
   for (const [i, tool] of ['highlight', 'box', 'ellipse', 'pen', 'sign'].entries()) {

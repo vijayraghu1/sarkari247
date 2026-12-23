@@ -3,6 +3,11 @@ import type { FormField } from '../core/pdf-form';
 import { calculator, type Formula } from '../core/pdf-calc';
 
 const engines = new WeakMap<ComposeResult, ReturnType<typeof calculator>>();
+let compiler: typeof import('../core/pdf-field-js').compile | undefined;
+export async function prepare(meta: ComposeResult) {
+  if (/javascript/i.test(meta.xfa?.template ?? meta.xfa?.xml ?? ''))
+    compiler = (await import('../core/pdf-field-js')).compile;
+}
 export const formulas = (meta: ComposeResult) => engines.get(meta);
 function fieldRules(
   template: Document,
@@ -61,7 +66,12 @@ function fieldRules(
       for (const index of indices) {
         if (event.localName === 'calculate' && !['text', 'multiline'].includes(specs[index]!.kind))
           return unsupported();
-        rules.push({ index, kind: event.localName, source });
+        rules.push({
+          index,
+          kind: event.localName,
+          source,
+          ...(language.includes('javascript') && compiler ? { program: compiler(source) } : {}),
+        });
       }
     } else return unsupported();
   }
@@ -88,11 +98,20 @@ function bindings(meta: ComposeResult) {
   const template = packet.template ? parse(packet.template) : xml;
   const fields = Array.from(template.getElementsByTagNameNS('*', 'field'));
   const roots = xml.getElementsByTagNameNS('*', 'datasets');
-  const data =
-    roots.length === 1
-      ? Array.from(roots[0]!.children).find((n) => n.localName === 'data')
-      : undefined;
+  const tpl = template.getElementsByTagNameNS('*', 'template')[0];
+  if (!packet.widgets && tpl && !roots.length && xml.documentElement.localName === 'xdp')
+    xml.documentElement.append(
+      xml.createElementNS('http://www.xfa.org/schema/xfa-data/1.0/', 'xfa:datasets'),
+    );
+  if (roots.length !== 1) throw new Error('Expected a single XFA datasets packet.');
+  const root = roots[0]!;
+  let data = Array.from(root.children).find((n) => n.localName === 'data');
+  if (!data && !packet.widgets && tpl && !root.children.length)
+    data = root.appendChild(
+      xml.createElementNS('http://www.xfa.org/schema/xfa-data/1.0/', 'xfa:data'),
+    );
   if (!data) throw new Error('This PDF has no supported XFA datasets section.');
+  if (!packet.widgets && tpl && !data.children.length) seed(tpl, data);
   // A calculated value can be absent from the initial dataset. Only add a
   // direct, named field when its enclosing subform already has a data group.
   if (!packet.widgets) {
@@ -152,7 +171,21 @@ function bindings(meta: ComposeResult) {
       .slice(0, packet.widgets)
       .map((f, i) => ({ i, name: f.name.replace(/\[\d+\]/g, '') }))
       .filter((f) => f.name === name || f.name.endsWith('.' + name) || name.endsWith('.' + f.name));
-    const matches = fields.filter((f) => f.getAttribute('name') === node.localName);
+    let matches = fields.filter((f) => f.getAttribute('name') === node.localName);
+    if (matches.length > 1) {
+      matches = matches.filter((f) => {
+        const groups: string[] = [];
+        for (let p = f.parentElement; p && p !== tpl; p = p.parentElement) {
+          if (p.localName === 'subform' && p.getAttribute('name'))
+            groups.unshift(p.getAttribute('name')!);
+        }
+        return groups.length > 0 && path.slice(0, -1).join('.') === groups.join('.');
+      });
+      if (matches.length !== 1)
+        throw new Error(
+          'Ambiguous XFA field names. Review the original template in an XFA reader.',
+        );
+    }
     const field = matches.length === 1 ? matches[0] : undefined;
     const locked =
       ['protected', 'readOnly', 'nonInteractive'].includes(field?.getAttribute('access') ?? '') ||
@@ -284,6 +317,44 @@ export function exposeXfa(meta: ComposeResult) {
     meta.fields = specs;
   }
   return meta;
+}
+
+// Only create missing records in a completely blank data packet. Existing
+// datasets, custom bindings and ambiguous instance counts are never guessed.
+function seed(template: Element, data: Element) {
+  const doc = data.ownerDocument;
+  let budget = 1500;
+  function copy(src: Element, dest: Element, depth: number) {
+    if (depth > 30) throw new Error('Too many XFA subform levels.');
+    for (const child of Array.from(src.children)) {
+      if (--budget < 0) throw new Error('This XFA template is too large.');
+      const kind = child.localName;
+      if (!['subform', 'subformSet', 'area', 'field'].includes(kind)) continue;
+      const key = child.getAttribute('name');
+      const bind = Array.from(child.children).find((c) => c.localName === 'bind');
+      if (bind?.getAttribute('match') === 'none') continue;
+      if (bind?.hasAttribute('ref') || (key && !/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(key)))
+        throw new Error('This blank form needs a custom data binding.');
+      if (kind === 'field') {
+        if (!key || child.getElementsByTagNameNS('*', 'button').length) continue;
+        const node = doc.createElementNS(null, key);
+        node.textContent =
+          Array.from(child.children).find((c) => c.localName === 'value')?.textContent ?? '';
+        dest.append(node);
+        continue;
+      }
+      const occur = Array.from(child.children).find((c) => c.localName === 'occur');
+      const count = Number(occur?.getAttribute('initial') ?? occur?.getAttribute('min') ?? 1);
+      if (!Number.isInteger(count) || count < 0 || count > 100)
+        throw new Error('Unsupported XFA instance count.');
+      for (let j = 0; j < count; j++) {
+        const branch = key && kind === 'subform' ? doc.createElementNS(null, key) : dest;
+        copy(child, branch, depth + 1);
+        if (branch !== dest && branch.children.length) dest.append(branch);
+      }
+    }
+  }
+  copy(template, data, 0);
 }
 export function updateXfa(
   meta: ComposeResult,

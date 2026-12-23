@@ -9,6 +9,7 @@ import {
   PDFRef,
   PDFObject,
   PDFNumber,
+  PDFString,
   EncryptedPDFError,
   degrees,
   rgb,
@@ -334,9 +335,81 @@ export async function writePages(job: PdfJob) {
         }
       }
     }
+    if (job.extras) {
+      const { key, label, detail, attachment, index } = job.extras;
+      const page = out.getPage(index);
+      const { x, y, width, height } = page.getCropBox();
+      if (attachment) {
+        if (attachment.size > 5000000 || !/[.](csv|txt|png|jpe?g)$/i.test(attachment.name))
+          throw new Error('Unsupported attachment.');
+        await out.attach(await attachment.arrayBuffer(), attachment.name);
+      } else if (key === 'Header & footer') {
+        const font = await out.embedFont(StandardFonts.Helvetica);
+        for (const sheet of out.getPages()) {
+          const box = sheet.getCropBox();
+          if (sheet.getRotation().angle % 360 || box.height < 64 || box.width < 64)
+            throw new Error('Use upright pages for headers and footers.');
+          for (const [text, base] of [
+            [label, box.height - 22],
+            [detail, 12],
+          ] as const) {
+            if (!text) continue;
+            const size = Math.min(11, (box.width - 32) / font.widthOfTextAtSize(text, 1));
+            if (size < 6) throw new Error('Choose a shorter label.');
+            sheet.drawText(text, { x: box.x + 16, y: box.y + base, size, font });
+          }
+        }
+      } else {
+        if (width < 200 || height < 90 || page.getRotation().angle % 360)
+          throw new Error('Choose a larger upright page.');
+        const rect = [x + 18, y + 18, x + 182, y + 54];
+        if (key === 'Link') {
+          if (new URL(detail).protocol !== 'https:') throw new Error('Use HTTPS.');
+          const font = await out.embedFont(StandardFonts.Helvetica);
+          const size = Math.min(12, 164 / font.widthOfTextAtSize(label, 1));
+          if (size < 6) throw new Error('Shorten the link label.');
+          const link = out.context.obj({
+            Type: 'Annot',
+            Subtype: 'Link',
+            Rect: rect,
+            Border: [0, 0, 0],
+            A: {
+              S: 'URI',
+              URI: PDFString.of(new URL(detail).href.replaceAll('(', '%28').replaceAll(')', '%29')),
+            },
+          });
+          page.node.addAnnot(out.context.register(link));
+          page.drawText(label, { x: x + 18, y: y + 28, font, size, color: rgb(0.1, 0.24, 0.72) });
+        } else if (key === 'Signature field') {
+          const widget = out.context.obj({
+            Type: 'Annot',
+            Subtype: 'Widget',
+            FT: 'Sig',
+            F: 4,
+            T: PDFString.of(label.replace(/[^a-zA-Z0-9 _-]/g, '_')),
+            Rect: rect,
+            P: page.ref,
+          });
+          const ref = out.context.register(widget);
+          page.node.addAnnot(ref);
+          out.catalog.set(PDFName.of('AcroForm'), out.context.obj({ Fields: [ref], SigFlags: 1 }));
+          page.drawRectangle({
+            x: x + 18,
+            y: y + 18,
+            width: 164,
+            height: 36,
+            borderColor: rgb(0.2, 0.3, 0.5),
+            borderWidth: 0.6,
+          });
+        }
+      }
+    }
     const data = await out.save({ objectsPerTick: Infinity });
     const blob = new Blob([new Uint8Array(data)], { type: 'application/pdf' });
-    if ((await openStatic(blob)).getPageCount() !== group.length)
+    if (
+      (await (job.extras ? PDFDocument.load(data) : openStatic(blob))).getPageCount() !==
+      group.length
+    )
       throw new Error('Output verification failed.');
     return data;
   }

@@ -66,19 +66,32 @@ export async function analyze(
       'No compatible body lines found. Use standard Reflow or recognize a scan with OCR.',
     );
   const ctx = document.createElement('canvas').getContext('2d')!;
-  const text = slots
-    .map((l, i) => {
-      const prev = slots[i - 1];
-      if (!prev) return l.text;
-      const paragraph =
-        prev.page === l.page &&
-        (prev.y - l.y > l.size * 2.15 || Math.abs(prev.size - l.size) > 0.3);
-      return (paragraph ? '\n' : ' ') + l.text;
-    })
-    .join('');
+  const regions = new Map<string, Slot[]>();
+  for (const line of slots) {
+    const id = line.page + '-' + line.block;
+    if (!regions.has(id)) regions.set(id, []);
+    regions.get(id)!.push(line);
+  }
+  const textOf = (slots: Slot[]) =>
+    slots
+      .map((l, i) => {
+        const prev = slots[i - 1];
+        if (!prev) return l.text;
+        const paragraph =
+          prev.page === l.page &&
+          (prev.y - l.y > l.size * 2.15 || Math.abs(prev.size - l.size) > 0.3);
+        return (paragraph ? '\n' : ' ') + l.text;
+      })
+      .join('');
+  const scopes = [slots, ...regions.values()];
   const pages = new Set(slots.map((l) => l.page)).size;
   return {
-    text,
+    text: textOf(slots),
+    scopes: scopes.map((s, i) => ({
+      text: textOf(s),
+      page: s[0]!.page,
+      label: i ? 'Page ' + (1 + s[0]!.page) + ' · ' + s[0]!.text.slice(0, 44) : 'All detected text',
+    })),
     first: slots[0]!.page,
     description:
       slots.length +
@@ -88,8 +101,9 @@ export async function analyze(
       source.sizes.length +
       ' pages. Excluded regions remain unchanged.',
     template: slots.at(-1)!.page,
-    async apply(value: string, reuse: boolean) {
-      if (value === text) return source;
+    async apply(value: string, reuse: boolean, region = 0) {
+      const slots = scopes[region]!;
+      if (value === textOf(slots)) return source;
       const { lines, copies, overflow } = flowBody(
         slots,
         value,
@@ -97,8 +111,12 @@ export async function analyze(
           ctx.font = textFont(family(l), 128);
           return (ctx.measureText(s).width * l.size) / 128;
         },
-        reuse ? 300 - source.sizes.length : 0,
+        reuse && !region ? 300 - source.sizes.length : 0,
       );
+      if (region && overflow.trim())
+        throw new Error(
+          'Text exceeds this block. Shorten it or use All detected text to continue across pages.',
+        );
       if (reuse && overflow.trim())
         throw new Error('This document has reached the 300-page limit.');
       let bytes = 0,

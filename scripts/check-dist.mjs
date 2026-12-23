@@ -314,6 +314,8 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/pdf-field-js\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 60000, 'On-demand XFA script parser exceeds 60 KB');
   } else if (/^_astro\/pdf-languages\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 370000, 'On-demand document fonts exceed 370 KB');
   } else if (/^_astro\/pdf-font\.[\w-]+\.js$/.test(path)) {

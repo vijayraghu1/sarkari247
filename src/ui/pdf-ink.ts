@@ -3,6 +3,7 @@ import { position } from '../core/ink-position';
 import { localZoom } from './pdf-zoom';
 import { textFont, direction, validLine, needsScript, scriptLine } from './pdf-font';
 import { localFonts } from './pdf-languages';
+import { ribbon } from './pdf-ribbon';
 export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
   const prepared: Sheet[] = [];
   const cache = new Map<string, ReturnType<typeof scriptLine>>();
@@ -68,6 +69,8 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
   const ocr = get<HTMLButtonElement>('ocr');
   const paragraph = get<HTMLButtonElement>('paragraph');
   async function editPage(scan: boolean, addParagraph = false) {
+    const addingImage = content.dataset.start === 'image';
+    delete content.dataset.start;
     const sheet = active;
     const signal = controller?.signal;
     if (!sheet || !signal) return;
@@ -88,6 +91,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
         signal,
         remaining,
         addParagraph,
+        addingImage,
       );
       if (result && !signal.aborted && sheet === active) {
         if (result.revision) sheet.revision = result.revision;
@@ -262,11 +266,13 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
           ? 'Drag to pan.'
           : tool.value === 'text'
             ? 'Click on the page to type. Enter finishes, Escape cancels.'
-            : tool.value === 'whiteout'
-              ? 'Whiteout only covers content visually. The original text remains searchable.'
-              : tool.value === 'sign'
-                ? 'Draw your signature. Visual only, without a certificate.'
-                : 'Drag on the page to add a mark.';
+            : tool.value === 'redact'
+              ? 'Mark private areas. Export redacted creates an image-only copy. Check each page before sharing.'
+              : tool.value === 'whiteout'
+                ? 'Whiteout only covers content visually. The original text remains searchable.'
+                : tool.value === 'sign'
+                  ? 'Draw your signature. Visual only, without a certificate.'
+                  : 'Drag on the page to add a mark.';
     const count = active.ink?.length ?? 0;
     const tip =
       count && !['hand', 'select'].includes(tool.value)
@@ -327,6 +333,22 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       switch (m.tool) {
         case 'text':
           ctx.font = textFont(m.font, ctx.lineWidth);
+          if (m.decoration === 'frame' || m.decoration === 'note') {
+            const em = ctx.lineWidth;
+            ctx.save();
+            ctx.lineWidth = em / 18;
+            const box = [
+              x - em * 0.2,
+              y - em,
+              ctx.measureText(m.text).width + em * 0.4,
+              em * 1.35,
+            ] as const;
+            if (m.decoration === 'note') {
+              ctx.fillStyle = '#fff5a8';
+              ctx.fillRect(...box);
+            } else ctx.strokeRect(...box);
+            ctx.restore();
+          }
           ctx.direction = direction(m.text);
           ctx.textAlign = 'left';
           ctx.fillText(m.text, x, y);
@@ -342,7 +364,9 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
           break;
         case 'highlight':
         case 'whiteout':
-          ctx.globalAlpha = m.tool === 'whiteout' ? 1 : 0.35;
+        case 'redact':
+          if (m.tool === 'redact') ctx.fillStyle = '#000000';
+          ctx.globalAlpha = m.tool === 'highlight' ? 0.35 : 1;
           ctx.fillRect(x, y, dx, dy);
           break;
         case 'box':
@@ -398,6 +422,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
           : (naturalWidth * Number(zoom.value)) / 100;
     get('stage').style.width = Math.max(1, w) + 'px';
     const percent = (w / naturalWidth) * 100;
+    controls.scale(percent);
     btn('less').disabled = percent <= 5;
     btn('more').disabled = percent >= 800;
   }
@@ -448,12 +473,12 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     btn('toggle').setAttribute('aria-expanded', String(open));
     if (open) void thumbnails();
   }
-  narrow.onchange = () => toggle(!narrow.matches);
+  narrow.onchange = () => toggle(get('panel').classList.contains('rb-grid') || !narrow.matches);
   btn('toggle').onclick = () => toggle(!!thumbs.hidden);
   function jump(i: number) {
     if (i < 0 || i >= sheets.length) return;
     page.selectedIndex = i;
-    if (narrow.matches) toggle(false);
+    if (narrow.matches && !get('panel').classList.contains('rb-grid')) toggle(false);
     void load();
   }
   btn('prev').onclick = () => jump(page.selectedIndex - 1);
@@ -506,7 +531,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       get('name').textContent = '';
       zoom.value = 'width';
     }
-    toggle(!narrow.matches);
+    toggle(!narrow.matches || get('panel').classList.contains('rb-grid'));
   }
   get('panel').onkeydown = (e) => {
     if (dialog.open || e.target === text || !(e.ctrlKey || e.metaKey)) return;
@@ -547,6 +572,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
   async function load() {
     close();
     selectPage();
+    controls.page();
     const sheet = sheets[page.selectedIndex];
     if (!sheet) return;
     controller = new AbortController();
@@ -581,7 +607,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       if (!signal.aborted) info('Cannot display this page. Try another page or PDF.');
     }
   }
-  function update(enabled: boolean, sources: File[], pages: Sheet[]) {
+  function update(enabled: boolean, sources: File[], pages: Sheet[], keepGrid = false) {
     close();
     files = enabled ? sources : [];
     sheets = enabled ? pages : [];
@@ -589,6 +615,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     const i = Math.max(0, Math.min(page.selectedIndex, sheets.length - 1));
     page.replaceChildren(...sheets.map((_, n) => new Option(String(n + 1), String(n + 1))));
     preparePages();
+    if (!keepGrid) controls.reset();
     if (sheets.length) {
       page.selectedIndex = i;
       void load();
@@ -600,7 +627,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
   }
   page.onchange = () => {
     void load();
-    if (narrow.matches) toggle(false);
+    if (narrow.matches && !get('panel').classList.contains('rb-grid')) toggle(false);
   };
   function properties() {
     const mark = active?.ink?.[selected];
@@ -615,6 +642,12 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       color.value = mark.color;
     }
   }
+  const redact = document.createElement('button');
+  redact.id = 'rb-redact';
+  redact.dataset.ink = 'redact';
+  redact.hidden = true;
+  redact.textContent = 'Mark redaction';
+  get('tools').append(redact);
   for (const button of get('tools').querySelectorAll<HTMLButtonElement>('button')) {
     button.onclick = () => {
       finishTyping();
@@ -861,7 +894,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     const first = mark.points[0]!,
       last = mark.points.at(-1)!;
     if (
-      ['box', 'ellipse', 'highlight', 'whiteout'].includes(mark.tool) &&
+      ['box', 'ellipse', 'highlight', 'whiteout', 'redact'].includes(mark.tool) &&
       (first.x === last.x || first.y === last.y)
     ) {
       paint();
@@ -1077,5 +1110,29 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     draft = undefined;
     paint();
   };
+  const controls = ribbon({
+    files: () => files,
+    sheets: () => sheets,
+    jump,
+    toggle,
+    info,
+    fit,
+    reload: () => {
+      changed();
+      update(true, files, sheets, true);
+    },
+    insert(mark) {
+      if (!active || limitReached(mark.points.length)) return;
+      mark.turn = active.turn;
+      if (mark.tool === 'text' && !fits(mark)) {
+        info('Choose a shorter label.');
+        return;
+      }
+      get('tools').querySelector<HTMLButtonElement>('[data-ink="select"]')!.click();
+      const marks = [...(active.ink ?? []), mark];
+      commit(marks, true, marks.length - 1);
+    },
+    prepareInk,
+  });
   return update;
 }

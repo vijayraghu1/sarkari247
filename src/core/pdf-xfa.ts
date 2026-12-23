@@ -64,7 +64,11 @@ export function detachXfa(doc: PDFDocument, acro: PDFDict) {
       xml = text;
     }
   }
-  if (packet === -1 || !xml.trim()) throw new Error(error);
+  if (packet === -1 && array && template) {
+    xml =
+      '<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data/></xfa:datasets>';
+  }
+  if (!xml.trim()) throw new Error(error);
   acro.delete(key);
   return {
     xml,
@@ -72,6 +76,18 @@ export function detachXfa(doc: PDFDocument, acro: PDFDict) {
     restore(updated: string) {
       const data = new TextEncoder().encode(updated);
       if (!data.length || data.length > limit) throw new Error(error);
+      if (array && packet === -1) {
+        const last = array.lookup(array.size() - 2);
+        const end =
+          (last instanceof PDFString || last instanceof PDFHexString) &&
+          last.decodeText() === 'postamble'
+            ? array.size() - 2
+            : array.size();
+        array.insert(end, PDFString.of('datasets'));
+        array.insert(end + 1, doc.context.register(doc.context.flateStream(data)));
+        acro.set(key, original);
+        return;
+      }
       const ref = array ? array.get(packet + 1) : original;
       if (!(ref instanceof PDFRef)) throw new Error(error);
       doc.context.assign(ref, doc.context.flateStream(data));

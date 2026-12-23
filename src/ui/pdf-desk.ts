@@ -89,8 +89,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           }),
         );
       } catch {
-        if (mode === 'organize')
-          note('Reload for group edits. Individual page controls are available.', true);
+        if (mode === 'organize') note('Use page controls or reload for group edits.', true);
         return;
       }
     }
@@ -229,7 +228,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   }
   const composed = new WeakSet<File>();
   const hasEdits = () =>
-    files.some((f) => composed.has(f)) || pages.some((p) => p.revision || p.ink?.length);
+    files.length > 1 ||
+    pages.length !== (counts.get(files[0]!) ?? 0) ||
+    files.some((f) => composed.has(f)) ||
+    pages.some((p, i) => p.index !== i || p.turn || p.revision || p.ink?.length);
   async function advanced(
     source: File,
     index: number,
@@ -277,18 +279,11 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       ink = attachInk(inkChanged, openLayout);
       render();
     } catch {
-      if (mode === 'annotate')
-        note('Cannot load the editor. Check your connection and reopen the PDF.', true);
+      if (mode === 'annotate') note('Editor unavailable. Reopen the PDF.', true);
     }
   }
   document.getElementById('ink-exit')!.onclick = () => {
-    if (
-      hasEdits() &&
-      !window.confirm(
-        'Close this document and discard the current workspace? Download your edits first.',
-      )
-    )
-      return;
+    if (hasEdits() && !window.confirm('Close and discard edits? Download first.')) return;
     reset();
     btn('add').focus();
   };
@@ -335,9 +330,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     if (ink) ink(editor, files, pages);
     else if (editor && pages.length) void loadEditor();
     if (mode !== 'annotate' && pages.some((p) => p.ink?.length))
-      note(
-        'Draft marks are only included in PDF Editor exports. Save there and choose Continue with this PDF.',
-      );
+      note('Save marks in PDF Editor, then choose Continue with this PDF.');
     chosen.clear();
     selection();
     dragging = undefined;
@@ -583,7 +576,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         note('Checking file ' + (i + 1) + ' of ' + incoming.length + '…');
         try {
           if (files.length + accepted.length >= 10)
-            throw new Error('Remove a file first. The limit is 10 PDFs.');
+            throw new Error('Choose at most 10 files at a time.');
           if (bytes + source.size > 30000000)
             throw new Error(
               'This would exceed 30 MB. Remaining space is ' + fileSize(30000000 - bytes) + '.',
@@ -593,9 +586,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
             signal,
           );
           if (total + count > maxPdfPages)
-            throw new Error(
-              'This would exceed ' + maxPdfPages + ' pages. Remove some pages first.',
-            );
+            throw new Error('Choose up to ' + maxPdfPages + ' pages.');
           const ready = pagesOnly
             ? new File([pagesOnly], source.name, { type: 'application/pdf' })
             : source;
@@ -764,8 +755,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   function compressionSettings() {
     get('scans').hidden = field('policy').value === 'keep';
     document.getElementById('pdf-detail-hint')!.textContent = field('protect').checked
-      ? 'Keep your scan settings even if the result exceeds the target. Scans are capped at 2,400 px per side.'
-      : 'Allow lower quality and resolution to approach a target. Check small print before sharing.';
+      ? 'Keep scan settings up to 2,400 px per side. Output may exceed the target.'
+      : 'Reduce quality and resolution to fit. Check small print.';
     for (const cap of caps)
       cap.setAttribute(
         'aria-pressed',
@@ -808,9 +799,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       } else request.pages = selected.map((i) => pages[i]!);
       tools.validate('pdf', files.length, recipeFor([pdfModes[mode][0]]));
       if (mode === 'stamp' && ((!request.numbers && !request.mark) || /[^ -~]/.test(request.mark)))
-        throw new Error(
-          'Choose page numbers or type a watermark using English letters, numbers and basic punctuation.',
-        );
+        throw new Error('Choose page numbers or enter an English watermark.');
       if (
         mode === 'stamp' &&
         request.numbers &&
@@ -962,7 +951,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         next.onclick = () => {
           if (
             !window.confirm(
-              'Replace the current file list and undo history with this result? Original files on your device stay unchanged.',
+              'Replace this workspace and undo history? Original files stay unchanged.',
             )
           )
             return;
@@ -1069,7 +1058,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         btn('review-order').focus({ preventScroll: true });
       });
     } catch {
-      note('Page selection unavailable. Use the page controls or reload to retry.', true);
+      note('Use page controls or reload for group edits.', true);
     } finally {
       button.disabled = false;
     }

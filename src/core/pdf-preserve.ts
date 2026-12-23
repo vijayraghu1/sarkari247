@@ -1,4 +1,4 @@
-import type { ScriptLine } from './pdf-script';
+import type { ScriptLine, TextMatrix } from './pdf-script';
 
 export type Slot = {
   page: number;
@@ -12,6 +12,8 @@ export type Slot = {
   text: string;
   replacement?: string;
   fragments?: number[];
+  pose?: TextMatrix;
+  block?: number;
   script?: ScriptLine;
 };
 export type StoryJob = {
@@ -143,7 +145,7 @@ export function selectBody(
       )
     )
       continue;
-    for (const l of group) result.push({ ...l, width: right - l.x });
+    for (const l of group) result.push({ ...l, width: right - l.x, block: group[0]!.id });
   }
   return result;
 }

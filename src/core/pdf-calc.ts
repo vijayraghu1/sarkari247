@@ -2,7 +2,7 @@
 // values. No host objects, property access, code generation or network APIs.
 type Value = number | string | boolean;
 type Read = (name: string) => Value[];
-type Expression = (read: Read) => Value;
+export type Expression = (read: Read) => Value;
 const invalid = () => {
   throw new Error('Unsupported XFA expression. Use an XFA reader for this form.');
 };
@@ -323,13 +323,14 @@ export function fieldProgram(raw: string): Expression {
   return (get) => execute(get, new Map());
 }
 export type Formula = {
+  program?: Expression;
   index: number;
   kind: 'calculate' | 'validate' | 'presence';
   source: string;
 };
 export function calculator(names: string[], rules: Formula[], groups: unknown[] = []) {
   if (rules.length > 250 || rules.reduce((s, r) => s + r.source.length, 0) > 32000) invalid();
-  const steps = rules.map((r) => ({ ...r, run: fieldProgram(r.source) }));
+  const steps = rules.map((r) => ({ ...r, run: r.program ?? fieldProgram(r.source) }));
   const calculated = new Map(steps.filter((s) => s.kind === 'calculate').map((s) => [s.index, s]));
   if (calculated.size !== steps.filter((s) => s.kind === 'calculate').length) invalid();
   const refs = new Map<string, number[]>();

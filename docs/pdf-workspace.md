@@ -64,6 +64,16 @@ Production builds verify the extra data against pinned Git blob IDs and package 
 
 The renderer passes grayscale pixels from one page at a time (long edge up to 2800 pixels). Each worker request times out after two minutes. Cancellation terminates the worker. The transcript follows the requested order. Pages with no text or mean confidence below 70 are flagged for review. This score is a heuristic. Corrections update both the UTF-8 text download and the Text Cleaner handoff. For low-memory devices use small page ranges. Desktop viewport tests do not establish physical phone memory limits.
 
+## Editor ribbon
+
+Home, Comment, Edit, Fill & Sign, Page, Protect, Tools and Help are available in the local editor. Settings can hide individual ribbon commands for the current session. The chevron collapses the ribbon, and focus mode hides the rest of the controls until Show tools or Escape. A hidden mark still exports.
+
+Page selection uses one-based ranges. Insert pages appends another document after the current one. Page operations change the working copy. Mark history belongs to individual pages. Download a copy before removing pages or transferring to a different tool. Link, attachment, header and footer, and unsigned signature field commands download a separate file. Drawn signatures do not authenticate a signer. Never rely on whiteout for private data. Export redacted creates a new image-only PDF from the visible pages and discards searchable text. Check the result before sharing.
+
+Keep design supports a selected block on rotated, cropped pages. Blank XFA packets can populate plain named subforms, defaults and initial repetitions. The layout preview can wrap isolated templates in a temporary local PDF for rendering. The field interpreter accepts bounded loops, declarations, branches and arithmetic on scalar values. It does not execute arbitrary JavaScript. Where template binding, scripts or appearance are ambiguous, use the original document in a compatible XFA reader.
+
+Undo pages restores up to 15 rotations or deletions in the current document. Password operates on an edited copy and checks that the new password opens it before download. Request signature prepares an unsigned field and lets the user download or share the file. It does not send a request automatically, track responses or provide certificate services.
+
 ## Regression checks
 
 Run npm run verify and both browser suites. The fixtures cover malformed files, encrypted input, external annotations, forms, attachments, signature markers, ranges and duplicate-page independence. Browser tests download and reopen synthetic files, inspect order and rotation, re-read a watermark, check ZIP entries, JPG and PNG, and exercise the mobile layout. Desktop viewports do not establish low-memory phone or Safari support.

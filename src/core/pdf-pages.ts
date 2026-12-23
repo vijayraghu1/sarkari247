@@ -59,6 +59,7 @@ export function pageNumbers(input: string, count: number) {
 }
 export type ScanWord = { text: string; x: number; y: number; w: number; h: number };
 export type PdfJob = {
+  extras?: { key: string; label: string; detail: string; index: number; attachment?: File };
   files: File[];
   pages: Sheet[];
   mode: PdfMode | 'wordPdf';

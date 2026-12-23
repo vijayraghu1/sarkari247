@@ -28,6 +28,8 @@ const template = `
 <div class="dc-bar"><label>First page<input id="dc-first" type="number" min="1" value="1"></label>
 <label>Last page<input id="dc-last" type="number" min="1"></label></div>
 <button id="dc-analyze">Detect body text</button>
+<label id="dc-scope-label" hidden>Reflow area<select id="dc-scope"></select></label>
+<small id="dc-locked" hidden>Only the selected block changes. Text must fit inside its original area.</small>
 <label>Body text<textarea id="dc-copy" rows="12" maxlength="60000" dir="auto" disabled></textarea></label>
 <p role="status" id="dc-fit"></p>
 <button class="primary" id="dc-reflow" disabled>Apply to document</button>
@@ -86,6 +88,7 @@ export async function composeDialog(
 ) {
   await localFonts();
   const xfa = initial.xfa ? await import('./pdf-xfa') : undefined;
+  await xfa?.prepare(initial);
   xfa?.exposeXfa(initial);
   signal.throwIfAborted();
   const dialog = document.createElement('dialog');
@@ -300,12 +303,36 @@ export async function composeDialog(
   for (const key of ['flow', 'design', 'table', 'form']) btn(key).onclick = () => setMode(key);
   let design: Awaited<ReturnType<typeof import('./pdf-preserve').analyze>> | undefined;
   let lastDesign: ComposeResult | undefined;
+  const scope = el<HTMLSelectElement>('scope');
+  let area = 0;
+  scope.onchange = () => {
+    if (!design) return;
+    if (
+      val('copy') !== design.scopes[area]!.text &&
+      !window.confirm('Switch area and discard the current text edits?')
+    ) {
+      scope.selectedIndex = area;
+      return;
+    }
+    area = scope.selectedIndex;
+    const current = design.scopes[area]!;
+    input('copy').value = current.text;
+    input('repeat').disabled = !!area;
+    el('locked').hidden = !area;
+    btn('reflow').disabled = false;
+    status(
+      area
+        ? 'Editing one block. Other content stays in place.'
+        : 'Editing the detected text across the selected pages.',
+    );
+    void show(current.page);
+  };
   btn('analyze').onclick = () =>
     void run(async () => {
       if (
         design &&
         dirty &&
-        val('copy') !== design.text &&
+        val('copy') !== design.scopes[area]!.text &&
         !window.confirm('Replace your edited text with text from the current document?')
       ) {
         status('Your text is unchanged.');
@@ -315,6 +342,12 @@ export async function composeDialog(
       const { analyze } = await import('./pdf-preserve');
       design = await analyze(state, signal, num('first'), num('last'));
       lastDesign = state;
+      area = 0;
+      scope.replaceChildren(...design.scopes.map((s) => new Option(s.label)));
+      el('scope-label').hidden = design.scopes.length <= 2;
+      scope.disabled = false;
+      el('locked').hidden = true;
+      input('repeat').disabled = false;
       input('copy').value = design.text;
       input('copy').disabled = false;
       el('fit').textContent =
@@ -328,6 +361,7 @@ export async function composeDialog(
       btn('reflow').disabled = true;
       input('copy').disabled = true;
       el('fit').textContent = 'Detect body text again to use this range.';
+      el('scope-label').hidden = true;
     };
   input('repeat').onchange = () => {
     if (design) noteChange();
@@ -341,14 +375,15 @@ export async function composeDialog(
       if (!design || state !== lastDesign)
         throw new Error('Detect body text again after changing the document.');
       status('Fitting text into the original layout…');
-      const result = await design.apply(val('copy'), input('repeat').checked);
+      const result = await design.apply(val('copy'), input('repeat').checked, area);
       if (result === state) {
         status('The detected text is unchanged.');
         ready();
         return;
       }
-      lastDesign = result;
-      commit(result, design.first);
+      lastDesign = area ? undefined : result;
+      scope.disabled = true;
+      commit(result, design.scopes[area]!.page);
     });
 
   function valuesOfFields() {
@@ -475,6 +510,8 @@ export async function composeDialog(
       input('first').value = '1';
       input('last').value = String(state.sizes.length);
       design = undefined;
+      el('scope-label').hidden = el('locked').hidden = true;
+      input('repeat').disabled = false;
       lastDesign = undefined;
       input('copy').value = '';
       input('copy').disabled = btn('reflow').disabled = true;
@@ -1069,7 +1106,9 @@ export async function composeDialog(
   document.body.append(dialog);
   try {
     dialog.showModal();
-    setMode(initial.fields.length ? 'form' : 'flow');
+    const launcher = document.getElementById('ink-layout')!;
+    setMode(initial.fields.length ? 'form' : (launcher.dataset.start ?? 'flow'));
+    delete launcher.dataset.start;
     display(initial, page);
     if (text) {
       input('body').value = text;
