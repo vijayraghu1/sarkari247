@@ -13,7 +13,7 @@ export type Slot = {
   replacement?: string;
   script?: ScriptLine;
 };
-export type StoryJob = { story: File; slots?: Slot[] };
+export type StoryJob = { story: File; slots?: Slot[]; repeat?: { page: number; count: number } };
 export type StoryResult = { slots: Slot[]; output?: File };
 
 export function selectBody(
@@ -96,12 +96,25 @@ export function selectBody(
   }
   return result;
 }
-export function flowBody(slots: Slot[], text: string, measure: (t: string, l: Slot) => number) {
+export function flowBody(
+  slots: Slot[],
+  text: string,
+  measure: (t: string, l: Slot) => number,
+  maxCopies = 0,
+) {
   if (!text.trim() || text.length > 60000) throw new Error('Enter up to 60,000 characters.');
   const parts = new Intl.Segmenter(undefined, { granularity: 'word' });
   const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   let row = 0;
   const lines = slots.map((l) => ({ ...l, replacement: '' }));
+  const template = slots.filter((l) => l.page === slots.at(-1)?.page);
+  let copies = 0;
+  function extend() {
+    if (row < lines.length || !template.length || !maxCopies) return;
+    if (++copies > maxCopies || lines.length + template.length > 6000)
+      throw new Error('Too many continuation pages. Shorten the text or choose plain pages.');
+    for (const l of template) lines.push({ ...l, page: l.page + copies, replacement: '' });
+  }
   const overflow: string[] = [];
   for (const para of text.replace(/\r\n?/g, '\n').split('\n')) {
     let line = '',
@@ -112,17 +125,19 @@ export function flowBody(slots: Slot[], text: string, measure: (t: string, l: Sl
         continue;
       }
       const fits = (s: string) =>
-        s.length <= 250 && measure(s, slots[row]!) <= slots[row]!.width + 0.5;
+        s.length <= 250 && measure(s, lines[row]!) <= lines[row]!.width + 0.5;
       if (row < lines.length && line && !fits(line + space + segment)) {
         lines[row++]!.replacement = line;
         line = '';
       }
+      extend();
       if (row < lines.length && !fits(segment)) {
         for (const { segment: c } of graphemes.segment(segment)) {
           if (row < lines.length && line && !fits(line + c)) {
             lines[row++]!.replacement = line;
             line = '';
           }
+          extend();
           if (row < lines.length && !fits(c))
             throw new Error('A character does not fit the original column.');
           line += c;
@@ -130,8 +145,9 @@ export function flowBody(slots: Slot[], text: string, measure: (t: string, l: Sl
       } else line += (line ? space : '') + segment;
       space = '';
     }
+    if (line || !para.trim()) extend();
     if (row < lines.length) lines[row++]!.replacement = line;
     else overflow.push(line);
   }
-  return { lines, overflow: overflow.join('\n') };
+  return { lines, copies, overflow: overflow.join('\n') };
 }

@@ -1,5 +1,76 @@
 import type { ComposeResult } from '../core/pdf-compose';
 import type { FormField } from '../core/pdf-form';
+import { calculator, type Formula } from '../core/pdf-calc';
+
+const engines = new WeakMap<ComposeResult, ReturnType<typeof calculator>>();
+export const formulas = (meta: ComposeResult) => engines.get(meta);
+function fieldRules(
+  template: Document,
+  targets: Map<Element, number[]>,
+  specs: FormField[],
+  nodes: (Element | undefined)[],
+) {
+  const scripts = Array.from(template.getElementsByTagNameNS('*', 'script'));
+  if (!scripts.length) return;
+  const unsupported = () => {
+    throw new Error(
+      'Unsupported XFA script. Only local field formulas, validation and conditional visibility are supported.',
+    );
+  };
+  const rules: Formula[] = [];
+  for (const script of scripts) {
+    const event = script.parentElement,
+      field = event?.parentElement;
+    const indices = field && targets.get(field);
+    const language = script.getAttribute('contentType')?.toLowerCase() ?? 'application/x-formcalc';
+    if (
+      !event ||
+      !field ||
+      !indices ||
+      !field.closest('template') ||
+      script.children.length ||
+      ![
+        'application/x-formcalc',
+        'application/x-javascript',
+        'text/javascript',
+        'application/javascript',
+      ].includes(language) ||
+      (script.attributes.length &&
+        Array.from(script.attributes).some(
+          (a) => !['contentType', 'runAt', 'name', 'id'].includes(a.localName),
+        )) ||
+      (script.getAttribute('runAt') ?? 'client') !== 'client'
+    )
+      return unsupported();
+    const source = (script.textContent ?? '').trim();
+    if (event.localName === 'event') {
+      const index = indices[0]!;
+      if (indices.length !== 1) return unsupported();
+      const m = /^([\w.]+)\.presence\s*=(?!=)\s*([\s\S]+)$/.exec(source);
+      if (
+        !m ||
+        !['change', 'exit', 'initialize', 'ready'].includes(event.getAttribute('activity') ?? '')
+      )
+        return unsupported();
+      const ids = specs.flatMap((s, i) =>
+        s.name === m[1] || s.name.endsWith('.' + m[1]) ? [i] : [],
+      );
+      if (m[1] !== 'this' && ids.length !== 1) return unsupported();
+      rules.push({ index: m[1] === 'this' ? index : ids[0]!, kind: 'presence', source: m[2]! });
+    } else if (event.localName === 'calculate' || event.localName === 'validate') {
+      for (const index of indices) {
+        if (event.localName === 'calculate' && !['text', 'multiline'].includes(specs[index]!.kind))
+          return unsupported();
+        rules.push({ index, kind: event.localName, source });
+      }
+    } else return unsupported();
+  }
+  return calculator(
+    specs.map((f) => f.name.replace(/\[\d+\]/g, '')),
+    rules,
+    nodes.map((n) => n?.parentElement),
+  );
+}
 
 function parse(xml: string) {
   if (/<!\s*(?:doctype|entity)/i.test(xml)) throw new Error('This PDF uses unsupported XFA XML.');
@@ -22,6 +93,35 @@ function bindings(meta: ComposeResult) {
       ? Array.from(roots[0]!.children).find((n) => n.localName === 'data')
       : undefined;
   if (!data) throw new Error('This PDF has no supported XFA datasets section.');
+  // A calculated value can be absent from the initial dataset. Only add a
+  // direct, named field when its enclosing subform already has a data group.
+  if (!packet.widgets) {
+    const groups = Array.from(data.getElementsByTagName('*')).filter((n) => n.children.length);
+    let added = 0;
+    if (fields.length > 1000 || groups.length > 1000)
+      throw new Error('Too many XFA fields or groups.');
+    for (const f of fields) {
+      const name = f.getAttribute('name'),
+        parent = f.parentElement;
+      if (
+        parent?.localName !== 'subform' ||
+        !name ||
+        !/^[\p{L}_][\p{L}\d_-]*$/u.test(name) ||
+        f.getElementsByTagNameNS('*', 'bind').length ||
+        !f.getElementsByTagNameNS('*', 'calculate').length
+      )
+        continue;
+      for (const g of groups) {
+        if (
+          g.localName !== parent.getAttribute('name') ||
+          Array.from(g.children).some((c) => c.localName === name)
+        )
+          continue;
+        if (++added > 250) throw new Error('Too many calculated XFA fields.');
+        g.appendChild(xml.createElementNS(g.namespaceURI, name));
+      }
+    }
+  }
   const leaves = Array.from(data.getElementsByTagName('*')).filter(
     (n) =>
       !n.children.length &&
@@ -31,6 +131,13 @@ function bindings(meta: ComposeResult) {
     throw new Error('Use an XFA template with 1–250 existing data fields.');
   const nodes: (Element | undefined)[] = Array(packet.widgets).fill(undefined);
   const specs = meta.fields.slice(0, packet.widgets);
+  const targets = new Map<Element, number[]>();
+  function bind(field: Element | undefined, i: number) {
+    if (!field) return;
+    const indices = targets.get(field) ?? [];
+    indices.push(i);
+    targets.set(field, indices);
+  }
   for (const node of leaves) {
     const path: string[] = [];
     for (let cur: Element | null = node; cur && cur !== data; cur = cur.parentElement) {
@@ -65,6 +172,7 @@ function bindings(meta: ComposeResult) {
       if (field?.getElementsByTagNameNS('*', 'validate')[0]?.getAttribute('nullTest') === 'error')
         spec.required = true;
       nodes[i] = node;
+      bind(field, i);
       continue;
     }
     if (packet.widgets) continue;
@@ -102,25 +210,37 @@ function bindings(meta: ComposeResult) {
       height: 30,
       border: 0,
     };
+    bind(field, specs.length);
     specs.push(one);
     nodes.push(node);
   }
   if (nodes.some((n) => !n))
     throw new Error('This PDF has unmapped AcroForm and XFA fields. Use an XFA reader.');
-  return { nodes, xml, specs };
+  return { nodes, xml, specs, template, targets };
 }
 export function exposeXfa(meta: ComposeResult) {
-  if (meta.xfa) meta.fields = bindings(meta).specs;
+  if (meta.xfa) {
+    const { specs, template, targets, nodes } = bindings(meta);
+    const engine = fieldRules(template, targets, specs, nodes);
+    if (engine) engines.set(meta, engine);
+    meta.fields = specs;
+  }
   return meta;
 }
 export function updateXfa(meta: ComposeResult, values: string[]) {
   const { nodes, xml } = bindings(meta);
+  const computed = formulas(meta);
+  if (computed) {
+    const { result, failed } = computed.run(values);
+    if (failed.length || result.some((v, i) => v !== values[i]))
+      throw new Error('Check the form calculations and validation before saving.');
+  }
   nodes.forEach((node, i) => {
     const old = meta.fields[i]!,
       value = values[i]!;
     if (!node || old.value === value) return;
     if (
-      old.readOnly ||
+      (old.readOnly && !computed?.calculated.has(i)) ||
       value.length > 4000 ||
       Array.from(value).some((c) => c.charCodeAt(0) < 32 && !'\n\r\t'.includes(c))
     )

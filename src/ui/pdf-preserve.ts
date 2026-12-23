@@ -74,11 +74,19 @@ export async function analyze(source: ComposeResult, signal: AbortSignal) {
       ' of ' +
       source.sizes.length +
       ' pages. Excluded regions remain unchanged.',
-    async apply(value: string) {
-      const { lines, overflow } = flowBody(slots, value, (s, l) => {
-        ctx.font = textFont(family(l), 128);
-        return (ctx.measureText(s).width * l.size) / 128;
-      });
+    template: slots.at(-1)!.page,
+    async apply(value: string, reuse: boolean) {
+      const { lines, copies, overflow } = flowBody(
+        slots,
+        value,
+        (s, l) => {
+          ctx.font = textFont(family(l), 128);
+          return (ctx.measureText(s).width * l.size) / 128;
+        },
+        reuse ? 300 - source.sizes.length : 0,
+      );
+      if (reuse && overflow.trim())
+        throw new Error('This document has reached the 300-page limit.');
       let bytes = 0,
         runs = 0;
       async function shape(t: string, f: string) {
@@ -98,7 +106,10 @@ export async function analyze(source: ComposeResult, signal: AbortSignal) {
           (needsScript(l.replacement) || l.family.startsWith('S247-'))
         )
           l.script = await shape(l.replacement, family(l));
-      const { output } = await story({ story: source.file, slots: lines }, signal);
+      const { output } = await story(
+        { story: source.file, slots: lines, repeat: { page: slots.at(-1)!.page, count: copies } },
+        signal,
+      );
       if (!output) throw new Error('Cannot write the original design.');
       if (!overflow.trim()) return runPdfTask({ composeFile: output }, signal);
       const last = slots.at(-1)!,

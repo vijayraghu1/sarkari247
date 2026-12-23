@@ -4,6 +4,7 @@ import { parseGrid, tableRows } from './pdf-flow';
 export type Detected = {
   rows: string[][];
   spans: [number, number, number][];
+  down?: [number, number, number][];
   weights: number[];
   method: string;
 };
@@ -108,17 +109,31 @@ function ruled(parts: Rect[], horizontal: Rule[], vertical: Rule[]): Detected[] 
   horizontal = merged;
   const results: Detected[] = [];
   const used = new Set<Rule>();
-  for (const first of horizontal) {
+  for (const first of [...horizontal].sort((a, b) => b.end - b.start - (a.end - a.start))) {
     if (used.has(first)) continue;
     const group = horizontal.filter(
       (r) => Math.abs(r.start - first.start) <= 9 && Math.abs(r.end - first.end) <= 9,
     );
     for (const r of group) used.add(r);
-    const ys = centers(group.map((r) => r.point));
-    if (ys.length < 3 || ys.length > 402) continue;
+    const full = centers(group.map((r) => r.point));
+    if (full.length < 2 || full.length > 402) continue;
     const edges = vertical.filter((v) => v.point >= first.start - 8 && v.point <= first.end + 8);
+    const connected = (x: number, y: number) =>
+      edges.some((v) => Math.abs(v.point - x) <= 8 && v.start <= y + 8 && v.end >= y - 8);
+    const boundaries = horizontal.filter(
+      (r) =>
+        r.point >= full[0]! - 7 &&
+        r.point <= full.at(-1)! + 7 &&
+        r.start >= first.start - 8 &&
+        r.end <= first.end + 8 &&
+        connected(r.start, r.point) &&
+        connected(r.end, r.point),
+    );
+    const ys = centers([...full, ...boundaries.map((r) => r.point)]);
+    if (ys.length < 3 || ys.length > 402) continue;
     let table: Detected | undefined,
       lastBottom = -1;
+    let owners: { row: number; span: number }[] = [];
     for (let i = 1; i < ys.length; i++) {
       const y = ys[i - 1]!,
         end = ys[i]!,
@@ -167,6 +182,9 @@ function ruled(parts: Rect[], horizontal: Rule[], vertical: Rule[]): Detected[] 
           method: 'Grid lines',
         };
         results.push(table);
+        for (const boundary of boundaries)
+          if (boundary.point >= y - 7 && boundary.point <= bottom + 7) used.add(boundary);
+        owners = [];
       }
       lastBottom = end;
       const row = table.weights.map(() => '');
@@ -179,8 +197,27 @@ function ruled(parts: Rect[], horizontal: Rule[], vertical: Rule[]): Detected[] 
           right += table.weights[c + span]!;
           span++;
         }
-        row[c] = cell(band.filter((p) => p.x >= left && p.x < right));
-        if (span > 1) table.spans.push([table.rows.length, c, span]);
+        const value = cell(band.filter((p) => p.x >= left && p.x < right));
+        const prev = owners[c];
+        const split = boundaries.some(
+          (r) =>
+            Math.abs(r.point - y) <= 7 &&
+            r.start <= (left + right) / 2 &&
+            r.end >= (left + right) / 2,
+        );
+        if (prev && prev.span === span && !split) {
+          const target = table.rows[prev.row]!;
+          target[c] = [target[c], value].filter(Boolean).join(' ');
+          const down = (table.down ??= []);
+          const found = down.find((s) => s[0] === prev.row && s[1] === c);
+          if (found) found[2]++;
+          else down.push([prev.row, c, 2]);
+        } else {
+          owners[c] = { row: table.rows.length, span };
+          for (let k = 1; k < span; k++) delete owners[c + k];
+          row[c] = value;
+          if (span > 1) table.spans.push([table.rows.length, c, span]);
+        }
         left = right;
         c += span;
       }
@@ -191,17 +228,18 @@ function ruled(parts: Rect[], horizontal: Rule[], vertical: Rule[]): Detected[] 
 }
 
 function unruled(words: ScanWord[], w: number, h: number): Detected[] {
-  const rows = parseGrid(
-    tableRows(
-      words.map((p) => ({
-        text: p.text,
-        x: p.x * w,
-        y: (1 - p.y - p.h) * h,
-        width: p.w * w,
-        size: p.h * h,
-      })),
-    ),
-  );
+  const fallback = () =>
+    parseGrid(
+      tableRows(
+        words.map((p) => ({
+          text: p.text,
+          x: p.x * w,
+          y: (1 - p.y - p.h) * h,
+          width: p.w * w,
+          size: p.h * h,
+        })),
+      ),
+    );
   const lines: Rect[][] = [];
   const parts = words
     .map((p) => ({ x: p.x * w, y: (p.y + p.h) * h, w: p.w * w, h: p.h * h, text: p.text }))
@@ -244,6 +282,7 @@ function unruled(words: ScanWord[], w: number, h: number): Detected[] {
     });
     return [{ rows: aligned, weights: xs.map(() => 1), spans: [], method: 'Aligned columns' }];
   }
+  const rows = fallback();
   return [{ rows, weights: rows[0]!.map(() => 1), spans: [], method: 'Word spacing' }];
 }
 
@@ -267,11 +306,18 @@ export function combineTables(tables: Detected[]) {
   const first = tables[0];
   if (!first) throw new Error('No selectable table text found. Choose a scan language to use OCR.');
   const rows: string[][] = [],
-    spans: Detected['spans'] = [];
+    spans: Detected['spans'] = [],
+    down: Detected['spans'] = [];
   for (const table of tables) {
     if (table.weights.length !== first.weights.length)
       throw new Error('Tables have different column counts. Select a smaller page range.');
-    const skip = rows.length && table.rows[0]!.every((v, i) => v === rows[0]![i]) ? 1 : 0;
+    const skip =
+      rows.length &&
+      !table.down?.some(([r]) => r === 0) &&
+      table.rows[0]!.every((v, i) => v === rows[0]![i])
+        ? 1
+        : 0;
+    for (const [r, c, n] of table.down ?? []) down.push([r + rows.length - skip, c, n]);
     for (const [r, c, n] of table.spans) if (r >= skip) spans.push([r + rows.length - skip, c, n]);
     rows.push(...table.rows.slice(skip));
   }
@@ -281,6 +327,7 @@ export function combineTables(tables: Detected[]) {
   return {
     rows,
     spans,
+    down,
     weights: first.weights.map((n) => Math.max(1, Math.round((n * 10) / max))),
     method: first.method,
   };

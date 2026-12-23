@@ -12,7 +12,7 @@ import { unzlibSync } from 'fflate';
 
 const limit = 4_000_000;
 const error =
-  'This PDF needs an XFA reader. Use an unsigned UTF-8 XFA form with a datasets packet and no scripts or connections.';
+  'This PDF needs an XFA reader. Only unsigned UTF-8 forms with local datasets and supported field formulas can be edited.';
 
 // Keep XFA isolated from the static parser. Detach before pdf-lib's getForm,
 // which would otherwise permanently discard XFA. No XML instructions are evaluated.
@@ -48,12 +48,16 @@ export function detachXfa(doc: PDFDocument, acro: PDFDict) {
     if ((bytes += data.length) > limit) throw new Error(error);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
     if (
-      /[\0]|<!\s*(?:doctype|entity)|<\?xml-stylesheet|<(?:[\w.-]+:)?(?:script|submit|signature|execute|connectionSet|connect|externalData|signData|wsdlConnection|uri)\b|(?:href|src)\s*=\s*['"](?:https?:|file:|\/\/)/i.test(
+      (/<(?:[^<>:\s]+:)?script\b/i.test(text) && array && name !== 'template') ||
+      /[\0]|<!\s*(?:doctype|entity)|<\?xml-stylesheet|<(?:[^<>:\s]+:)?(?:submit|signature|execute|connectionSet|connect|externalData|signData|wsdlConnection|uri)\b|(?:href|src)\s*=\s*['"](?:https?:|file:|\/\/)/i.test(
         text,
       )
     )
       throw new Error(error);
-    if (name === 'template') template = text;
+    if (name === 'template') {
+      if (template) throw new Error(error);
+      template = text;
+    }
     if (name === 'datasets' || !array) {
       if (packet !== -1) throw new Error(error);
       packet = i;

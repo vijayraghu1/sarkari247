@@ -21,7 +21,9 @@ const template = `
 <div class="dc-bar"><button id="dc-flow">Reflow</button><button id="dc-design">Keep design</button><button id="dc-table">Table</button><button id="dc-form">Forms</button></div>
 <div id="dc-preserve" hidden>
 <h3>Reflow the whole document</h3>
-<small>Detect aligned body lines across pages. Edit the text below and check the result. Other page objects stay in place. Extra text continues on plain pages. Review reading order and fonts.</small>
+<small>Detect and edit aligned body text across pages. Check reading order and fonts before downloading.</small>
+<label><input type="checkbox" id="dc-repeat" checked> Continue with the last body page design</label>
+<small>New pages repeat all fixed content including artwork, notes and headers. Check page numbers. Uncheck for plain pages.</small>
 <button id="dc-analyze">Detect body text</button>
 <label>Body text<textarea id="dc-copy" rows="12" maxlength="60000" dir="auto" disabled></textarea></label>
 <p role="status" id="dc-fit"></p>
@@ -39,7 +41,7 @@ const template = `
 <div class="dc-scroll" id="dc-cells"></div>
 <div class="dc-bar"><button id="dc-row">+ Row</button><button id="dc-col">+ Column</button><button id="dc-dropRow">Delete row</button><button id="dc-dropCol">Delete column</button></div>
 <div class="dc-bar"><button id="dc-up">Row ↑</button><button id="dc-down">Row ↓</button><button id="dc-left">Column ←</button><button id="dc-right">Column →</button></div>
-<div class="dc-bar"><button id="dc-merge">Merge right</button><button id="dc-split">Split cell</button><button id="dc-asc">Sort A–Z</button><button id="dc-desc">Sort Z–A</button></div>
+<div class="dc-bar"><button id="dc-merge">Merge right</button><button id="dc-deeper">Merge down</button><button id="dc-split">Split cell</button><button id="dc-asc">Sort A–Z</button><button id="dc-desc">Sort Z–A</button></div>
 <div class="dc-bar"><span id="dc-selected"></span><label>Width share<input type="number" min="1" max="20" id="dc-weight"></label>
 <label>Column alignment<select id="dc-column"><option value="auto">Auto</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>
 <div class="dc-bar"><label><input type="checkbox" id="dc-head" checked> Repeat header</label>
@@ -54,7 +56,8 @@ const template = `
 <p id="dc-summary" aria-live="polite"></p><button class="primary" id="dc-apply">Apply reflow</button>
 </div>
 <div id="dc-fields" hidden>
-<p id="dc-xfa" hidden>XFA data editor · Edit the saved answers below. The page preview shows the fallback PDF, which may be blank or out of date. Confirm the downloaded copy in an XFA reader. Scripts and calculations do not run.</p>
+<p id="dc-xfa" hidden>XFA data editor · The preview shows the fallback PDF. Check the saved answers and original template in an XFA reader.</p>
+<p id="dc-calculations" role="status" hidden></p>
 <div id="dc-fill"><h3>Fill existing fields</h3><div id="dc-answers"></div>
 <button class="primary" id="dc-save">Apply answers</button></div>
 <div id="dc-create"><h3>Add a fillable field</h3>
@@ -128,7 +131,16 @@ export async function composeDialog(
   const past: ComposeResult[] = [],
     future: ComposeResult[] = [];
   const spans = new Map<string[], Map<number, number>>();
-  const grid: Grid = { rows: [], weights: [], align: [], header: true, stripes: true, spans };
+  const down = new Map<string[], Map<number, number>>();
+  const grid: Grid = { rows: [], weights: [], align: [], header: true, stripes: true, spans, down };
+  function above(i: number, j: number) {
+    for (let k = i - 1; k >= 0; k--) {
+      const r = grid.rows[k]!;
+      for (const [c, d] of down.get(r) ?? [])
+        if (k + d > i && j >= c && j < c + (spans.get(r)?.get(c) ?? 1)) return { r: k, c };
+    }
+    return undefined;
+  }
   let row = 0,
     col = 0;
   const controls: (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[] = [];
@@ -274,11 +286,15 @@ export async function composeDialog(
       lastDesign = state;
       input('copy').value = design.text;
       input('copy').disabled = false;
-      el('fit').textContent = design.description;
+      el('fit').textContent =
+        design.description + ' Continuation layout · page ' + (design.template + 1);
       btn('reflow').disabled = false;
       status('Check the detected text before applying.');
       void show(design.first);
     });
+  input('repeat').onchange = () => {
+    if (design) noteChange();
+  };
   input('copy').oninput = () => {
     noteChange();
     btn('reflow').disabled = !val('copy').trim();
@@ -288,11 +304,40 @@ export async function composeDialog(
       if (!design || state !== lastDesign)
         throw new Error('Detect body text again after changing the document.');
       status('Fitting text into the original layout…');
-      const result = await design.apply(val('copy'));
+      const result = await design.apply(val('copy'), input('repeat').checked);
       lastDesign = result;
       commit(result, design.first);
     });
 
+  function valuesOfFields() {
+    return controls.map((a) =>
+      a instanceof HTMLInputElement && a.type === 'checkbox' ? (a.checked ? 'yes' : '') : a.value,
+    );
+  }
+  function refreshFields() {
+    const engine = xfa?.formulas(state);
+    const message = el('calculations');
+    message.hidden = !engine;
+    if (!engine) return;
+    try {
+      const { result, hidden, failed } = engine.run(valuesOfFields());
+      for (const [i, a] of controls.entries()) {
+        if (engine.calculated.has(i)) a.value = result[i]!;
+        a.parentElement!.hidden = hidden.get(i) ?? false;
+        a.setAttribute('aria-invalid', String(failed.includes(i)));
+      }
+      if (failed.length) throw new Error('Check field · ' + state.fields[failed[0]!]!.label);
+      message.textContent =
+        'Local formulas active · ' +
+        engine.calculated.size +
+        ' calculated fields. Review totals before saving.';
+      btn('save').disabled = false;
+    } catch (e) {
+      for (const i of engine.calculated.keys()) controls[i]!.value = '';
+      message.textContent = (e as Error).message;
+      btn('save').disabled = true;
+    }
+  }
   function answers() {
     controls.length = 0;
     el('answers').replaceChildren();
@@ -318,7 +363,8 @@ export async function composeDialog(
         a.checked = f.value === 'yes';
       } else a.value = f.value;
       a.id = 'dc-field-' + i;
-      a.disabled = f.readOnly;
+      const computed = xfa?.formulas(state)?.calculated.has(i);
+      a.disabled = !!computed || f.readOnly;
       a.required = f.required;
       a.onfocus = () => {
         if (page !== f.page) void show(f.page);
@@ -326,17 +372,19 @@ export async function composeDialog(
       a.oninput = () => {
         answerDirty = true;
         noteChange();
+        refreshFields();
       };
       controls.push(a);
       line.append(
         (xfa ? 'Field ' + (i + 1) : 'Page ' + (f.page + 1)) +
           ' · ' +
           f.label +
-          (f.required ? ' *' : ''),
+          (computed ? ' · Calculated' : f.required ? ' *' : ''),
         a,
       );
       el('answers').append(line);
     }
+    refreshFields();
   }
   function display(next: ComposeResult, n: number) {
     state = next;
@@ -426,12 +474,10 @@ export async function composeDialog(
     });
   btn('save').onclick = () =>
     void run(async () => {
-      const values = controls.map((a) =>
-        a instanceof HTMLInputElement && a.type === 'checkbox' ? (a.checked ? 'yes' : '') : a.value,
-      );
+      const values = valuesOfFields();
       const appearances: Record<number, Blob> = {};
       for (const [i, f] of state.fields.entries()) {
-        if (!f.readOnly && f.required && !values[i]!.trim())
+        if (!controls[i]!.parentElement!.hidden && !f.readOnly && f.required && !values[i]!.trim())
           throw new Error('Complete the required field “' + f.label + '”.');
         if (
           (f.kind === 'text' || f.kind === 'multiline') &&
@@ -474,11 +520,22 @@ export async function composeDialog(
     });
 
   function choose(r: number, c: number) {
+    const parent = above(r, c);
+    if (parent) {
+      r = parent.r;
+      c = parent.c;
+    }
     const merged = spans.get(grid.rows[r]!);
     if (merged) for (const [from, length] of merged) if (c > from && c < from + length) c = from;
     const width = merged?.get(c) ?? 1;
-    btn('merge').disabled = c + width >= grid.weights.length;
-    btn('split').disabled = width === 1;
+    const depth = down.get(grid.rows[r]!)?.get(c) ?? 1;
+    btn('merge').disabled =
+      c + width >= grid.weights.length ||
+      depth > 1 ||
+      !!above(r, c + width) ||
+      !!down.get(grid.rows[r]!)?.has(c + width);
+    btn('deeper').disabled = r + depth >= grid.rows.length;
+    btn('split').disabled = width === 1 && depth === 1;
     row = r;
     col = c;
     el('selected').textContent = 'Row ' + (row + 1) + ' · Col ' + (col + 1);
@@ -499,18 +556,20 @@ export async function composeDialog(
       )[id]!;
   }
   function unmerge() {
-    if (!spans.size) return true;
+    if (!spans.size && !down.size) return true;
     if (
-      !window.confirm('Split merged cells before changing the columns? All cell text will be kept.')
+      !window.confirm('Split merged cells before changing the table? All cell text will be kept.')
     )
       return false;
     spans.clear();
+    down.clear();
     return true;
   }
-  for (const op of ['merge', 'split', 'asc', 'desc'])
+  for (const op of ['merge', 'deeper', 'split', 'asc', 'desc'])
     btn(op).onclick = () => {
       const r = grid.rows[row]!;
       if (op === 'asc' || op === 'desc') {
+        if (down.size && !unmerge()) return;
         const first = input('head').checked ? 1 : 0;
         const rest = grid.rows.slice(first);
         const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -527,7 +586,25 @@ export async function composeDialog(
           }
           cells.set(col, right - col + (cells.get(right) ?? 1));
           cells.delete(right);
-        } else cells.delete(col);
+        } else if (op === 'deeper') {
+          const depths = down.get(r) ?? new Map<number, number>();
+          const d = depths.get(col) ?? 1;
+          const next = grid.rows[row + d]!;
+          for (let k = col; k < right; k++)
+            if (next[k] || above(row + d, k) || spans.get(next)?.has(k) || down.get(next)?.has(k)) {
+              status(
+                'Merge down needs empty, separate cells below. Move their text or split them first.',
+              );
+              return;
+            }
+          depths.set(col, d + 1);
+          down.set(r, depths);
+        } else {
+          cells.delete(col);
+          const depths = down.get(r);
+          depths?.delete(col);
+          if (!depths?.size) down.delete(r);
+        }
         if (cells.size) spans.set(r, cells);
         else spans.delete(r);
       }
@@ -542,7 +619,7 @@ export async function composeDialog(
       const tr = table.insertRow();
       let skip = 0;
       for (const [j, v] of r.entries()) {
-        if (j < skip) continue;
+        if (j < skip || above(i, j)) continue;
         const span = spans.get(r)?.get(j) ?? 1;
         skip = j + span;
         const a = document.createElement('input');
@@ -587,6 +664,7 @@ export async function composeDialog(
         };
         const cell = tr.insertCell();
         cell.colSpan = span;
+        cell.rowSpan = down.get(r)?.get(j) ?? 1;
         cell.append(a);
       }
     }
@@ -597,6 +675,7 @@ export async function composeDialog(
   }
   function init(rows: string[][]) {
     spans.clear();
+    down.clear();
     grid.rows = rows;
     grid.weights = rows[0]!.map(() => 1);
     grid.align = rows[0]!.map(() => 'auto');
@@ -613,7 +692,7 @@ export async function composeDialog(
   }
   for (const op of ['up', 'down', 'left', 'right', 'row', 'col', 'dropRow', 'dropCol'])
     btn(op).onclick = () => {
-      if (['col', 'dropCol', 'left', 'right'].includes(op) && !unmerge()) return;
+      if ((down.size || ['col', 'dropCol', 'left', 'right'].includes(op)) && !unmerge()) return;
       if (op === 'row')
         grid.rows.splice(
           ++row,
@@ -717,6 +796,12 @@ export async function composeDialog(
           );
           init(t.rows);
           grid.weights = t.weights;
+          for (const [r, c, n] of t.down) {
+            const line = t.rows[r]!,
+              depths = down.get(line) ?? new Map<number, number>();
+            depths.set(c, n);
+            down.set(line, depths);
+          }
           for (const [r, c, n] of t.spans) {
             const row = t.rows[r]!,
               map = spans.get(row) ?? new Map<number, number>();

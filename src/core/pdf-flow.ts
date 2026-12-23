@@ -8,6 +8,7 @@ export type FlowPage = {
 };
 export type Grid = {
   spans?: Map<string[], Map<number, number>>;
+  down?: Map<string[], Map<number, number>>;
   rows: string[][];
   weights: number[];
   align: Alignment[];
@@ -105,11 +106,22 @@ export function paginate(
     const pad = 5;
     if (widths.some((w) => w < pad * 2 + size))
       throw new Error('Widen narrow columns or reduce the font size.');
-    function rowLayout(row: string[], bold: boolean) {
+    const covered = rows.map(() => new Set<number>());
+    function rowLayout(row: string[], index: number) {
+      const bold = header && index === 0;
       const cells = [];
+      let x = margin;
       for (let i = 0; i < row.length;) {
+        if (covered[index]!.has(i)) {
+          x += widths[i++]!;
+          continue;
+        }
         const span = spans?.get(row)?.get(i) ?? 1;
+        const depth = contentGrid.down?.get(row)?.get(i) ?? 1;
         if (
+          !Number.isInteger(depth) ||
+          depth < 1 ||
+          index + depth > rows.length ||
           !Number.isInteger(span) ||
           span < 1 ||
           i + span > row.length ||
@@ -117,23 +129,45 @@ export function paginate(
         )
           throw new Error('Split merged cells before adding column data.');
         const width = widths.slice(i, i + span).reduce((a, b) => a + b, 0);
+        for (let j = index; j < index + depth; j++)
+          for (let k = i; k < i + span; k++) {
+            if (covered[j]!.has(k) || ((j !== index || k !== i) && rows[j]![k]))
+              throw new Error('Split overlapping cells first.');
+            covered[j]!.add(k);
+          }
         cells.push({
+          x,
+          depth,
           width,
           ...wrapParagraph(row[i]!, width - 2 * pad, (t) => measure(t, bold), columns[i] ?? align),
         });
+        x += width;
         i += span;
       }
-      const h = 2 * pad + step * Math.max(...cells.map((c) => c.lines.length));
+      const h =
+        2 * pad +
+        step * Math.max(1, ...cells.filter((c) => c.depth === 1).map((c) => c.lines.length));
       return { cells, h, bold };
     }
+    const contentGrid = content;
+    const measured = rows.map(rowLayout);
+    const heightOf = (start: number, count: number) =>
+      measured.slice(start, start + count).reduce((s, r) => s + r.h, 0);
+    for (const [i, r] of measured.entries())
+      for (const c of r.cells)
+        if (c.depth > 1)
+          measured[i + c.depth - 1]!.h += Math.max(
+            0,
+            2 * pad + step * c.lines.length - heightOf(i, c.depth),
+          );
     function draw(row: ReturnType<typeof rowLayout>, i: number) {
-      let x = margin;
       for (const c of row.cells) {
+        const x = c.x;
         current.boxes.push({
           x,
           y,
           width: c.width,
-          height: row.h,
+          height: heightOf(i, c.depth),
           shade: row.bold ? 2 : stripes && i % 2 === 0 ? 1 : 0,
         });
         for (const [k, text] of c.lines.entries())
@@ -144,22 +178,31 @@ export function paginate(
               text,
               bold: row.bold,
             });
-        x += c.width;
       }
       y += row.h;
     }
-    const head = header ? rowLayout(rows[0]!, true) : null;
-    for (const [i, r] of rows.entries()) {
-      const row = i === 0 && head ? head : rowLayout(r, false);
-      if (y + row.h > end) {
-        if (i === 0 || (i === 1 && head && pages.length === 1))
+    // A page break must fall outside every connected vertical merge.
+    let head = 0;
+    for (let i = 0; i < measured.length;) {
+      let stop = i + 1;
+      for (let j = i; j < stop; j++)
+        for (const c of measured[j]!.cells) stop = Math.max(stop, j + c.depth);
+      if (i === 0 && header) head = stop;
+      const block = heightOf(i, stop - i);
+      if (y + block > end) {
+        if (i === 0 || (i === head && pages.length === 1))
           throw new Error('The first rows do not fit. Start higher or use a smaller font.');
         next();
-        if (head) draw(head, 0);
+        for (let j = 0; j < head; j++) draw(measured[j]!, j);
       }
-      if (y + row.h > end)
-        throw new Error('A row is too tall for the page. Split the cell text or reduce the size.');
-      draw(row, i);
+      if (y + block > end)
+        throw new Error(
+          'These rows are too tall for the page. Split merged cells or reduce the size.',
+        );
+      while (i < stop) {
+        draw(measured[i]!, i);
+        i++;
+      }
     }
   }
   return pages;
