@@ -1,4 +1,5 @@
 import { buildOffline } from './scripts/offline.mjs';
+import { buildStudio, devStudio } from './scripts/pdfcraft.mjs';
 import { buildModels, devModels } from './scripts/ocr-models.mjs';
 import { defineConfig } from 'astro/config';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -9,9 +10,12 @@ export default defineConfig({
     {
       name: 'decoder-notices',
       hooks: {
-        'astro:server:setup': ({ server }) => devModels(server),
+        'astro:server:setup': ({ server }) => {
+          devModels(server);
+          devStudio(server);
+        },
         'astro:build:done': async ({ dir }) => {
-          await buildModels(dir);
+          await Promise.all([buildModels(dir), buildStudio(dir)]);
           await buildOffline(dir);
           const texts = await Promise.all(
             ['LICENSE', 'NOTICE'].map((name) =>
@@ -74,7 +78,11 @@ export default defineConfig({
   devToolbar: { enabled: false },
   build: { format: 'directory', inlineStylesheets: 'never' },
   vite: {
-    build: { sourcemap: false },
+    // Keep module scripts external under the site's strict CSP.
+    build: {
+      sourcemap: false,
+      assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined),
+    },
     worker: {
       plugins: () => [
         {

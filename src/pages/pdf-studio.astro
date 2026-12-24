@@ -1,0 +1,307 @@
+---
+import Site from '../layouts/Site.astro';
+import GuideHeader from '../components/GuideHeader.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { studio } from '../content/search';
+---
+
+<Site page={studio}>
+  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2/worker.js" />
+  <div id="studio-start">
+    <GuideHeader />
+    <main class="wrap studio-main">
+      <nav aria-label="Breadcrumb">
+        <a href="/">Home</a> / <a href="/categories/pdf/">PDF tools</a> / PDF Studio
+      </nav>
+      <section class="studio-hero" id="studio-drop">
+        <div>
+          <span class="privacy">
+            <Icon name="shield" /> On this device
+          </span>
+          <h1>PDF Studio</h1>
+          <p>
+            Review several PDFs in tabs, discuss changes in comments and arrange pages in one
+            workspace.
+          </p>
+          <div class="studio-actions">
+            <button class="primary" id="studio-open">
+              <Icon name="upload" /> Open PDF
+            </button>
+            <button id="studio-launch">Launch without a file</button>
+          </div>
+          <p class="fine">
+            Or drop a PDF here. The first launch loads about 50 MB of app files. A desktop or laptop
+            works best.
+          </p>
+          <input type="file" id="studio-picker" accept="application/pdf,.pdf" hidden />
+          <p role="alert" id="studio-error"></p>
+          <noscript>Enable JavaScript to run the editor in your browser.</noscript>
+        </div>
+        <svg viewBox="0 0 380 300" fill="none" aria-hidden="true">
+          <g transform="rotate(-9 190 150)">
+            <rect x="65" y="34" width="186" height="238" rx="11" fill="#8daefa" />
+            <rect x="73" y="26" width="186" height="238" rx="11" fill="#cbddff" />
+          </g>
+          <rect x="104" y="21" width="188" height="248" fill="#fff" stroke="#bacbed" rx="9" />
+          <rect x="87" y="43" width="65" height="31" rx="7" fill="#d93b44" />
+          <text x="102" y="65" font-size="17" font-weight="700" fill="white">
+            PDF
+          </text>
+          <path d="M129 107H247" stroke="#172952" stroke-width="11" />
+          <path d="M129 145H223" stroke="#ffdf75" stroke-width="14" />
+          <path
+            d="M129 129H266M129 145H262M129 161H239M129 177H267M129 221H240M129 237H201"
+            stroke="#8191ac"
+            stroke-width="5"
+          />
+          <path
+            d="M258 111V87Q258 74 271 74H327Q340 74 340 87V117Q340 130 327 130H287L266 145V130Q258 130 258 111"
+            fill="#2156e3"
+          />
+          <path d="M274 94H323M274 109H309" stroke="white" stroke-width="5" />
+          <path
+            d="M137 204q40-21 67-7t51-3"
+            stroke="#188361"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+          <g transform="rotate(39 294 216)">
+            <path d="M283 160h22v94l-11 20-11-20Z" fill="#3055c8" />
+            <path d="M283 254h22l-11 20Z" fill="#172952" />
+            <path d="M283 170h22" stroke="#ffda71" stroke-width="6" />
+          </g>
+        </svg>
+      </section>
+      <div class="studio-help">
+        <section>
+          <h2>Review and edit</h2>
+          <p>
+            Open All tools in PdfCraft to annotate text, fill forms or organize pages. For
+            multilingual scans, try <a href="/categories/pdf/">our PDF tools</a>.
+          </p>
+        </section>
+        <section>
+          <h2>Save a copy</h2>
+          <p>
+            Use File → Save or Save As. Check the download before closing. Your original stays on
+            your device. Studio sessions are separate from Workspace.
+          </p>
+        </section>
+        <section>
+          <h2>Choose your editor</h2>
+          <p>
+            Studio runs PdfCraft 0.23.2 for the web. On a phone or a low-memory device, try the{' '}
+            <a href="/tools/pdf-editor/">lighter PDF Editor</a>.
+          </p>
+          <a href="/pdf-studio/engine-0.23.2/licenses.txt">Credits and licenses</a>
+        </section>
+      </div>
+    </main>
+    <Footer />
+  </div>
+  <main id="studio-app" hidden aria-label="PDF Studio">
+    <div id="studio-bar">
+      <strong>PDF Studio</strong>
+      <span id="studio-status" role="status"></span>
+      <a id="studio-download" download hidden>
+        Download last save
+      </a>
+      <button id="studio-more" hidden>
+        Open PDF
+      </button>
+      <button id="studio-full" hidden>
+        Full screen
+      </button>
+      <button id="studio-close">Close</button>
+    </div>
+    <div class="studio-frame">
+      <canvas id="pdfcraft" data-host="page" tabindex="0" aria-label="PdfCraft PDF editor"></canvas>
+      <div id="studio-loading">
+        <strong id="studio-stage" role="status">
+          Starting PDF Studio…
+        </strong>
+        <progress max="14" aria-label="Loading PDF Studio"></progress>
+        <p id="studio-hint">Preparing the editor on your device. Your file stays here.</p>
+        <a href="/tools/pdf-editor/">Use the lighter PDF Editor</a>
+      </div>
+    </div>
+  </main>
+</Site>
+<script>
+  import '../ui/pdf-studio';
+</script>
+<style>
+  .studio-main {
+    max-width: 72rem;
+    padding-block: 1.6rem;
+  }
+  .studio-main nav {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .studio-main nav,
+  .fine,
+  .studio-help {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .studio-hero {
+    margin-top: 1.6rem;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    align-items: center;
+    padding: clamp(1.4rem, 4vw, 4rem);
+    background: var(--hero);
+    border: 1px solid var(--line);
+    border-radius: 1.6rem;
+    gap: 1.5rem;
+  }
+  .studio-hero.drag {
+    outline: 3px dashed var(--blue);
+  }
+  .privacy {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.91rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .studio-hero h1 {
+    font-size: clamp(2.5rem, 5vw, 4.3rem);
+    letter-spacing: -0.055em;
+    margin: 0.7rem 0;
+  }
+  .studio-hero p:first-of-type {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    max-width: 44ch;
+  }
+  .studio-actions {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin: 1.6rem 0 1rem;
+  }
+  .studio-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.25rem;
+    font-weight: 600;
+    border-radius: 0.75rem;
+  }
+  .studio-actions button + button,
+  #studio-bar button {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--frame);
+  }
+  .studio-actions button + button:hover,
+  #studio-bar button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .studio-help {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.25rem;
+    padding: 2.5rem 0.5rem 0;
+  }
+  .studio-help h2 {
+    font-size: 1.08rem;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+  #studio-error:not(:empty) {
+    color: var(--warn);
+    margin-top: 0.75rem;
+  }
+  #studio-app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+  }
+  #studio-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.86rem;
+    flex-wrap: wrap;
+  }
+  #studio-status {
+    flex: 1;
+    color: var(--text);
+  }
+  #studio-bar button {
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.65rem;
+    min-height: 2.2rem;
+  }
+  .studio-frame {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #pdfcraft {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    touch-action: none;
+  }
+  #studio-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    justify-items: center;
+    gap: 1rem;
+    background: var(--soft);
+    padding: 1.2rem;
+    overflow: auto;
+  }
+  #studio-loading progress {
+    width: min(21rem, 75vw);
+    accent-color: var(--blue);
+  }
+  #studio-hint {
+    max-width: 48ch;
+    line-height: 1.6;
+  }
+  @media (max-width: 50rem) {
+    .studio-hero,
+    .studio-help {
+      grid-template-columns: 1fr;
+    }
+    .studio-hero > svg,
+    #studio-bar strong {
+      display: none;
+    }
+    .studio-actions button {
+      flex: 1 0 100%;
+    }
+    .studio-help {
+      gap: 1.25rem;
+    }
+    #studio-bar {
+      padding: 0.25rem;
+      gap: 0.25rem;
+      font-size: 0.8rem;
+    }
+    #studio-status:not(:empty) {
+      flex-basis: 100%;
+    }
+  }
+</style>

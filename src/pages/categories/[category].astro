@@ -83,6 +83,11 @@ const advice: Record<string, string[][]> = {
     <h1>{group.name}</h1>
     <p>{group.description}</p>
     <div class="related">
+      {Astro.params.category === 'pdf' && (
+        <a href="/pdf-studio/">
+          Open PDF Studio <span aria-hidden="true">→</span>
+        </a>
+      )}
       {paths
         .filter((p) => p.ids.some((id) => group.ids.includes(id)))
         .map((p) => (

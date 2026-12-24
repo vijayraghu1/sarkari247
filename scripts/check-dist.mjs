@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import models from '../src/content/ocr-models.json' with { type: 'json' };
 import { modelPath, localPreview } from './ocr-models.mjs';
+import { studioPath, studioParts, studioFiles } from './pdfcraft.mjs';
 import { gunzipSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 
@@ -75,6 +76,24 @@ const titles = new Set(),
   descriptions = new Set(),
   links = new Set();
 const packs = new Map(models.map((m) => [modelPath(m), m]));
+const studioAssets = studioFiles.map((name) => studioPath + name).sort();
+assert.deepEqual(
+  assets.filter((p) => p.startsWith(studioPath)),
+  studioAssets,
+);
+for (const [name, expected] of Object.entries(studioParts)) {
+  let bytes = 0;
+  for (let i = 0; studioFiles.includes(name + '-' + i + '.js'); i++) {
+    const data = readFileSync('dist/' + studioPath + name + '-' + i + '.js', 'ascii');
+    assert(data.startsWith('export default "') && data.endsWith('";\n'));
+    const payload = data.slice(16, -3);
+    assert(!/[^a-zA-Z0-9+/=]/.test(payload));
+    const part = gunzipSync(Buffer.from(payload, 'base64'), { maxOutputLength: 8 * 1024 * 1024 });
+    if (i === 0 && ['app', 'ocr'].includes(name)) assert.equal(part.readUInt32BE(), 0x0061736d);
+    bytes += part.length;
+  }
+  assert.equal(bytes, expected);
+}
 assert.equal(packs.size, 117);
 if (localPreview) {
   const count = assets.filter((name) => packs.has(name)).length;
@@ -82,6 +101,12 @@ if (localPreview) {
   console.log('Local preview with ' + count + ' cached extra OCR packs');
 } else for (const name of packs.keys()) assert(assets.includes(name), 'Missing OCR asset ' + name);
 for (const path of assets) {
+  if (studioAssets.includes(path)) {
+    const file = readFileSync('dist/' + path);
+    assert(file.length < 25 * 1024 * 1024);
+    digest.update(path).update(file);
+    continue;
+  }
   if (packs.has(path)) {
     const model = packs.get(path);
     const js = readFileSync('dist/' + path, 'ascii');
@@ -109,7 +134,7 @@ for (const path of assets) {
   // Allow only reviewed local assets. Keep development files and source maps out.
   assert.match(
     path,
-    /^(?:(?:(?:about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|(?:workflows|tools)(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline(?:-documents)?\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
+    /^(?:(?:(?:pdf-studio|about|categories\/(?:pdf|images|calculators|text)|accessibility|privacy|terms|(?:workflows|tools)(?:\/[a-z0-9-]+)?)\/)?index\.html|robots\.txt|sitemap(?:-index)?\.xml|social\.png|404\.html|(?:mark|toolbox|calculator)\.svg|app\.webmanifest|offline(?:-documents)?\.js|theme\.js|(?:inter|decoder|pdf)-license\.txt|_headers|_redirects|_astro\/[\w.-]+\.(?:css|js|mjs|woff2))$/,
   );
   const data = readFileSync('dist/' + path);
   assert(data.length <= 25 * 1024 * 1024, 'Static asset too large ' + path);
@@ -152,6 +177,7 @@ for (const path of assets) {
   }
   if (path.endsWith('.html')) {
     const html = data.toString();
+    if (path !== 'pdf-studio/index.html') assert(!html.includes(studioPath));
     assert(!html.includes('/_astro/resize-preview.'), 'Resizer controls must not be preloaded');
     assert(!html.includes('/_astro/format-preview.'), 'Format controls must not be preloaded');
     assert(!html.includes('/_astro/photo-sheets.'), 'Photo layout must not be preloaded');
@@ -314,6 +340,8 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
+  } else if (/^_astro\/pdf-studio\.[\w.-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 6000);
   } else if (/^_astro\/pdf-field-js\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 60000, 'On-demand XFA script parser exceeds 60 KB');
   } else if (/^_astro\/pdf-languages\.[\w-]+\.js$/.test(path)) {

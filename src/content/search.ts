@@ -2,6 +2,13 @@ import { categories, categoryFor } from './categories';
 import { paths, routeFor } from './choices';
 export const base = 'https://sarkari247.com';
 export type Page = { path: string; title: string; description: string; name: string };
+export const studio: Page = {
+  path: '/pdf-studio/',
+  name: 'PDF Studio',
+  title: 'PDF Studio – Read, Annotate and Organize PDFs Online',
+  description:
+    'Open PdfCraft in your browser to review PDFs in tabs, add comments, fill forms and organize pages. Save a local copy without uploading your documents.',
+};
 export type Guide = Page & {
   id: string;
   view: string;

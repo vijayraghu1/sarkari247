@@ -54,6 +54,7 @@ const canonical = page ? base + page.path : '';
     <link rel="icon" href="/mark.svg" type="image/svg+xml" sizes="any" />
     <link rel="manifest" href="/app.webmanifest" />
     <meta name="theme-color" content="#1849dc" />
+    <slot name="head" />
     <title>{title}</title>
     <script is:inline src="/theme.js"></script>
   </head>

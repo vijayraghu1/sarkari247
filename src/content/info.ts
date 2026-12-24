@@ -41,6 +41,10 @@ export const infoPages: (Page & { sections: string[][] })[] = [
         'This browser can remember your theme, favourite tools and one optional image preset in local storage. Recent tools and results you explicitly keep in Workspace stay in this tab’s memory. A reload, leaving the site, or starting a shared session clears them. Remove individual results from Workspace. Clearing the current tool leaves kept copies available. Offline access saves site code and artwork. The optional document pack includes PDF processing and English and Hindi language data. Neither pack stores your uploads. Remove it under Help on the tool page. Shared mode uses tab storage, hides personal favourites and clears the session after ten minutes of inactivity. Use the session controls when changing users.',
       ],
       [
+        'PDF Studio',
+        'PDF Studio loads the PdfCraft web app from this site when you launch it. It keeps its preferences in memory for this page only. Closing Studio clears its open files and the link to the last save. Files you downloaded remain on your device. Studio runs separately from the optional offline packs and shared session controls.',
+      ],
+      [
         'Downloads and clipboard',
         'Closing or clearing the workspace does not remove files already downloaded or content copied to the system clipboard. Clear those separately on a shared device.',
       ],

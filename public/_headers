@@ -12,3 +12,6 @@
 
 /ocr-data/*
   Cache-Control: public, max-age=31536000, immutable
+
+/pdf-studio/*
+  Cross-Origin-Opener-Policy: same-origin
