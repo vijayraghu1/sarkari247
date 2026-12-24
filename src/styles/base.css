@@ -6,20 +6,20 @@
 }
 
 :root {
-  --blue: #2156e3;
-  --ink: #121c32;
-  --text: #56647a;
+  --blue: #224fc8;
+  --ink: #192e44;
+  --text: #526476;
   --paper: white;
-  --line: #dae1eb;
-  --ice: #f2f6fe;
-  --hero: #edf4ff;
+  --line: #d9e1e5;
+  --ice: #f1f6fb;
+  --hero: #eaf5f2;
   --accent: #08765b;
   --ok: #e3f9f1;
   --warn: #91400b;
   --alert: #fff1dd;
   --shadow: 0 10px 32px #152e5d16, 0 2px 6px #182c5010;
-  --soft: #f7f9fc;
-  --edge: #e4e9f0;
+  --soft: #f7f9fa;
+  --edge: #e4e9ec;
   --frame: #bdc9dc;
   --tint: #e3edff;
   color: var(--ink);
@@ -186,7 +186,6 @@ p {
 }
 .brand span,
 .link,
-#home-title span,
 [aria-current='page'],
 .menu [aria-pressed='true'] {
   color: var(--blue);
@@ -275,22 +274,40 @@ nav button,
 }
 .hero {
   margin-top: 1.6rem;
-  background: linear-gradient(105deg, var(--ice) 0%, var(--hero) 54%, var(--tint));
+  background: var(--hero);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border-radius: 1.45rem;
 }
-.hero:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(to right, #6188d219 1px, transparent 1px),
-    linear-gradient(#6188d219 1px, transparent 1px);
-  background-size: 35px 35px;
-  mask-image: linear-gradient(90deg, transparent 39%, black 82%);
+.hero em {
+  font:
+    italic 1.15em/1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  color: var(--accent);
+}
+:root[data-theme='dark'] .toolbox-art {
+  stroke: #627d9b;
+}
+.hero:has(#directory-title:not([hidden])) {
+  background: none;
+  margin-top: 0.75rem;
+  border-radius: 0;
+}
+.hero:has(#directory-title:not([hidden])) :is(.toolbox-art, .trust) {
+  display: none;
+}
+.hero:has(#directory-title:not([hidden])) .stage {
+  padding: 1.25rem 0 0.35rem;
+}
+.hero:has(#directory-title:not([hidden])) .subtitle {
+  max-width: none;
+  margin-bottom: 1rem;
+}
+.hero:has(#directory-title:not([hidden])) .searchbar {
+  width: 100%;
+  max-width: none;
 }
 .stage {
   padding: clamp(2rem, 3.1vw, 2.85rem) clamp(2rem, 4vw, 3.5rem);
@@ -315,7 +332,7 @@ nav button,
   font-size: clamp(2.2rem, 3.65vw, 3.1rem);
   letter-spacing: -0.055em;
   line-height: 1.1;
-  font-weight: 730;
+  font-weight: 660;
 }
 .subtitle {
   font-size: clamp(1rem, 1.27vw, 1.1rem);
@@ -382,7 +399,7 @@ kbd {
   padding: 0.25rem 0.42rem;
 }
 .primary {
-  background: #235af0;
+  background: #2757d2;
   color: #fff;
   font-weight: 590;
   padding: 0.65em 1.15em;
@@ -551,13 +568,13 @@ kbd {
   stroke-width: 2;
 }
 .tile.teal {
-  background: linear-gradient(150deg, #30ccb9, #029280);
+  background: #0e8a79;
 }
 .tile.orange:has(> .icon) {
-  background: linear-gradient(150deg, #ffb559, #f3781f);
+  background: #db7224;
 }
 .tile.blue {
-  background: linear-gradient(150deg, #9882ff, #5b43da);
+  background: #7159cd;
 }
 .details strong {
   font-weight: 660;

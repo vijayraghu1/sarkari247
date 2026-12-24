@@ -127,17 +127,17 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
           <ToolboxArt />
           <Heading id="headline" class="page-title">
             <span id="home-title" hidden={isDirectory}>
-              Your everyday toolbox<span>.</span>
+              Your everyday <em>toolbox</em>
             </span>
             <span id="directory-title" hidden={!isDirectory}>
               All tools
             </span>
           </Heading>
           <p class="subtitle" id="home-subtitle" hidden={isDirectory}>
-            {guides.length} free tools for images, PDFs, text and more.
+            {guides.length} free tools for photos, PDFs, text and calculations.
           </p>
           <p class="subtitle" id="directory-subtitle" hidden={!isDirectory}>
-            Search by task or browse {guides.length} tools you can use now.
+            Choose a category or search by task.
           </p>
           <div class="searchbar">
             <div class="field" role="search">
@@ -166,8 +166,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
           <p id="drop-tip" role="status" hidden></p>
           <div class="trust">
             <Icon name="shield" />
-            Files stay on your device <i></i> No sign-up{' '}
-            <span class="drop-hint"> · Drop files here</span>
+            Files stay on your device <i></i> No sign-up
           </div>
         </div>
       </section>
@@ -208,7 +207,7 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
         </div>
         <div class="section-title">
           <h2 id="heading" aria-live="polite">
-            {isDirectory ? 'All Tools' : 'Featured tools'}
+            {isDirectory ? guides.length + ' tools' : 'Featured tools'}
           </h2>
           <a class="link" id="expand" href="/tools/" hidden={isDirectory}>
             View all<span> tools</span>

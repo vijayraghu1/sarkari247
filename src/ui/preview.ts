@@ -132,7 +132,7 @@ function render() {
             ? ''
             : ' tools')
         : mode === 'all'
-          ? 'All Tools'
+          ? count + ' tools'
           : 'Featured tools';
   one('#personal').hidden = !personal;
   one('#personal').textContent = shared

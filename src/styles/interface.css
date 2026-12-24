@@ -1,0 +1,294 @@
+/* Common navigation and task surfaces. Keep the document canvas independent. */
+.mast .bar {
+  height: 4.25rem;
+}
+.mast .brand {
+  letter-spacing: -0.045em;
+}
+.mast .actions [data-share] {
+  border-color: transparent;
+  background: var(--soft);
+}
+.mast :is(nav a, nav button):hover {
+  color: var(--blue);
+}
+#home .hero .field {
+  border-color: var(--frame);
+  box-shadow: 0 2px 4px #172d4508;
+}
+#home .hero .field:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent);
+}
+#home .hero .subtitle {
+  line-height: 1.5;
+}
+#home .trust {
+  color: var(--text);
+}
+#home .field input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+.library .toolbar {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.6rem;
+}
+.library .pill {
+  border-color: transparent;
+  border-radius: 0.6rem;
+  font-weight: 560;
+  min-height: 44px;
+}
+.library .pill:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.library .pill:is([aria-pressed='true'], .active) {
+  background: var(--ice);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 22%, transparent);
+}
+.library .views {
+  background: transparent;
+  border: 0;
+  gap: 0.2rem;
+}
+.library .views button[aria-pressed='true'] {
+  box-shadow: none;
+  background: var(--ice);
+}
+.library .card,
+.category-links li {
+  border-radius: 0.9rem;
+  background: var(--paper);
+  box-shadow: none;
+  border-color: var(--edge);
+}
+.library .card .details strong {
+  line-height: 1.3;
+  font-weight: 640;
+  letter-spacing: -0.024em;
+}
+.library .caption {
+  line-height: 1.5;
+}
+.library .card .favorite {
+  color: var(--text);
+}
+.library .card:focus-within,
+.category-links li:focus-within {
+  border-color: var(--blue);
+}
+@media (hover: hover) {
+  .library .card:hover,
+  .category-links li:hover {
+    border-color: var(--frame);
+    box-shadow: 0 4px 14px #1b344b0d;
+    transform: none;
+  }
+  .library .card:hover .tile {
+    transform: none;
+  }
+  .library .details:hover strong,
+  .category-links li:hover a {
+    color: var(--blue);
+  }
+  .library .favorite:hover {
+    background: var(--soft);
+  }
+}
+#main :is(.text-head, .desk-main) .page-title,
+.guide h1 {
+  font-weight: 660;
+  letter-spacing: -0.038em;
+}
+#main .local {
+  background: none;
+  padding: 0.38rem 0;
+  border-radius: 0;
+}
+#main .trail,
+.guide nav,
+#guide nav {
+  line-height: 1.65;
+}
+#main :is(#pdf-drop:not(.has-images), #pages-drop, #drop:has(#prompt:not([hidden]))) {
+  background: color-mix(in srgb, var(--hero) 45%, var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--frame));
+  border-radius: 1.1rem;
+}
+#main
+  :is(#pdf-drop:not(.has-images), #pages-drop, #drop:has(#prompt:not([hidden]))):is(
+    .dragging,
+    :focus-within,
+    :hover
+  ) {
+  background: var(--hero);
+  border-color: var(--accent);
+}
+#main .reader-intro {
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+#main .reader-intro a {
+  display: block;
+  font-weight: 550;
+  margin-top: 0.25rem;
+}
+#main .reader-intro a:hover {
+  text-decoration: underline;
+}
+#main .text-desk:not(.reading) :is(.age-card, .metrics) {
+  background: var(--hero);
+  box-shadow: none;
+}
+#main .settings,
+.text-desk:not(.reading, .editor-mode) .age-inputs {
+  box-shadow: none;
+}
+#main .desk aside {
+  background: var(--soft);
+}
+#main .desk aside .desk-tab[aria-current] {
+  background: var(--paper);
+  box-shadow: inset 3px 0 var(--blue);
+}
+.guide :is(p, li, dd),
+#main .notice {
+  line-height: 1.65;
+}
+.guide :is(h2, h3) {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.guide .related a {
+  border-radius: 0.6rem;
+}
+.site-footer .tool-shortcuts {
+  row-gap: 0.4rem;
+}
+@media (min-width: 55rem) {
+  #main .editor-mode:not(.reading) #pages-drop {
+    min-height: 22rem;
+  }
+  #home .library {
+    padding-top: 1.2rem;
+  }
+  #home .library .section-title {
+    margin-top: 1.45rem;
+  }
+  #home .hero .stage {
+    padding-block: 2.55rem;
+  }
+  #home .hero:has(#directory-title:not([hidden])) .stage {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    align-items: center;
+    column-gap: 2rem;
+    padding-block: 1.6rem 0.75rem;
+  }
+  #home .hero:has(#directory-title:not([hidden])) .searchbar {
+    grid-area: 1/2/3/3;
+  }
+  #home #directory-subtitle {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 55rem) {
+  .mast .bar {
+    height: 3.9rem;
+  }
+  #main
+    .text-desk:not(.reading)
+    :is(select, textarea, input:not([type='checkbox'], [type='radio'])) {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 40rem) {
+  #home .hero .stage {
+    padding: 1.3rem 1rem 1.1rem;
+  }
+  #home .hero:has(#directory-title:not([hidden])) .stage {
+    padding: 0.8rem 0 0.2rem;
+  }
+  #home .toolbox-art {
+    right: -2%;
+    width: 43%;
+    top: 5%;
+    height: 47%;
+  }
+  #home .hero .subtitle {
+    line-height: 1.45;
+  }
+  #home .toolbar {
+    padding: 0;
+    border: none;
+  }
+  .library .filters {
+    gap: 0.1rem;
+  }
+  .library .pill {
+    padding-inline: 0.45rem;
+  }
+  .library .details .caption {
+    font-size: 0.83rem;
+  }
+  .library .views button {
+    min-height: 44px;
+  }
+  .library .favorite {
+    top: 0.18rem;
+    right: 0.16rem;
+  }
+  #main .text-head {
+    margin: 1rem 0;
+  }
+  #main .text-desk:not(.reading) .local {
+    font-size: 0.8rem;
+  }
+  #main .reader-intro a {
+    padding-block: 0.4rem;
+  }
+}
+@media (max-width: 23rem) {
+  .library .pill {
+    font-size: 0.76rem;
+    padding-inline: 0.3rem;
+  }
+  #home .hero .stage {
+    padding-inline: 0.75rem;
+  }
+}
+.tile:has(> .icon) {
+  box-shadow: none;
+}
+.tile > svg {
+  filter: none;
+}
+.category-links li a:focus-visible::after {
+  outline: 3px solid var(--blue);
+  border-radius: 0.9rem;
+}
+#home .library .details:focus-visible {
+  outline-offset: 2px;
+}
+@media (min-width: 61rem) {
+  .library .card .details {
+    padding: 1.15rem;
+  }
+  .library #cards.list .details {
+    padding-right: 3.5rem;
+  }
+  .category-links li {
+    padding: 1.2rem;
+  }
+}
+@media (max-width: 40rem) {
+  .library .section-title {
+    column-gap: 0.75rem;
+  }
+  #home .library .pill {
+    min-height: 44px;
+  }
+}

@@ -306,9 +306,6 @@
     right: -5%;
     height: 56%;
   }
-  .hero:before {
-    background-size: 21px 21px;
-  }
   .searchbar .primary {
     padding-inline: 0.8rem;
   }
@@ -436,10 +433,5 @@
   .details {
     font-size: 0.88rem;
     padding: 0.7rem 0.65rem 0.85rem;
-  }
-}
-@media (hover: none), (max-width: 55rem) {
-  .drop-hint {
-    display: none;
   }
 }
