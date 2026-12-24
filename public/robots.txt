@@ -15,6 +15,7 @@ User-agent: Kimi-User
 User-agent: Amzn-User
 Allow: /$
 Allow: /tools/
+Allow: /pdf-studio/
 Allow: /workflows/
 Allow: /categories/
 Allow: /about/
