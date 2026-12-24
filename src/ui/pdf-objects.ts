@@ -70,6 +70,9 @@ export async function editObjects(
       px,
     );
     inline.style.color = input('color').value;
+    const rgb = parseInt(input('color').value.slice(1), 16);
+    inline.style.backgroundColor =
+      (rgb >> 16) * 3 + ((rgb >> 8) & 255) * 6 + (rgb & 255) > 1400 ? '#182239' : '#fff';
     inline.style.left = insertion.x * 100 + '%';
     inline.style.top = insertion.y * 100 + '%';
     inline.style.width = (1 - insertion.x) * 100 + '%';
@@ -555,7 +558,7 @@ export async function editObjects(
       await append(result.file, edit);
     });
   }
-  document.body.append(dialog);
+  document.getElementById('ink-panel')!.closest('.pages-layout')!.append(dialog);
   el('title').textContent = 'Edit content · Page ' + number;
   el('fields').hidden = true;
   input('query').oninput = fillList;
@@ -581,6 +584,15 @@ export async function editObjects(
   el('edit').addEventListener(
     'input',
     () => {
+      if (active?.kind === 'text' && active.baseline && !adding) {
+        inline.hidden = !!input('angle').valueAsNumber || input('scale').valueAsNumber !== 100;
+        insertion = inline.hidden
+          ? undefined
+          : {
+              x: active.baseline.x + (input('x').valueAsNumber || 0) / 100,
+              y: active.baseline.y + (input('y').valueAsNumber || 0) / 100,
+            };
+      }
       inline.value = input('text').value;
       previewText();
       dirty();
@@ -669,7 +681,7 @@ export async function editObjects(
   const abort = () => dialog.close('cancel');
   parent.addEventListener('abort', abort, { once: true });
   dialog.returnValue = 'cancel';
-  dialog.showModal();
+  dialog.show();
   paper.style.width = '100%';
   const fitPage = dialogZoom(dialog, el('view'), paper, signal, () => {});
   void perform(async () => {

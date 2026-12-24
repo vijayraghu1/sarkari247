@@ -187,14 +187,14 @@ export async function editScan(
         : 'Original scan restored.',
     );
   }
-  document.body.append(dialog);
+  document.getElementById('ink-panel')!.closest('.pages-layout')!.append(dialog);
   dialog.returnValue = 'cancel';
   el('title').textContent = 'Edit OCR text · Page ' + number;
   el('fields').hidden = true;
   find.value = entry.value = '';
   paper.style.width = '100%';
   status('Reading the page on this device…');
-  dialog.showModal();
+  dialog.show();
   const fit = dialogZoom(dialog, el('view'), paper, signal, () => {});
   const { closed, accept } = editorSession(dialog);
   const cancel = () => dialog.close('cancel');
@@ -202,7 +202,11 @@ export async function editScan(
   el('cancel').onclick = cancel;
   find.oninput = () => filter();
   list.onchange = () => choose(Number(list.value), true);
-  entry.oninput = refresh;
+  entry.oninput = () => {
+    refresh();
+    repaint();
+    if (pending()) drawCorrection(canvas, original, { ...words[current]!, text: entry.value });
+  };
   entry.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) el('apply').click();
   };
@@ -214,6 +218,7 @@ export async function editScan(
   el('undo').onclick = () => {
     if (pending()) {
       choose(current);
+      repaint();
       status('Pending change discarded.');
       return;
     }

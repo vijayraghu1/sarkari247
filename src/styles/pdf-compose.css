@@ -1,3 +1,28 @@
+/* A fillable document can enter the form editor before the reader has mounted. */
+body:has(#pages-desk:not(.reading) #dc[open]) {
+  overflow: hidden;
+  padding: 0;
+}
+body:has(#pages-desk:not(.reading) #dc[open]) :is(.mast, .bottom, footer, #guide),
+#pages-desk:not(.reading):has(#dc[open]) > :not(.pages-layout),
+#pages-desk:not(.reading) .pages-layout:has(> #dc[open]) > :not(#dc) {
+  display: none !important;
+}
+#pages-desk:not(.reading):has(#dc[open]),
+#pages-desk:not(.reading) .pages-layout:has(> #dc[open]),
+#pages-desk:not(.reading) #dc[open] {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  height: 100dvh;
+}
+#pages-desk:not(.reading) .pages-layout:has(> #dc[open]) {
+  display: block;
+}
 #dc {
   width: min(96vw, 85rem);
   height: 94dvh;

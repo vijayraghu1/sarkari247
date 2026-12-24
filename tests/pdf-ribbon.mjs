@@ -23,6 +23,25 @@ export async function ribbonChecks(page, origin, fit, accessibility) {
   await page.getByRole('button', { name: 'Hide ribbon' }).click();
   assert(await page.locator('.rb-belt').isHidden());
   await tab('Comment');
+  await btn('Note');
+  const entry = page.locator('#ink-text');
+  await entry.fill('Draft note');
+  await entry.press('Enter');
+  await btn('Manage comments');
+  const pixels = () => page.locator('#ink-layer').evaluate((canvas) => canvas.toDataURL());
+  const before = await pixels();
+  await page.locator('#ink-edit').fill('Preview changes');
+  assert.notEqual(await pixels(), before);
+  assert.equal(await page.locator(':modal').count(), 0);
+  await page.locator('#ink-done').click();
+  await page.waitForFunction(
+    (original) => globalThis.document.querySelector('#ink-layer').toDataURL() === original,
+    before,
+  );
+  await page.locator('#ink-undo').click();
+  await btn('Stamp');
+  await entry.press('Escape');
+  assert(await page.locator('#ink-manage').isDisabled());
   await btn('Hide comments');
   assert(await page.locator('#ink-layer').isHidden());
   await btn('Hide comments');

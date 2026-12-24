@@ -173,6 +173,8 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     get('problem').textContent = '';
   }
   dialog.onclose = () => {
+    if (dialog.open) return;
+    paint();
     list.replaceChildren();
     input('edit').value = '';
     get('problem').textContent = '';
@@ -187,7 +189,15 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     input('tint').value = mark.color;
     get('problem').textContent = '';
   }
-  list.onchange = edit;
+  list.onchange = () => {
+    edit();
+    paint();
+  };
+  dialog.oninput = () => paint();
+  dialog.onkeydown = (e) => {
+    if (e.key === 'Escape') dialog.close();
+  };
+  get('panel').append(dialog);
   manage.onclick = () => {
     if (!active?.ink?.length) return;
     list.replaceChildren(
@@ -195,7 +205,9 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     );
     list.selectedIndex = Math.max(0, selected);
     edit();
-    dialog.showModal();
+    get('panel').querySelector<HTMLDialogElement>('.rb-dialog')?.close();
+    if (!dialog.open) dialog.show();
+    paint();
   };
   get('done').onclick = () => dialog.close();
   get('select').onclick = () => {
@@ -296,6 +308,22 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     undo.disabled = !past.length && !active.ink?.length;
     redo.disabled = !removed.length;
     const visible = [...(active.ink ?? [])];
+    if (dialog.open) {
+      const i = list.selectedIndex,
+        original = visible[i];
+      if (original) {
+        const preview = {
+          ...original,
+          color: input('tint').value,
+          decoration: input('decoration').value,
+          text: input('edit').value.trim(),
+        };
+        const valid =
+          preview.tool !== 'text' || (!!preview.text && validLine(preview.text) && fits(preview));
+        if (valid) visible[i] = preview;
+        get('problem').textContent = valid ? '' : 'Use a shorter note that fits on this page.';
+      }
+    }
     if (drag) visible[selected] = drag.preview;
     const mark = visible[selected];
     if (typing) visible.splice(typing.index, 1);
@@ -677,6 +705,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
   }
   function commit(marks: Ink[], remember = true, index = -1) {
     if (!active) return;
+    dialog.close();
     cancelDrag();
     selected = index;
     if (remember) {
@@ -704,7 +733,15 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     }
   };
   // One undo step per typing session, including edits made before the user clicks Save.
-  let typing: { index: number; before: Ink[]; at: typeof cursor; savedRedo: Ink[][] } | undefined;
+  let typing:
+    | {
+        index: number;
+        before: Ink[];
+        at: typeof cursor;
+        savedRedo: Ink[][];
+        decoration?: Ink['decoration'];
+      }
+    | undefined;
   function positionInput() {
     if (!typing) return;
     const at = typing.at;
@@ -722,7 +759,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
         Math.max(36, ctx.measureText(text.value).width + 12),
       ) + 'px';
   }
-  function beginTyping(index = -1) {
+  function beginTyping(index = -1, template?: Ink) {
     if (!active || typing) return;
     const before = active.ink ?? [],
       mark = before[index];
@@ -733,18 +770,26 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     }
     if (!pt.validity.valid || !pt.value) pt.value = '14';
     const px = ((pt.valueAsNumber / pointsPerUnit) * Math.max(layer.width, layer.height)) / 1000;
-    const at = mark?.points[0] ?? {
-      x: Math.max(0, Math.min(cursor.x, 1 - px / layer.width)),
-      y: Math.max(px / layer.height, Math.min(cursor.y, 1 - (0.25 * px) / layer.height)),
+    const at = mark?.points[0] ??
+      template?.points[0] ?? {
+        x: Math.max(0, Math.min(cursor.x, 1 - px / layer.width)),
+        y: Math.max(px / layer.height, Math.min(cursor.y, 1 - (0.25 * px) / layer.height)),
+      };
+    typing = {
+      index: mark ? index : before.length,
+      before,
+      at,
+      savedRedo: removed,
+      decoration: template?.decoration,
     };
-    typing = { index: mark ? index : before.length, before, at, savedRedo: removed };
     selected = -1;
     text.hidden = false;
-    text.value = mark?.text ?? '';
+    text.value = mark?.text ?? template?.text ?? '';
     positionInput();
     paint();
     text.focus({ preventScroll: true });
-    if (mark) text.select();
+    if (template?.text) updateTyping();
+    if (mark || template) text.select();
     info('Type in Hindi or another language. Enter finishes, Escape cancels.');
   }
   function fits(mark: Ink) {
@@ -760,7 +805,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     const mark: Ink = {
       tool: 'text',
       text: text.value.trim(),
-      decoration: before[index]?.decoration ?? 'none',
+      decoration: before[index]?.decoration ?? typing.decoration ?? 'none',
       font: font.value,
       size: pt.valueAsNumber / pointsPerUnit,
       color: color.value,
@@ -1124,8 +1169,13 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     insert(mark) {
       if (!active || limitReached(mark.points.length)) return;
       mark.turn = active.turn;
-      if (mark.tool === 'text' && !fits(mark)) {
-        info('Choose a shorter label.');
+      if (mark.tool === 'text') {
+        get('tools').querySelector<HTMLButtonElement>('[data-ink="text"]')!.click();
+        pt.value = String(Math.round(mark.size * pointsPerUnit * 10) / 10);
+        font.value = mark.font ?? 'Helvetica';
+        color.value = mark.color;
+        beginTyping(-1, mark);
+        text.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         return;
       }
       get('tools').querySelector<HTMLButtonElement>('[data-ink="select"]')!.click();

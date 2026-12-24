@@ -1,6 +1,9 @@
 // A native close event can arrive after the next page change. Resolve Done in the
 // same task so the reader stores the revision before navigation or export.
 export function editorSession(dialog: HTMLDialogElement) {
+  dialog.onkeydown = (e) => {
+    if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) dialog.close('cancel');
+  };
   let finish!: () => void;
   const closed = new Promise<void>((resolve) => {
     finish = resolve;

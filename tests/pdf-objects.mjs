@@ -38,6 +38,9 @@ export async function objectChecks(page, origin, fit, accessibility, save = fals
   assert.equal(await el('object-font').inputValue(), 'original');
   assert.match(await el('object-font').locator('option:checked').textContent(), /Helvetica/);
   await el('object-text').fill('Project notes');
+  assert.equal(await page.locator(':modal').count(), 0);
+  assert(await el('object-inline').isVisible());
+  assert.equal(await el('object-inline').inputValue(), 'Project notes');
   await el('object-size').fill('30');
   await el('object-font').selectOption('Helvetica-Bold');
   await el('object-x').fill('2');

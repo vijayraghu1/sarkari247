@@ -1103,9 +1103,12 @@ export async function composeDialog(
     ['', '', ''],
     ['', '', ''],
   ]);
-  document.body.append(dialog);
+  document.getElementById('ink-panel')!.closest('.pages-layout')!.append(dialog);
   try {
-    dialog.showModal();
+    dialog.show();
+    dialog.onkeydown = (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) btn('close').click();
+    };
     const launcher = document.getElementById('ink-layout')!;
     setMode(initial.fields.length ? 'form' : (launcher.dataset.start ?? 'flow'));
     delete launcher.dataset.start;

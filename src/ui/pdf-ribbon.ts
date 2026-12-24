@@ -401,7 +401,9 @@ export function ribbon(api: {
       p.textContent = copy;
       body.append(p);
     }
-    if (!popup.open) popup.showModal();
+    el<HTMLDialogElement>('ink-marks').close();
+    if (!popup.open) popup.show();
+    popup.scrollTop = 0;
   }
   let cleanup = () => {};
   popup.onclose = () => {
@@ -993,12 +995,7 @@ export function ribbon(api: {
         mark.points[0]!.y = mark.points[1]!.y = key === 'Strike' ? 0.49 : 0.51;
       }
     } else {
-      const words = window.prompt(key, key === 'Stamp' ? 'APPROVED' : '');
-      if (!words) return;
-      if (!/^[ -~]{1,60}$/.test(words)) {
-        api.info('Use 1–60 English characters here. Use Add text for other scripts.');
-        return;
-      }
+      const words = key === 'Stamp' ? 'APPROVED' : '';
       mark.tool = 'text';
       mark.font = key === 'Stamp' ? 'Helvetica-Bold' : 'Helvetica';
       mark.text = words;
@@ -1029,6 +1026,8 @@ export function ribbon(api: {
     }
   }
   function dispatch(key: string) {
+    if (popup.open) popup.close();
+    el<HTMLDialogElement>('ink-marks').close();
     if (
       [
         'Print',
@@ -1450,6 +1449,10 @@ export function ribbon(api: {
     );
   }
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && popup.open && !e.defaultPrevented) {
+      popup.close();
+      return;
+    }
     if (
       panel.hidden ||
       el('pages-desk').hidden ||
