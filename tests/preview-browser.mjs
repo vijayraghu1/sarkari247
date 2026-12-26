@@ -28,7 +28,7 @@ import { compressionChecks } from './pdf-compression.mjs';
 import { pageImageChecks } from './page-images.mjs';
 import { objectChecks } from './pdf-objects.mjs';
 import { typingChecks } from './pdf-typing.mjs';
-import { languageChecks } from './pdf-languages.mjs';
+import { languageChecks, fontChecks } from './pdf-languages.mjs';
 import { documentChecks } from './pdf-compose.mjs';
 import { designChecks } from './pdf-design.mjs';
 import { advancedChecks } from './pdf-advanced.mjs';
@@ -97,6 +97,7 @@ try {
     (m) => m[1],
   );
   await journeys(page, origin, fit);
+  await fontChecks(page, origin, fit);
   await studioChecks(page, origin, fit, accessibility);
   await compareChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await resizeToFitChecks(page, origin, fit, accessibility);

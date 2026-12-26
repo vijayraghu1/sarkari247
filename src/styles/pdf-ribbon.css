@@ -265,7 +265,13 @@
   font-size: 0;
 }
 .rb #ink-panel .reader-bar #ink-font {
-  width: 124px;
+  width: clamp(124px, 12vw, 190px);
+}
+.rb #ink-panel .reader-bar #ink-load-font {
+  font-size: 12px;
+  white-space: nowrap;
+  width: auto;
+  padding-inline: 7px;
 }
 .rb #ink-panel .reader-bar #ink-pt {
   width: 62px;

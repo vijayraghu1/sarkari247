@@ -549,7 +549,8 @@ export async function editObjects(
         !remove &&
         (adding === 'addText' || active?.kind === 'text') &&
         (edit.flow || edit.text !== active?.text || edit.font !== active?.font) &&
-        (needsScript(edit.text.replaceAll('\n', '')) ||
+        (edit.font.startsWith('PDFX') ||
+          needsScript(edit.text.replaceAll('\n', '')) ||
           (active?.originalFont?.startsWith('S247-') && edit.font === 'original'))
       ) {
         scripts(edit, active);

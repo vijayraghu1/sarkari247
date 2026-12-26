@@ -4,6 +4,7 @@ const fallbacks =
 // Keep the same font order for measurement, preview, and the embedded appearance.
 export function textFont(name: string | undefined, px: number) {
   const font = name ?? 'Helvetica';
+  if (font.startsWith('PDFX')) return px + 'px/1.25 ' + font + ',' + fallbacks;
   const family = font.startsWith('Times')
     ? '"Times New Roman",serif'
     : font.startsWith('Courier')

@@ -4,6 +4,63 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import console from 'node:console';
 
+export async function fontChecks(page, origin, fit) {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto(origin + '/tools/pdf-editor/');
+  const el = (id) => page.locator('#' + id);
+  await el('pages-sample').click();
+  await el('ink-layer').waitFor({ timeout: 45000 });
+  const font = el('ink-font');
+  await page.waitForFunction(
+    () => globalThis.document.querySelectorAll('#ink-font option').length === 34,
+  );
+  assert.equal(await page.locator('#object-font option').count(), 35);
+  const add = async (label, line, y) => {
+    await page.locator('[data-ink="text"]').click();
+    if (label) await font.selectOption({ label });
+    await el('ink-layer').click({ position: { x: 95, y } });
+    await el('ink-text').fill(line);
+    await el('ink-text').press('Enter');
+    await el('ink-selection').waitFor();
+  };
+  await add('Poppins Bold', 'Hello Poppins', 210);
+  await add('Kalam', 'नमस्ते भारत', 280);
+  await page.locator('[data-ink="text"]').click();
+  const [picker] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    el('ink-load-font').click(),
+  ]);
+  await picker.setFiles('node_modules/@fontsource/lato/files/lato-latin-400-normal.woff2');
+  await page.waitForFunction(() =>
+    globalThis.document.querySelector('#ink-font').value.startsWith('PDFXUser'),
+  );
+  await add(null, 'Device font', 335);
+  await el('ink-content').click();
+  await page.locator('#object-hits button[title="Field notes"]').first().click({ timeout: 45000 });
+  await el('object-font').selectOption({ label: 'Merriweather' });
+  await el('object-text').fill('Study notes');
+  await el('object-apply').click();
+  await el('object-info')
+    .filter({ hasText: /Preview updated/ })
+    .waitFor({ timeout: 45000 });
+  await el('object-done').click();
+  await el('ink-stage').waitFor();
+  await el('pages-run').click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 50000 }),
+    el('pages-download').click({ timeout: 45000 }),
+  ]);
+  const pdf = await PDFDocument.load(readFileSync(await file.path()));
+  const objects = pdf.context
+    .enumerateIndirectObjects()
+    .map(([, obj]) => obj.toString())
+    .join(' ');
+  for (const name of ['PDFXPoppinsBold', 'PDFXKalam', 'PDFXUser', 'PDFXMerriweather'])
+    assert(objects.includes(name), name);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await fit();
+}
+
 export async function languageChecks(page, origin, fit, accessibility, save = false) {
   const el = (id) => page.locator('#' + id);
   const go = async (buffer, tool = 'pdf-editor') => {

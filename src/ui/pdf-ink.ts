@@ -3,6 +3,7 @@ import { position } from '../core/ink-position';
 import { localZoom } from './pdf-zoom';
 import { textFont, direction, validLine, needsScript, scriptLine } from './pdf-font';
 import { localFonts } from './pdf-languages';
+import { loadTypefaces, clearDeviceFonts, setupFontPickers } from './pdf-typefaces';
 import { ribbon } from './pdf-ribbon';
 export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
   const prepared: Sheet[] = [];
@@ -15,7 +16,7 @@ export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
     }
     const ink: Ink[] = [];
     for (const mark of sheet.ink) {
-      if (mark.tool !== 'text' || !needsScript(mark.text)) {
+      if (mark.tool !== 'text' || (!needsScript(mark.text) && !mark.font?.startsWith('PDFX'))) {
         ink.push(mark);
         continue;
       }
@@ -37,6 +38,7 @@ export async function prepareInk(sheets: Sheet[], signal: AbortSignal) {
   return prepared;
 }
 export function attachInk(changed: () => void, compose: (text: string) => void) {
+  setupFontPickers();
   document.getElementById('ink-layout')!.onclick = () => compose('');
   const get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById('ink-' + id) as T;
@@ -612,6 +614,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       const [result] = await Promise.all([
         engine.renderPdf(files, [sheet], 'reader', signal, () => {}, 0.95),
         localFonts(),
+        loadTypefaces(),
       ]);
       signal.throwIfAborted();
       base.src = URL.createObjectURL(result.images[0]!.blob);
@@ -649,6 +652,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
       void load();
     }
     if (!pages.length) {
+      clearDeviceFonts();
       text.value = '';
       info('');
     }
@@ -663,6 +667,7 @@ export function attachInk(changed: () => void, compose: (text: string) => void) 
     get('properties').hidden = tool.value === 'hand' || (tool.value === 'select' && !words);
     get('select-hint').hidden = tool.value !== 'select' || words;
     get('label').hidden = get('size-label').hidden = !words;
+    get('load-font').hidden = !words;
     get('weight').hidden = words || tool.value === 'highlight' || tool.value === 'whiteout';
     if (mark?.tool === 'text') {
       pt.value = String(Math.round(mark.size * pointsPerUnit * 10) / 10);

@@ -57,7 +57,20 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
               color,
             });
         };
+        const frame = (width: number) => {
+          if (mark.decoration !== 'frame' && mark.decoration !== 'note') return;
+          page.drawRectangle({
+            x: a.x - size * 0.2,
+            y: a.y - size * 0.35,
+            width: width + size * 0.4,
+            height: size * 1.35,
+            ...(mark.decoration === 'note'
+              ? { color: rgb(1, 0.96, 0.66) }
+              : { borderColor: color, borderWidth: size / 18 }),
+          });
+        };
         if (mark.script) {
+          frame((mark.script.advance * size) / mark.script.em);
           drawScript(page, mark.script, [1, 0, 0, 1, a.x, a.y], size, mark.color);
           decorate((mark.script.advance * size) / mark.script.em);
           break;
@@ -68,17 +81,7 @@ export async function paintInk(page: PDFPage, sheet: Sheet, fonts: Map<string, P
           font = await page.doc.embedFont(name as StandardFonts);
           fonts.set(name, font);
         }
-        if (mark.decoration === 'note' || mark.decoration === 'frame') {
-          page.drawRectangle({
-            x: a.x - size * 0.2,
-            y: a.y - size * 0.35,
-            width: font.widthOfTextAtSize(mark.text, size) + size * 0.4,
-            height: size * 1.35,
-            ...(mark.decoration === 'note'
-              ? { color: rgb(1, 0.96, 0.66) }
-              : { borderColor: color, borderWidth: size / 18 }),
-          });
-        }
+        frame(font.widthOfTextAtSize(mark.text, size));
         page.drawText(mark.text, { ...a, color, font, size });
         decorate(font.widthOfTextAtSize(mark.text, size));
         break;

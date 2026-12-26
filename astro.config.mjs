@@ -25,6 +25,22 @@ export default defineConfig({
           const notices = await Promise.all(
             [
               'pdf-lib/LICENSE.md',
+              ...[
+                'roboto',
+                'open-sans',
+                'lato',
+                'montserrat',
+                'poppins',
+                'merriweather',
+                'playfair-display',
+                'roboto-mono',
+                'dancing-script',
+                'noto-serif-devanagari',
+                'hind',
+                'mukta',
+                'kalam',
+                'tiro-devanagari-hindi',
+              ].map((name) => '@fontsource/' + name + '/LICENSE'),
               'acorn/LICENSE',
               ...[
                 'devanagari',
