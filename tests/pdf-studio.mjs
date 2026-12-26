@@ -28,14 +28,14 @@ export async function studioChecks(page, origin, fit, accessibility) {
     const buffer = Buffer.from(await pdf.save());
     await upload.setInputFiles({ name: 'demo.pdf', mimeType: 'application/pdf', buffer });
     await page.locator('#studio-more').waitFor({ timeout: 90000 });
-    assert(assets.some((url) => url.endsWith('app-13.js')));
+    assert(assets.some((url) => url.endsWith('app-17.js')));
     assert(!assets.some((url) => /recognition|detection|ocr-/.test(url)));
     await fit();
     // The pinned release draws its controls on a WebGL canvas. Draw a stroke in the
     // displayed document, then inspect the actual PDF produced by its Save command.
     await page.waitForTimeout(2200);
     await page.locator('#pdfcraft').focus();
-    await page.keyboard.press('Control+f');
+    await page.locator('#studio-read').click();
     await page.locator('#sr-query').fill('Sarkari247');
     await page.locator('#sr-text mark').first().waitFor({ timeout: 30000 });
     await page
@@ -102,7 +102,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s1/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),
@@ -129,4 +129,111 @@ export async function studioChecks(page, origin, fit, accessibility) {
   } finally {
     page.off('request', collect);
   }
+}
+
+export async function nativeStudioChecks(page, origin) {
+  // Opt in to the upstream test bridge only inside this local, intercepted response.
+  const pattern = '**/pdf-studio/engine-*/app.js';
+  await page.route(pattern, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: readFileSync(
+        'dist/' + new globalThis.URL(route.request().url()).pathname.slice(1),
+        'utf8',
+      ).replace("const ret = '';", "const ret = '?control';"),
+    }),
+  );
+  await page.setViewportSize({ width: 1240, height: 820 });
+  await page.goto(origin + '/pdf-studio/');
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 6; i++)
+    pdf
+      .addPage([500, 600])
+      .drawText(i % 2 ? 'Back sides' : 'Front sides', { x: 40, y: 380, size: 24 });
+  await page.locator('#studio-picker').setInputFiles({
+    name: 'native.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await pdf.save()),
+  });
+  await page.locator('#studio-more').waitFor({ timeout: 90000 });
+  await page.waitForTimeout(1800);
+  const call = async (name, ...args) => {
+    const result = page.evaluate(
+      ([name, ...args]) => globalThis.pdfcraft[name](...args),
+      [name, ...args],
+    );
+    await page.waitForTimeout(100);
+    await page.mouse.move(51, 214);
+    await page.mouse.move(52, 215);
+    const response = await result;
+    return response.result ?? response;
+  };
+  const state = () => call('docInspect', {});
+  const command = (id) => call('execute', id, {});
+  await page.unroute(pattern);
+  const pause = (ms) => page.waitForTimeout(ms);
+  const drag = async (x, y, end) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await pause(140);
+    await page.mouse.move(end, y, { steps: 22 });
+    await pause(200);
+    await page.mouse.up();
+    await pause(650);
+  };
+  await page.locator('#pdfcraft').focus();
+  await page.keyboard.press('Control+f');
+  await pause(550);
+  await page.keyboard.type('Front', { delay: 90 });
+  await pause(1400);
+  const found = (await state()).active;
+  assert.equal(found.text_layers, 6);
+  assert.equal(found.find_hits, 3);
+  assert(await page.locator('#studio-reader').isHidden());
+  await page.keyboard.press('Escape');
+  await pause(400);
+  await page.keyboard.press('Escape');
+  await pause(550);
+  await page.keyboard.press('Control+Home');
+  await pause(500);
+  await drag(410, 481, 582);
+  assert((await state()).active.text_selected);
+  await page.mouse.click(695, 568);
+  await pause(450);
+  await page.mouse.click(309, 349);
+  await pause(1200);
+  const rect = (await state()).active.pages_on_screen[0].rect;
+  const offset = (await page.locator('#pdfcraft').boundingBox()).y;
+  const scale = (rect[2] - rect[0]) / 500;
+  await drag(rect[0] + 44 * scale, offset + rect[1] + 212 * scale, rect[0] + 152 * scale);
+  await page.getByText('Unsaved changes', { exact: true }).waitFor({ timeout: 5000 });
+  const [dl] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    page.keyboard.press('Control+s'),
+  ]);
+  const saved = await PDFDocument.load(readFileSync(await dl.path()));
+  assert.equal(saved.getPageCount(), 6);
+  const annots = saved.getPage(0).node.Annots();
+  assert.equal(annots?.size(), 1);
+  assert(annots.lookup(0).toString().includes('/Highlight'));
+  await page.mouse.click(1117, 168);
+  await pause(700);
+  assert.equal((await state()).side_panels.side_open, false);
+  await page.setViewportSize({ width: 450, height: 650 });
+  await pause(850);
+  assert.equal((await state()).side_panels.tools_open, false);
+  await page.setViewportSize({ width: 1024, height: 576 });
+  await pause(700);
+  await page.keyboard.press('Control+k');
+  await pause(450);
+  await page.keyboard.type('speech', { delay: 60 });
+  await pause(500);
+  await page.keyboard.press('Enter');
+  await page.locator('#sr-query').waitFor({ timeout: 12000 });
+  await page.locator('#sr-close').click();
+  await page.setViewportSize({ width: 1240, height: 820 });
+  await pause(800);
+  await command('ocr.recognize');
+  await pause(1300);
+  await page.screenshot({ path: 'test-results/recognize-native.png' });
 }

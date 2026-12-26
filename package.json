@@ -9,6 +9,7 @@
   },
   "packageManager": "npm@11.21.3",
   "overrides": {
+    "domutils@^3.2.2": "4.1.0",
     "css-what@^7.0.0": "8.1.0"
   },
   "scripts": {

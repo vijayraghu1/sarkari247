@@ -3,7 +3,16 @@ import tseslint from 'typescript-eslint';
 import astro from 'eslint-plugin-astro';
 
 export default [
-  { ignores: ['.astro/**', 'dist/**', '.local-runtime/**', 'coverage/**', 'planning/**'] },
+  {
+    ignores: [
+      '.cache/**',
+      '.astro/**',
+      'dist/**',
+      '.local-runtime/**',
+      'coverage/**',
+      'planning/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,

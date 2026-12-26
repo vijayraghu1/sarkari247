@@ -13,7 +13,7 @@ const error = element('studio-error');
 const full = element('studio-full');
 const drop = element('studio-drop');
 const more = element('studio-more');
-const path = '/pdf-studio/engine-0.23.2/runtime.js';
+const path = '/pdf-studio/engine-0.23.2-s1/runtime.js';
 let dirty = false,
   ready = false,
   starting = false,
@@ -28,7 +28,9 @@ function watch(part: number) {
   clearTimeout(timeout);
   clearTimeout(slow);
   if (ready || failed) return;
-  hint.textContent = 'Loading part ' + (part + 1) + ' of 14. About 50 MB on first use.';
+  retry.hidden = true;
+  hint.textContent =
+    'Loading part ' + (part + 1) + ' of ' + progress.max + '. About 55 MB on first use.';
   slow = window.setTimeout(() => {
     hint.textContent =
       'Still waiting for part ' + (part + 1) + '. Slow connection? Keep this tab open or retry.';
@@ -67,8 +69,10 @@ window.addEventListener(
       (document.activeElement === canvas || !element('studio-reader').hidden)
     ) {
       event.preventDefault();
-      event.stopImmediatePropagation();
-      read.click();
+      if (!element('studio-reader').hidden) {
+        event.stopImmediatePropagation();
+        read.click();
+      }
     }
     if (key === 'j') event.stopImmediatePropagation();
   },
@@ -108,7 +112,6 @@ async function open(file: File) {
     if (ready) {
       handoff(file.name, await file.arrayBuffer());
       remember(file);
-      if (window.innerWidth < 540) read.click();
     } else void launch(file);
   } catch {
     (ready ? status : error).textContent =
@@ -134,6 +137,7 @@ async function launch(file?: File) {
     const runtime = await import(/* @vite-ignore */ path);
     await runtime.launch((part: number, total: number) => {
       if (failed || ready) return;
+      progress.max = total;
       if (part < total) watch(part);
       else {
         clearTimeout(timeout);

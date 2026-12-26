@@ -1,0 +1,153 @@
+diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
+index 3e0904f..9bbb133 100644
+--- a/crates/ui-egui/src/app/clipboard.rs
++++ b/crates/ui-egui/src/app/clipboard.rs
+@@ -128,0 +129,2 @@ impl PdfCraftApp {
++        #[cfg(target_arch = "wasm32")]
++        self.text_copies.run_inline(1);
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index 2d06b03..bf121e8 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -1981,0 +1982,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
++    // Sarkari247: web has no worker lanes. Yield between text layers for input and painting.
++    #[cfg(target_arch = "wasm32")]
++    if let Some(queue) = &view.session.text_queue
++        && queue.run_inline(1) != 0
++    {
++        ui.ctx().request_repaint();
++    }
+diff --git a/crates/ui-egui/src/canvas/find.rs b/crates/ui-egui/src/canvas/find.rs
+index bd537be..637eee1 100644
+--- a/crates/ui-egui/src/canvas/find.rs
++++ b/crates/ui-egui/src/canvas/find.rs
+@@ -27,0 +28 @@ pub struct Find {
++    progress: Option<(usize, f64)>,
+@@ -57,0 +59 @@ impl DocView {
++        f.progress = None;
+@@ -183,0 +186,11 @@ pub(super) fn find_bar(view: &mut DocView, pages: usize, area: Rect, editing: bo
++    let now = ui.input(|i| i.time);
++    let pending = !find.case_query.trim().is_empty() && searched < pages;
++    if !pending || find.progress.is_none_or(|(count, _)| count != searched) {
++        find.progress = pending.then_some((searched, now));
++    }
++    let stalled = find.progress.is_some_and(|(_, since)| now - since >= 15.0);
++    let failed = !find.case_query.trim().is_empty() && !view.session.text_failed.is_empty();
++    if pending && !stalled {
++        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
++    }
++    let mut retry = false;
+@@ -193 +206,6 @@ pub(super) fn find_bar(view: &mut DocView, pages: usize, area: Rect, editing: bo
+-                find_bar.show(ui)
++                let output = find_bar.show(ui);
++                if stalled || failed {
++                    let message = if stalled { "Search timed out. Retry" } else { "Some pages failed. Retry" };
++                    retry = ui.button(message).clicked();
++                }
++                output
+@@ -207 +225,8 @@ pub(super) fn find_bar(view: &mut DocView, pages: usize, area: Rect, editing: bo
+-    if out.search {
++    if retry {
++        view.session.text_failed.clear();
++        if let Some(queue) = &view.session.text_queue {
++            let _ = queue.reprioritize(|_, _| None);
++        }
++        ui.ctx().request_repaint();
++    }
++    if retry || out.search {
+diff --git a/crates/ui-egui/src/chrome/mode_bar.rs b/crates/ui-egui/src/chrome/mode_bar.rs
+index c22a375..b19fdef 100644
+--- a/crates/ui-egui/src/chrome/mode_bar.rs
++++ b/crates/ui-egui/src/chrome/mode_bar.rs
+@@ -103 +103,16 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-        CommandPalette::new(tl!("Find tools and commands"), &entries, Bind::bound(&mut app.palette_open)).show(ui);
++        let active = app.active_ids();
++        let palette = CommandPalette::new(tl!("Find tools and commands"), &entries, Bind::bound(&mut app.palette_open));
++        if let Some((i, _)) = active {
++            let result = palette.fallback(craft::ui::runtime::env::WordTemplate::new("Find in document: {text}")).show(ui);
++            if let Some(query) = result.fallback {
++                let view = &mut app.views[i];
++                view.open_find();
++                if let Some(find) = view.find.as_mut() {
++                    find.in_panel = false;
++                    find.query = query;
++                }
++                view.rerun_find();
++            }
++        } else {
++            palette.show(ui);
++        }
+@@ -110,0 +126,4 @@ fn palette_entries(app: &PdfCraftApp, ctx: &egui::Context) -> Vec<HelpEntry> {
++    #[cfg(target_arch = "wasm32")]
++    if app.active.is_some() {
++        entries.push(HelpEntry::new(CommandRef::with_params("edit.find", serde_json::json!({"speech":true})), "Read aloud (speech)".to_owned()));
++    }
+diff --git a/crates/ui-egui/src/commands.rs b/crates/ui-egui/src/commands.rs
+index 76729bd..0051495 100644
+--- a/crates/ui-egui/src/commands.rs
++++ b/crates/ui-egui/src/commands.rs
+@@ -79,0 +80,11 @@ impl PdfCraftApp {
++        #[cfg(target_arch = "wasm32")]
++        if id == "edit.find" && fired.command.params.get("speech").and_then(serde_json::Value::as_bool) == Some(true) {
++            use wasm_bindgen::JsCast as _;
++            if let Some(button) = web_sys::window().and_then(|w| w.document())
++                .and_then(|d| d.get_element_by_id("studio-read"))
++                .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
++            {
++                button.click();
++            }
++            return;
++        }
+@@ -521,0 +533 @@ impl PdfCraftApp {
++
+diff --git a/crates/ui-egui/src/control/host.rs b/crates/ui-egui/src/control/host.rs
+index b489a0a..4e822af 100644
+--- a/crates/ui-egui/src/control/host.rs
++++ b/crates/ui-egui/src/control/host.rs
+@@ -96,0 +97,3 @@ impl crate::PdfCraftApp {
++                "find_hits": v.find.as_ref().map(|f| f.matches.matches().len()),
++                "text_layers": v.session.texts.len(),
++                "text_selected": v.session.text.selection.is_some(),
+diff --git a/crates/ui-egui/src/panels/side_panels.rs b/crates/ui-egui/src/panels/side_panels.rs
+index adc2a59..8977364 100644
+--- a/crates/ui-egui/src/panels/side_panels.rs
++++ b/crates/ui-egui/src/panels/side_panels.rs
+@@ -612,0 +613,13 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
++    let compact = active && ui.available_width() < 600.0;
++    let key = ui.id().with("s247-compact");
++    let was_compact = ui.ctx().data_mut(|data| {
++        let old = data.get_temp::<bool>(key).unwrap_or(false);
++        data.insert_temp(key, compact);
++        old
++    });
++    if compact && !was_compact {
++        set_panel_visible(app, PanelId::Tools, false);
++        if let Some(panel) = open_side(&app.dock) {
++            set_panel_visible(app, panel, false);
++        }
++    }
+@@ -676,0 +690,7 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
++            // Match the active rail icon. Removing the tab would reveal the next panel.
++            if let Action::Close { panel, .. } | Action::CloseGroup { panel, .. } = &action
++                && panel.side().is_some() && open_side(dock) == Some(*panel)
++                && set_shown(dock, *panel, false).is_ok()
++            {
++                continue;
++            }
+diff --git a/crates/ui-egui/src/workflows/ocr_ui.rs b/crates/ui-egui/src/workflows/ocr_ui.rs
+index 3b43427..3321b88 100644
+--- a/crates/ui-egui/src/workflows/ocr_ui.rs
++++ b/crates/ui-egui/src/workflows/ocr_ui.rs
+@@ -350 +350 @@ fn draft_from(d: &mut OcrDraft, fields: &DialogFields, count: usize) {
+-/// `current` (1-based): the pages, the settings, the skip options and the output folder, with the
++/// `current` (zero-based): the pages, the settings, the skip options and the output folder, with the
+@@ -499 +499 @@ impl PdfCraftApp {
+-        let current = self.views[vi].current() + 1;
++        let current = self.views[vi].current();
+diff --git a/crates/ui-egui/src/workflows/scan_clean_ui.rs b/crates/ui-egui/src/workflows/scan_clean_ui.rs
+index f4d35d2..1863420 100644
+--- a/crates/ui-egui/src/workflows/scan_clean_ui.rs
++++ b/crates/ui-egui/src/workflows/scan_clean_ui.rs
+@@ -203,0 +204,2 @@ impl PdfCraftApp {
++        #[cfg(target_arch = "wasm32")]
++        self.scan_cleans.run_inline(1);

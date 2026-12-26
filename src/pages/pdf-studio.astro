@@ -7,7 +7,7 @@ import { studio } from '../content/search';
 ---
 
 <Site page={studio}>
-  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2/worker.js" />
+  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s1/worker.js" />
   <div id="studio-start">
     <GuideHeader />
     <main class="wrap studio-main">
@@ -31,7 +31,7 @@ import { studio } from '../content/search';
             <button id="studio-launch">Launch without a file</button>
           </div>
           <p class="fine">
-            Or drop a PDF here. The first launch loads about 50 MB of app files. A desktop or laptop
+            Or drop a PDF here. The first launch loads about 55 MB of app files. A desktop or laptop
             works best.
           </p>
           <input type="file" id="studio-picker" accept="application/pdf,.pdf" hidden />
@@ -77,8 +77,9 @@ import { studio } from '../content/search';
         <section>
           <h2>Review and edit</h2>
           <p>
-            Use Find &amp; read aloud for selectable text from the last four opened or saved PDFs.
-            Save edits first. Speech requires an installed local voice. For multilingual scans, try{' '}
+            Use Ctrl+F in the document to find text. For speech or a selectable text view, use Find
+            &amp; read aloud with the last four opened or saved PDFs. Save edits first. Speech
+            requires an installed local voice. For multilingual scans, try{' '}
             <a href="/categories/pdf/">our PDF tools</a>.
           </p>
         </section>
@@ -95,7 +96,7 @@ import { studio } from '../content/search';
             Studio runs PdfCraft 0.23.2 for the web. On a phone or a low-memory device, try the{' '}
             <a href="/tools/pdf-editor/">lighter PDF Editor</a>.
           </p>
-          <a href="/pdf-studio/engine-0.23.2/licenses.txt">Credits and licenses</a>
+          <a href="/pdf-studio/engine-0.23.2-s1/licenses.txt">Credits and licenses</a>
         </section>
       </div>
     </main>
@@ -143,7 +144,7 @@ import { studio } from '../content/search';
         <strong id="studio-stage" role="status">
           Starting PDF Studio…
         </strong>
-        <progress max="14" aria-label="Loading PDF Studio"></progress>
+        <progress max="18" aria-label="Loading PDF Studio"></progress>
         <p id="studio-hint">Preparing the editor on your device. Your file stays here.</p>
         <button id="studio-retry" hidden>
           Reload and retry

@@ -28,5 +28,5 @@ export function wasm(name, count, progress) {
 }
 export async function launch(progress) {
   const { default: init } = await import('./app.js');
-  await init({ module_or_path: wasm('app', 14, progress) });
+  await init({ module_or_path: wasm('app', Number('APP_CHUNKS'), progress) });
 }
