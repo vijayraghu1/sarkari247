@@ -314,7 +314,7 @@ export async function convertWord(
       else if (node.localName !== 'sectPr') omitted = true;
     }
     if (!visible) throw new Error('No supported text, tables or images found in this DOCX.');
-    if (marked) await finish();
+    await finish();
   } finally {
     canvas.width = canvas.height = 0;
   }

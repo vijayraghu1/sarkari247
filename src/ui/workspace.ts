@@ -1,4 +1,4 @@
-import { offerResult } from './results';
+import { zipAvif, offerResult } from './results';
 import { attachComparison } from './image-comparison';
 import { imageBatch } from './image-batch';
 import { sharedMode } from './shared';
@@ -162,10 +162,11 @@ export function attachWorkspace(
     fit: lock.checked ? 'stretch' : fit.value,
     dpi: dpi.valueAsNumber,
   });
+  const lossless = () => ['image/png', 'image/tiff'].includes(convertFormat.value);
   const conversionOptions = (): Options => ({
     cap: 50_000_000,
     format:
-      convertFormat.value === 'image/png'
+      lossless() || convertFormat.value === 'image/avif'
         ? 'image/png'
         : convertFormat.value === 'image/webp'
           ? 'image/webp'
@@ -194,7 +195,7 @@ export function attachWorkspace(
   }
   get<HTMLInputElement>('batch-picker').accept = imageAccept;
   const resetBatch = imageBatch(() => {
-    if (converting) return { params: conversionOptions(), min: 0 };
+    if (converting) return { params: conversionOptions(), min: 0, output: convertFormat.value };
     const ceiling = resizing ? resizeLimit() : cap();
     if (!ceiling || (resizing && submit.disabled)) throw new ToolError('invalid');
     return {
@@ -318,15 +319,17 @@ export function attachWorkspace(
     } else exact.removeAttribute('href');
     if (route === '#compress') submit.textContent = keep ? 'Compress anyway' : 'Compress image';
     get('fill-label').hidden = convertFormat.value !== 'image/jpeg';
-    get('convert-lossy').hidden = convertFormat.value === 'image/png';
+    get('convert-lossy').hidden = lossless() || convertFormat.value === 'image/avif';
     get('convert-value').textContent = convertQuality.value + '%';
     updateFormats();
     get('convert-note').textContent =
       convertFormat.value === 'image/jpeg'
         ? 'Transparent areas will use the selected background.'
-        : convertFormat.value === 'image/png'
+        : lossless()
           ? 'Lossless output keeps transparency. File size may increase.'
-          : 'Keeps transparency where WebP encoding is supported.';
+          : convertFormat.value === 'image/avif'
+            ? 'AVIF uses 85% quality. First use loads a local encoder.'
+            : 'Keeps transparency where WebP encoding is supported.';
     get('send-convert').hidden = converting || !resized;
     submit.hidden = busy || !!outputUrl || !smaller.hidden;
     cancel.hidden = !busy;
@@ -514,6 +517,7 @@ export function attachWorkspace(
     outputUrl = '';
     output.removeAttribute('src');
     offerResult(download);
+    if (download.hasAttribute('href')) URL.revokeObjectURL(download.href);
     download.removeAttribute('href');
     get('output-size').textContent = '';
     compare(false);
@@ -648,6 +652,7 @@ export function attachWorkspace(
     mode(route);
   }
   async function inspect(file: File, restore?: File, destination?: string) {
+    get('dimensions').replaceChildren();
     const home = get('workspace').hidden;
     const next =
       destination ?? (home ? (inputFormat(file.name) ? '#compress' : '#workspace') : route);
@@ -713,6 +718,14 @@ export function attachWorkspace(
       photo.hidden = true;
       get('dimensions').textContent = '';
       error = reason instanceof ToolError ? problem(reason) : problem(new ToolError('image'));
+      if (reason instanceof ToolError && reason.code === 'timeout') {
+        error = 'Image decoder timed out. Check your connection for the first download.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry decoding';
+        retry.onclick = () => void inspect(file, restore, destination);
+        get('dimensions').replaceChildren(retry);
+      }
       check();
     }
   }
@@ -769,8 +782,26 @@ export function attachWorkspace(
           runImage(source, params, signal, reduce ? 'smaller' : target),
         ));
       if (ticket !== job) return;
-      const ext =
-        params.format === 'image/jpeg' ? 'jpg' : params.format === 'image/png' ? 'png' : 'webp';
+      const tif = converting && convertFormat.value === 'image/tiff';
+      const avif = converting && convertFormat.value === 'image/avif';
+      if (avif) {
+        message('Encoding AVIF…');
+        const { decode } = await import('./import-image');
+        if (ticket !== job) return;
+        out.blob = await session.run((_, signal) =>
+          decode(new File([out.blob], 'input.png'), signal, true),
+        );
+        if (ticket !== job) return;
+      }
+      const ext = avif
+        ? 'avif'
+        : tif
+          ? 'tiff'
+          : params.format === 'image/jpeg'
+            ? 'jpg'
+            : params.format === 'image/png'
+              ? 'png'
+              : 'webp';
       const name =
         (converting
           ? 'converted'
@@ -782,7 +813,9 @@ export function attachWorkspace(
             : 'compressed') +
         '.' +
         ext;
-      const header = await inspectImage(out.blob, name, converting);
+      const header = avif
+        ? { width: out.width, height: out.height }
+        : await inspectImage(out.blob, tif ? 'preview.png' : name, converting);
       if (ticket !== job) return;
       const w = photo.naturalWidth,
         h = photo.naturalHeight;
@@ -813,15 +846,26 @@ export function attachWorkspace(
         throw new ToolError('failed');
       }
       outputUrl = url;
+      if (tif) {
+        const { photoTiff } = await import('../core/pdf-render-raster');
+        if (ticket !== job) return;
+        out.blob = photoTiff(output);
+        URL.revokeObjectURL(url);
+        outputUrl = URL.createObjectURL(out.blob);
+      }
       if (out.blob.size <= 12_000_000) {
-        generated = new File([out.blob], name, { type: params.format });
+        generated = new File([out.blob], name, { type: out.blob.type });
         if (target || converting) resized = generated;
       }
-      download.href = url;
-      download.download = name;
-      offerResult(download, out.blob);
-      download.textContent = 'Download ' + ext.toUpperCase();
-      quickDownload.textContent = 'Save ' + ext.toUpperCase() + ' · ' + fileSize(out.blob.size);
+      const zip = avif && zipAvif;
+      const payload = zip ? await (await import('./format-preview')).archive(out.blob) : out.blob;
+      if (ticket !== job) return;
+      download.href = zip ? URL.createObjectURL(payload) : outputUrl;
+      download.download = zip ? 'converted.zip' : name;
+      offerResult(download, payload);
+      const label = zip ? 'AVIF ZIP' : ext.toUpperCase();
+      download.textContent = 'Download ' + label;
+      quickDownload.textContent = 'Save ' + label + ' · ' + fileSize(out.blob.size);
       get('output-size').textContent = ' → Result ' + fileSize(out.blob.size);
       const percent = Math.round((Math.abs(file.size - out.blob.size) / file.size) * 100);
       const delta =

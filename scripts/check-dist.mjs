@@ -183,6 +183,7 @@ for (const path of assets) {
     assert(!html.includes('/_astro/photo-sheets.'), 'Photo layout must not be preloaded');
     assert(!html.includes('/_astro/merge-plan.'), 'Merge controls must not be preloaded');
     assert(!html.includes('/_astro/split-output.'), 'Split controls must not be preloaded');
+    assert(!html.includes('/_astro/image-sample.'), 'Sample generator must not be preloaded');
     assert(!html.includes('/_astro/page-gallery.'), 'Image gallery must not be preloaded');
     assert(!html.includes('/_astro/pdf-objects.'), 'Native editor must not be preloaded');
     assert(!html.includes('/_astro/pdf-font.'), 'PDF font shaping must load on demand');
@@ -340,7 +341,7 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
-  } else if (/^_astro\/pdf-studio\.[\w.-]+\.js$/.test(path)) {
+  } else if (/^_astro\/pdf-studio(?:-reader)?\.[\w.-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 6000);
   } else if (/^_astro\/pdf-field-js\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 60000, 'On-demand XFA script parser exceeds 60 KB');
@@ -407,6 +408,8 @@ for (const path of assets) {
     const bytes = gzipSync(data).length;
     assert(bytes <= 3000, 'On-demand resizer controls exceed 3 KB');
     console.log('On-demand resizer controls (gzip)', bytes);
+  } else if (/^_astro\/image-sample\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length < 1200, 'On-demand sample generator exceeds 1.2 KB');
   } else if (path.includes('decode.worker-')) {
     assert(data.byteLength < 25000000);
     console.log('On-demand image decoder (gzip)', gzipSync(data).byteLength);
@@ -457,7 +460,7 @@ assert.equal(assets.filter((file) => /^_astro\/page-gallery\.[\w-]+\.js$/.test(f
 assert.equal(assets.filter((file) => /^_astro\/check-files\.[\w-]+\.js$/.test(file)).length, 1);
 assert.equal(assets.filter((file) => /^_astro\/crop\.[\w-]+\.js$/.test(file)).length, 1);
 for (const [type, size] of Object.entries(totals))
-  assert(size > 0 && size <= budgets[type], type + ' missing or over budget');
+  assert(size > 0 && size <= budgets[type], type + ' missing or over budget, measured ' + size);
 console.log(totals);
 const bytes = Object.values(totals).reduce((sum, size) => sum + size, 0);
 assert(bytes <= 300000, 'Homepage exceeds 300 KB');

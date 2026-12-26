@@ -90,12 +90,13 @@ export async function buildStudio(dir) {
   await emit('ocr.js', get(worker + '.js'));
   const glue = get(main + '.js')
     .toString()
+    .replaceAll('arg0.print();', 'printSheets(arg0);')
     .replaceAll('arg0.fetch(', 'localModel(')
     .replaceAll('arg0.localStorage', 'settings')
     .replaceAll('const ret = arg1.search;', "const ret = '';");
   if (/\.fetch\(|\.localStorage|arg1\.search;/.test(glue))
     throw new Error('Review PdfCraft browser bindings');
-  await emit('app.js', "import {localModel,settings} from './host.js';\n" + glue);
+  await emit('app.js', "import {localModel,settings,printSheets} from './host.js';\n" + glue);
   for (const name of runtimeFiles) {
     await emit(
       name + '.js',

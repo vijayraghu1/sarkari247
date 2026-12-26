@@ -49,8 +49,11 @@ it.each([
 ])('rejects %s', (text) => {
   expect(processJson(text, 'format')).toMatchObject({ ok: false, output: '' });
 });
+it('targets a dangling comma before whitespace', () => {
+  expect(processJson('{"a":1,  }', 'validate').position).toBe(6);
+});
 it('locates errors across CRLF and unicode', () => {
-  expect(processJson('[\r\n"🙂",]', 'validate').message).toContain('Line 2, column 5.');
+  expect(processJson('[\r\n"🙂",]', 'validate').message).toContain('Line 2, column 4.');
 });
 it('bounds depth, byte count and indentation expansion', () => {
   const nest = (n: number, body: string) => '['.repeat(n) + body + ']'.repeat(n);

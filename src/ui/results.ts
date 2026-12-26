@@ -8,6 +8,7 @@ const notices = new WeakMap<Blob, HTMLElement>();
 const get = (id: string) => document.getElementById(id)!;
 const size = () => Array.from(saved.keys()).reduce((sum, file) => sum + file.size, 0);
 
+export const zipAvif = /Firefox\//.test(navigator.userAgent);
 export function offerResult(anchor: HTMLAnchorElement, blob?: Blob, downloadOnly = false) {
   controls.get(anchor)?.remove();
   controls.delete(anchor);
@@ -26,7 +27,11 @@ export function offerResult(anchor: HTMLAnchorElement, blob?: Blob, downloadOnly
         note.textContent = 'Workspace full. Remove a result to make room.';
         return;
       }
-      saved.set(blob, { name: anchor.download, url: URL.createObjectURL(blob), downloadOnly });
+      saved.set(blob, {
+        name: anchor.download,
+        url: URL.createObjectURL(blob),
+        downloadOnly,
+      });
     }
     note.textContent = 'Kept in this tab until reload.';
     notices.set(blob, note);

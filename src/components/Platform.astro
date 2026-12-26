@@ -241,6 +241,25 @@ const availableFilters = otherFilters.filter((group) => ordered.some((tool) => t
               </article>
             );
           })}
+          <article
+            class="card"
+            data-id="Studio"
+            data-name="PDF Studio"
+            data-group="PDF"
+            data-aliases="pdfcraft pdf craft pdfstudio pdf studio reader editor annotate tabs"
+            hidden
+          >
+            <a href="/pdf-studio/" class="details">
+              <span class="tile">
+                <Icon name="pdf" />
+              </span>
+              <strong>PDF Studio</strong>
+              <span class="caption">Read, annotate and organize documents in tabs.</span>
+            </a>
+            <button class="favorite" aria-label="Favorite PDF Studio" aria-pressed="false">
+              <Icon name="star" />
+            </button>
+          </article>
         </div>
         <div class="empty" hidden>
           <p></p>

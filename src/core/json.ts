@@ -106,9 +106,12 @@ export function processJson(
         if (source[at] === close) break;
         if (source[at] !== ',') fail('Expected a comma or ' + close + '.');
         emit(',');
-        at++;
+        const comma = at++;
         space();
-        if (source[at] === close) fail('Remove the trailing comma.');
+        if (source[at] === close) {
+          at = comma;
+          fail('Remove the trailing comma.');
+        }
       }
       newline(depth);
     }

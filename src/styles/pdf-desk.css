@@ -426,6 +426,17 @@
 #pages-layout .notice {
   margin: 0.5rem 0 1rem;
 }
+#pages-proof img,
+#pages-proof textarea {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  align-self: start;
+}
+#pages-proof textarea {
+  min-height: 18rem;
+}
+#pages-proof,
 #pages-comparison {
   background: var(--ice);
   padding: 1rem;
@@ -452,6 +463,7 @@
   margin: 0.5rem 0;
 }
 @media (max-width: 36rem) {
+  #pages-proof .print-fields,
   #pages-comparison .print-fields {
     grid-template-columns: 1fr;
   }

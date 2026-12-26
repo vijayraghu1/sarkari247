@@ -318,8 +318,17 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
   function render() {
     plan.close();
     btn('sample').hidden =
-      !['merge', 'split', 'organize', 'compressPdf', 'pdfImages', 'annotate'].includes(mode) ||
-      !!files.length;
+      ![
+        'merge',
+        'split',
+        'organize',
+        'compressPdf',
+        'pdfImages',
+        'annotate',
+        'pdfWord',
+        'ocr',
+        'stamp',
+      ].includes(mode) || !!files.length;
     btn('sample').textContent = mode === 'merge' ? 'Try two sample PDFs' : 'Try a sample PDF';
     btn('plan').hidden = mode !== 'merge' || !files.length;
     refresh();
@@ -563,7 +572,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     return work(async (signal) => {
       if (sample) {
         note('Preparing sample…');
-        incoming = (await process({ sample: mode }, signal)).samples;
+        incoming = (
+          await process(
+            { sample: ['pdfWord', 'ocr', 'stamp'].includes(mode) ? 'compressPdf' : mode },
+            signal,
+          )
+        ).samples;
         signal.throwIfAborted();
       }
       if (incoming.length > 10) throw new Error('Choose at most 10 files at a time.');
@@ -674,6 +688,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     get('compress').hidden = mode !== 'compressPdf';
     if (mode === 'compressPdf') compressionSettings();
     get('images').hidden = mode !== 'pdfImages';
+    get('loss').hidden = mode !== 'compressPdf';
     get('stamp').hidden = mode !== 'stamp';
     if (!task) render();
   }
@@ -698,27 +713,6 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     link.focus();
     link.scrollIntoView({ block: 'center' });
   };
-  async function compare(output: Blob, index: number, signal: AbortSignal) {
-    const engine = await import('./pdf-render');
-    const original = await engine.renderPdf(files, [pages[index]!], 'compare', signal, () => {});
-    const edited = await engine.renderPdf(
-      [new File([output], 'preview.pdf')],
-      [{ file: 0, index, turn: 0 }],
-      'compare',
-      signal,
-      () => {},
-    );
-    signal.throwIfAborted();
-    const after = edited.images[0]!;
-    get<HTMLImageElement>('before').src = URL.createObjectURL(original.images[0]!.blob);
-    get<HTMLImageElement>('after').src = URL.createObjectURL(after.blob);
-    const mm = (points: number) => Number(((points * 25.4) / 72).toFixed(2));
-    get('caption').textContent =
-      'Page ' + (index + 1) + ' · ' + mm(after.width) + ' × ' + mm(after.height) + ' mm';
-    get('comparison').hidden = false;
-    get('comparison').focus({ preventScroll: true });
-    get('comparison').scrollIntoView({ block: 'start' });
-  }
   function reset() {
     stop();
     previewLimit = 12;
@@ -737,7 +731,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     compressionSettings();
     get('scans').hidden = false;
     range.value = field('mark').value = picker.value = '';
-    field('search-layer').checked = false;
+    field('retain').checked = field('search-layer').checked = false;
     field('word-source').value = 'text';
     field('word-format').value = 'paragraphs';
     field('word-breaks').checked = true;
@@ -798,8 +792,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
         };
       } else request.pages = selected.map((i) => pages[i]!);
       tools.validate('pdf', files.length, recipeFor([pdfModes[mode][0]]));
-      if (mode === 'stamp' && ((!request.numbers && !request.mark) || /[^ -~]/.test(request.mark)))
-        throw new Error('Choose page numbers or enter an English watermark.');
+      if (mode === 'stamp') {
+        if (!request.numbers && !request.mark)
+          throw new Error('Enter a watermark or select Number pages.');
+        if (/[^ -~]/.test(request.mark))
+          request.markImage = await (await import('./pdf-languages')).watermark(request.mark);
+      }
       if (
         mode === 'stamp' &&
         request.numbers &&
@@ -811,25 +809,9 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       let comparisonPage = selected[0]!;
       let over = false;
       if (mode === 'ocr') {
-        const { recognize, reviewMessage, layerWarning, layerNote } = await import('./ocr');
-        const result = await recognize(files, request.pages, field('language').value, signal, note);
-        signal.throwIfAborted();
-        if (field('search-layer').checked) {
-          try {
-            const n = result.positions.reduce((sum, words) => sum + words.length, 0);
-            if (!n || n > 50000) throw new Error();
-            note('Adding the search layer…');
-            const { blob } = await process({ ...request, positions: result.positions }, signal);
-            signal.throwIfAborted();
-            searchable.href = URL.createObjectURL(blob);
-            offerResult(searchable, blob);
-            searchable.hidden = false;
-            get('layer').textContent = 'Searchable copy · ' + fileSize(blob.size) + layerNote;
-          } catch {
-            signal.throwIfAborted();
-            get('layer').textContent = layerWarning;
-          }
-        }
+        const { result, reviewMessage } = await (
+          await import('./pdf-render-review')
+        ).readScan(request, pages, signal, note);
         transcript.value = result.text;
         get('accuracy').textContent = reviewMessage(result.uncertain, selected);
         get('review').hidden = false;
@@ -839,46 +821,8 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       }
       let summary = '';
       if (mode === 'pdfWord') {
-        const source = field('word-source').value;
-        let pageText: string[];
-        let review: number[];
-        if (source === 'text') {
-          const { renderPdf } = await import('./pdf-render');
-          const result = await renderPdf(files, request.pages, 'pdfWord', signal, (i) =>
-            note('Reading page ' + (selected[i]! + 1) + '…'),
-          );
-          if (!result.pageText) throw new Error('Could not extract text.');
-          pageText = result.pageText;
-          review = pageText.flatMap((text, i) => (text.trim() ? [] : [i]));
-        } else {
-          const { recognize } = await import('./ocr');
-          const result = await recognize(files, request.pages, source, signal, note);
-          pageText = result.pageText;
-          review = result.uncertain;
-        }
-        signal.throwIfAborted();
-        request.word = {
-          pages: pageText,
-          lines: field('word-format').value === 'lines',
-          breaks: field('word-breaks').checked,
-        };
-        note('Creating editable Word document…');
-        const labels =
-          review
-            .slice(0, 10)
-            .map((i) => selected[i]! + 1)
-            .join(', ') + (review.length > 10 ? '…' : '');
-        summary =
-          selected.length +
-          (selected.length === 1 ? ' page processed' : ' pages processed') +
-          ' · ' +
-          (review.length
-            ? source === 'text'
-              ? 'No text on pages ' + labels + '. Try OCR for scans.'
-              : 'Check OCR on pages ' + labels + '.'
-            : source === 'text'
-              ? 'Review the reading order in Word.'
-              : 'Check the recognized text in Word.');
+        const { convert } = await import('./pdf-render-review');
+        ({ blob, summary, clear: clearGallery } = await convert(request, selected, signal, note));
       } else if (mode === 'compressPdf') {
         const { compressDocument } = await import('./compress-document');
         signal.throwIfAborted();
@@ -918,10 +862,12 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
       if (!blob) blob = (await process(request, signal)).blob;
       signal.throwIfAborted();
       let previewFailed = false;
-      if (mode === 'layout' || mode === 'compressPdf') {
+      if (mode === 'stamp' || mode === 'layout' || mode === 'compressPdf') {
         note('Preparing comparison…');
         try {
-          await compare(blob, comparisonPage, signal);
+          await (
+            await import('./pdf-render-review')
+          ).compare(files, pages, blob, comparisonPage, signal);
         } catch {
           signal.throwIfAborted();
           previewFailed = true;
@@ -960,7 +906,10 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
           void add([output]);
         };
       }
-      link.download = pdfModes[mode][2] + '.' + ext;
+      link.download =
+        mode === 'pdfImages' && selected.length === 1
+          ? 'page-' + String(selected[0]! + 1).padStart(3, '0') + '.' + ext
+          : pdfModes[mode][2] + '.' + ext;
       link.href = URL.createObjectURL(blob);
       offerResult(link, blob);
       link.hidden = false;
@@ -1077,6 +1026,7 @@ export function attachPdfDesk(navigate: (path: string) => void, sendText: (text:
     refresh();
   };
   for (const id of [
+    'retain',
     'search-layer',
     'word-format',
     'word-breaks',

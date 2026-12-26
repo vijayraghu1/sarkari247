@@ -1,6 +1,8 @@
 import { getDocument, GlobalWorkerOptions, AnnotationMode, OPS, Util } from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { zipSync } from 'fflate';
+import { pngDensity, tiff } from '../core/pdf-render-raster';
+import { setDensity } from '../core/print-size';
 import { imageScale, imageName } from '../core/page-image';
 import { revisedPages, type Sheet, type ScanWord } from '../core/pdf-pages';
 GlobalWorkerOptions.workerSrc = worker;
@@ -104,12 +106,14 @@ export async function renderPdf(
   ) => Promise<void>,
   dpi = 144,
   edge = 0,
+  sourcePages?: number[],
 ) {
   ({ files, pages } = revisedPages(files, pages));
   const images: {
     width: number;
     height: number;
     blob: Blob;
+    preview?: Blob | undefined;
     pixelsWide: number;
     pixelsHigh: number;
     limited: boolean;
@@ -183,11 +187,13 @@ export async function renderPdf(
             output?.scale ??
             Math.min(
               max / Math.max(width, height),
-              action === 'reader' || action === 'ocr' || action === 'scanEdit'
-                ? 8
-                : action === 'compressPdf'
-                  ? dpi / 72
-                  : 2,
+              action === 'ocr'
+                ? 4
+                : action === 'reader' || action === 'scanEdit'
+                  ? 8
+                  : action === 'compressPdf'
+                    ? dpi / 72
+                    : 2,
             );
           const viewport = p.getViewport({ scale, rotation });
           const canvas = document.createElement('canvas');
@@ -203,6 +209,20 @@ export async function renderPdf(
           }).promise;
           if (readScan) {
             const words: ScanWord[] = [];
+            if (action === 'ocr') {
+              const frame = p.getViewport({ scale: 1, rotation });
+              for (const t of (await p.getTextContent()).items) {
+                if (!('str' in t) || !t.str.trim()) continue;
+                const [, , , , x, y] = Util.transform(frame.transform, t.transform);
+                words.push({
+                  text: t.str,
+                  x: x / width,
+                  y: (y - t.height) / height,
+                  w: t.width / width,
+                  h: t.height / height,
+                });
+              }
+            }
             if (action === 'scanEdit') {
               const frame = p.getViewport({ scale: 1, rotation });
               // Text extraction joins neighbours into lines. Read positioned invisible words
@@ -304,13 +324,26 @@ export async function renderPdf(
             p.cleanup();
             continue;
           }
-          const blob = await new Promise<Blob>((resolve, reject) =>
+          const tif = !!output && format === 'tiff',
+            avif = !!output && format === 'avif';
+          let blob = await new Promise<Blob>((resolve, reject) =>
             canvas.toBlob(
               (b) => (b ? resolve(b) : reject(new Error('Cannot encode this page.'))),
-              action === 'compare' ? 'image/png' : 'image/' + format,
+              action === 'compare' || tif || avif ? 'image/png' : 'image/' + format,
               quality,
             ),
           );
+          const preview = tif ? blob : undefined;
+          if (output) {
+            const density = Math.max(1, Math.min(1200, Math.round(scale * 72)));
+            if (avif)
+              blob = await (
+                await import('./import-image')
+              ).decode(new File([blob], 'input.png'), signal, true);
+            else if (tif) blob = tiff(canvas, density);
+            else if (!edge && format === 'png') blob = await pngDensity(blob, density);
+            else if (!edge && format === 'jpeg') blob = await setDensity(blob, density);
+          }
           canvas.width = canvas.height = 0;
           if (action === 'pdfImages' && blob.type !== 'image/' + format)
             throw new Error('This browser cannot save that format. Choose JPG or PNG.');
@@ -320,6 +353,7 @@ export async function renderPdf(
             width,
             height,
             blob,
+            preview,
             pixelsWide,
             pixelsHigh,
             limited: output?.limited ?? false,
@@ -343,7 +377,9 @@ export async function renderPdf(
     const items: Record<string, Uint8Array> = {};
     for (const [i, image] of images.entries()) {
       signal.throwIfAborted();
-      items[imageName(i, format)] = new Uint8Array(await image.blob.arrayBuffer());
+      items[imageName(sourcePages?.[i] ?? i, format)] = new Uint8Array(
+        await image.blob.arrayBuffer(),
+      );
     }
     signal.throwIfAborted();
     const archive = zipSync(items, { level: 0 });

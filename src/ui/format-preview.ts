@@ -1,6 +1,17 @@
 import type { Encoded, Format, Options } from '../core/image';
 import type { runImage } from './image-job';
 
+export async function archive(blob: Blob) {
+  const { zipSync } = await import('fflate');
+  return new Blob(
+    [
+      new Uint8Array(
+        zipSync({ 'converted.avif': new Uint8Array(await blob.arrayBuffer()) }, { level: 0 }),
+      ),
+    ],
+    { type: 'application/zip' },
+  );
+}
 export function attachFormats(
   get: <T extends HTMLElement = HTMLElement>(id: string) => T,
   encode: typeof runImage,

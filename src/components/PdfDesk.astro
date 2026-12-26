@@ -10,7 +10,7 @@ const mode = Object.keys(pdfModes).find((id) => view === '#' + id) as PdfMode | 
 const Heading = mode ? 'h1' : 'h2';
 const hints: Record<PdfMode, string> = {
   pdfWord:
-    'Create an editable DOCX from text. Images, table formatting and the original layout are omitted.',
+    'Create an editable DOCX from text. Simple rows with two decimal columns can become tables. Images and exact layout are omitted.',
   annotate:
     'Edit page content or add marks. Save and choose Continue with this PDF to use another tool.',
   layout:
@@ -21,10 +21,10 @@ const hints: Record<PdfMode, string> = {
   split: 'Choose pages in the order you want. Multiple PDFs download together as a ZIP.',
   pdfImages:
     'Tick thumbnails or enter page numbers in export order. Leave the field blank for all pages.',
-  ocr: 'Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
+  ocr: 'Only selected pages are recognized. Other pages are omitted by default. Read printed text from scans. Rotate sideways pages first. Check names and numbers before using the result.',
   pdfText: 'Extract selectable text in reading order where available. Scans need OCR.',
   compressPdf: 'Auto compresses scan-only pages and keeps pages with text or graphics intact.',
-  stamp: 'Add a watermark in English and optional page numbers at the bottom.',
+  stamp: 'Add a watermark in English or an Indian script and optional page numbers at the bottom.',
 };
 ---
 
@@ -90,6 +90,15 @@ const hints: Record<PdfMode, string> = {
         </div>
       </section>
       <PdfReader />
+      <section hidden id="pages-proof">
+        <h2>Review text against the original</h2>
+        <select id="proof-page" aria-label="Review page"></select>
+        <div class="print-fields">
+          <img id="proof-img" alt="Selected PDF page" width="400" />
+          <textarea rows="18" id="proof-input" aria-label="Correct Word text"></textarea>
+        </div>
+        <button id="proof-apply">Apply corrections to DOCX</button>
+      </section>
       <div id="pages-comparison" hidden tabindex="-1">
         <h2 id="pages-caption">Preview</h2>
         <div class="print-fields">
@@ -215,9 +224,13 @@ const hints: Record<PdfMode, string> = {
         <label class="diff-option">
           <input type="checkbox" id="pages-search-layer" /> Create searchable PDF
         </label>
+        <label class="diff-option">
+          <input type="checkbox" id="pages-retain" /> Keep unselected pages in the searchable PDF,
+          in original order
+        </label>
         <p class="notice">
-          Use image-only scans to avoid duplicate text. The invisible layer uses the original
-          recognition. Corrections apply to TXT only.
+          OCR skips overlaps with detected text. Review mixed scans for duplicates. The invisible
+          layer uses the original recognition. Corrections apply to TXT only.
         </p>
         <label for="pages-language">Document language</label>
         <select id="pages-language">
@@ -360,6 +373,8 @@ const hints: Record<PdfMode, string> = {
           <option value="jpeg">JPG</option>
           <option value="png">PNG</option>
           <option value="webp">WebP</option>
+          <option value="avif">AVIF (85% quality)</option>
+          <option value="tiff">TIFF (uncompressed)</option>
         </select>
         <label for="export-resolution">Resolution</label>
         <select id="export-resolution">
@@ -371,6 +386,10 @@ const hints: Record<PdfMode, string> = {
           <option value="300">300 DPI · Print</option>
           <option value="custom">Custom long edge</option>
         </select>
+        <p>
+          DPI sets the pixel dimensions. JPG, PNG and TIFF store print density for DPI presets. WebP
+          and AVIF store pixels only.
+        </p>
         <label id="export-edge-wrap" hidden>
           Long edge (px)
           <input id="export-edge" type="number" min="64" max="4000" value="1600" />
@@ -469,6 +488,7 @@ const hints: Record<PdfMode, string> = {
           <option value="0.75">75%</option>
         </select>
         <label for="pages-start">First page number</label>
+        <p>Numbers show the current label / last label. Six pages starting at 5 end at 10 / 10.</p>
         <input type="number" id="pages-start" min="1" max="99999" value="1" />
         <label for="pages-mark">Watermark (optional)</label>
         <input
@@ -501,6 +521,9 @@ const hints: Record<PdfMode, string> = {
         </button>
       </div>
       <p role="status" id="pages-status"></p>
+      <p id="pages-loss" hidden>
+        Compression removes links and attachments. Keep your original PDF.
+      </p>
       <button id="pages-run" class="primary" disabled>
         Save PDF
       </button>

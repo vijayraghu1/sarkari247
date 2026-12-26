@@ -5,7 +5,7 @@ import type { Options, Size } from '../core/image';
 import { problem } from '../core/errors';
 import { fileSize } from './logic';
 export function imageBatch(
-  settings: () => { params: Options; target?: Size | undefined; min: number },
+  settings: () => { output?: string; params: Options; target?: Size | undefined; min: number },
 ) {
   const el = (id: string) => document.getElementById('batch-' + id)!;
   const output = el('link') as HTMLAnchorElement;
@@ -39,7 +39,7 @@ export function imageBatch(
     el('cancel').hidden = false;
     el('pick').hidden = true;
     try {
-      const { params, target, min } = settings();
+      const { params, target, min, output: format } = settings();
       const items: Record<string, Uint8Array> = {};
       const failed: string[] = [];
       let total = 0;
@@ -49,7 +49,15 @@ export function imageBatch(
         try {
           const { file: source } = await prepareImage(file, signal, () => {});
           signal.throwIfAborted();
-          const { blob } = await runImage(source, params, signal, target);
+          let { blob } = await runImage(source, params, signal, target);
+          if (format === 'image/avif' || format === 'image/tiff')
+            blob = await (
+              await import('./import-image')
+            ).decode(
+              new File([blob], 'input.png'),
+              signal,
+              format === 'image/avif' ? true : 'tiff',
+            );
           if (blob.size < min) {
             failed.push(file.name + ' (below minimum)');
             continue;
@@ -59,7 +67,7 @@ export function imageBatch(
             continue;
           }
           total += blob.size;
-          const extension = params.format === 'image/jpeg' ? 'jpg' : params.format.slice(6);
+          const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type.slice(6);
           items['image-' + (i + 1) + '.' + extension] = new Uint8Array(await blob.arrayBuffer());
         } catch (error) {
           signal.throwIfAborted();

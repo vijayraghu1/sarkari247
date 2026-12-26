@@ -41,9 +41,41 @@ export function wordDocument(pages: string[], keepLines: boolean, pageBreaks: bo
   if (pages.reduce((sum, page) => sum + page.length, 0) > 3000000) throw new Error(limit);
   const body: string[] = [];
   for (const [i, page] of pages.entries()) {
-    for (const [j, line] of paragraphs(page, keepLines).entries()) {
+    const lines = paragraphs(page, keepLines);
+    const numeric = (line: string) =>
+      line.length < 150 ? line.match(/^(.+?)\s+([+-]?\d+[.,]\d+)\s+([+-]?\d+[.,]\d+)$/u) : null;
+    for (let j = 0; j < lines.length; j++) {
+      const line = lines[j]!;
       if (body.length >= 50000) throw new Error(limit);
       const nextPage = i > 0 && j === 0 && pageBreaks;
+      // Require consecutive decimal columns to avoid changing ordinary prose.
+      if (numeric(line) && numeric(lines[j + 1] ?? '')) {
+        if (nextPage) body.push('<w:p><w:pPr><w:pageBreakBefore/></w:pPr></w:p>');
+        const rows: string[] = [];
+        for (; j < lines.length; j++) {
+          const row = numeric(lines[j]!);
+          if (!row) break;
+          if (rows.length >= 5000) throw new Error(limit);
+          rows.push(
+            '<w:tr>' +
+              row
+                .slice(1)
+                .map(
+                  (cell) =>
+                    '<w:tc><w:p><w:r><w:t>' + escapeText(cell) + '</w:t></w:r></w:p></w:tc>',
+                )
+                .join('') +
+              '</w:tr>',
+          );
+        }
+        body.push(
+          '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/></w:tblPr><w:tblGrid><w:gridCol w:w="4800"/><w:gridCol w:w="2400"/><w:gridCol w:w="2400"/></w:tblGrid>' +
+            rows.join('') +
+            '</w:tbl>',
+        );
+        j--;
+        continue;
+      }
       body.push(
         '<w:p><w:pPr>' +
           (nextPage ? '<w:pageBreakBefore/>' : '') +

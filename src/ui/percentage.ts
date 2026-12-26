@@ -20,7 +20,8 @@ export function attachPercentage() {
     error.hidden = !result?.error;
     fields.forEach((field, i) => field.setAttribute('aria-invalid', String(i === result?.field)));
     get('result').textContent = result?.value ?? '–';
-    get('formula').textContent = result?.formula ?? 'Enter both values to see the calculation.';
+    get('formula').textContent =
+      result?.error ?? result?.formula ?? 'Enter both values to see the calculation.';
     get('detail').textContent = result?.detail ?? '';
     copy.disabled = !result?.value;
   }

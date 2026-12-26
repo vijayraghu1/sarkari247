@@ -1,4 +1,4 @@
-import { preparePdf, writePages, openForm } from '../core/pdf-edit';
+import { preparePdf, writePages, openForm, openStatic } from '../core/pdf-edit';
 import type { PdfJob } from '../core/pdf-pages';
 import { wordDocument } from '../core/pdf-word';
 import { unpackDocx } from '../core/docx';
@@ -157,10 +157,29 @@ globalThis.onmessage = async ({
   | ComposeJob
   | FormJob
   | { sample: Sample | 'compressPdf' | 'pdfImages' | 'annotate' }
+  | { highlight: File; marks: { page: number; box: number[] }[] }
   | { unpack: File }
   | { checkPdf: File }
 >) => {
   try {
+    if ('highlight' in data) {
+      const doc = await openStatic(data.highlight);
+      for (const mark of data.marks) {
+        const [x = 0, y = 0, right = 0, top = 0] = mark.box;
+        const annotation = doc.context.obj({
+          Type: 'Annot',
+          Subtype: 'Highlight',
+          Rect: mark.box,
+          QuadPoints: [x, top, right, top, x, y, right, y],
+          C: [1, 0.85, 0],
+          F: 4,
+        });
+        doc.getPage(mark.page).node.addAnnot(doc.context.register(annotation));
+      }
+      const bytes = new Uint8Array(await doc.save());
+      globalThis.postMessage({ blob: new Blob([bytes], { type: 'application/pdf' }) });
+      return;
+    }
     if ('composeFile' in data) {
       globalThis.postMessage(await compose(data));
       return;

@@ -37,6 +37,36 @@ export function localFonts() {
   ).then(() => {});
   return ready;
 }
+export async function watermark(text: string) {
+  if (
+    Array.from(text).some((c) => {
+      const n = c.codePointAt(0)!;
+      return !((n >= 32 && n <= 126) || (n >= 0x900 && n <= 0xd7f) || n === 0x200c || n === 0x200d);
+    })
+  )
+    throw new Error(
+      'Unsupported watermark characters. Use English or an Indian script such as Devanagari.',
+    );
+  await localFonts();
+  const c = document.createElement('canvas'),
+    ctx = c.getContext('2d')!;
+  const font =
+    '96px Arial, ' +
+    Object.keys(scripts)
+      .map((key) => 'S247' + key)
+      .join(', ') +
+    ', sans-serif';
+  ctx.font = font;
+  const width = Math.ceil(ctx.measureText(text).width) + 32;
+  c.width = Math.min(4096, width);
+  c.height = 160;
+  ctx.font = font;
+  ctx.fillStyle = '#293b61';
+  ctx.fillText(text, 16, 110, c.width - 32);
+  return new Promise<Blob>((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Unable to draw watermark.')))),
+  );
+}
 // Preserve joined glyphs in a widget appearance when the default PDF font cannot encode them.
 export async function glyphs(field: import('../core/pdf-form').FormField, text: string) {
   await localFonts();

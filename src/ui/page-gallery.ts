@@ -1,3 +1,4 @@
+import { zipAvif } from './results';
 import { imageName } from '../core/page-image';
 import type { Sheet } from '../core/pdf-pages';
 import { fileSize } from './logic';
@@ -28,6 +29,7 @@ export async function exportImages(
     undefined,
     custom ? 0 : Number(resolution),
     custom ? get<HTMLInputElement>('edge').valueAsNumber : 0,
+    selected,
   );
   signal.throwIfAborted();
   if (!blob) throw new Error('No images were exported.');
@@ -40,7 +42,8 @@ export async function exportImages(
     zoom = get('zoom'),
     all = get<HTMLAnchorElement>('all');
   let current = 0;
-  let url = '';
+  let url = '',
+    preview = '';
   function zoomTo(actual: boolean) {
     zoom.setAttribute('aria-pressed', String(actual));
     zoom.textContent = actual ? 'Fit image' : 'Actual size';
@@ -52,10 +55,13 @@ export async function exportImages(
     if (url) URL.revokeObjectURL(url);
     const image = images[i]!;
     url = URL.createObjectURL(image.blob);
-    img.src = url;
+    if (preview) URL.revokeObjectURL(preview);
+    const display = image.preview;
+    preview = display ? URL.createObjectURL(display) : '';
+    img.src = preview || url;
     img.alt = 'Exported page ' + (selected[i]! + 1);
     save.href = url;
-    save.download = imageName(i, format);
+    save.download = imageName(selected[i]!, format);
     prev.disabled = i === 0;
     next.disabled = i === images.length - 1;
     get('index').textContent =
@@ -76,13 +82,13 @@ export async function exportImages(
   zoom.onclick = () => zoomTo(!frame.classList.contains('zoom'));
   // Some browsers hand WebP links to an image viewer. Offer a ZIP as well.
   const single = images.length === 1;
-  const zipped = single && format === 'webp';
+  const zipped = single && (format === 'webp' || format === 'avif');
   const archive = zipped
     ? new Blob(
         [
           new Uint8Array(
             zipSync(
-              { [imageName(0, format)]: new Uint8Array(await blob.arrayBuffer()) },
+              { [imageName(selected[0]!, format)]: new Uint8Array(await blob.arrayBuffer()) },
               { level: 0 },
             ),
           ),
@@ -92,15 +98,15 @@ export async function exportImages(
     : blob;
   signal.throwIfAborted();
   all.href = URL.createObjectURL(archive);
-  all.download =
-    'pdf-to-images.' + (single && !zipped ? (format === 'jpeg' ? 'jpg' : format) : 'zip');
+  all.download = single && !zipped ? imageName(selected[0]!, format) : 'pdf-to-images.zip';
   prev.hidden = next.hidden = single;
   all.textContent = single && !zipped ? 'Download image' : 'Download ZIP';
-  save.hidden = single && !zipped;
+  save.hidden = (single && !zipped) || (format === 'avif' && zipAvif);
   show(0);
   gallery.hidden = false;
   gallery.scrollIntoView({ block: 'start' });
   function clear() {
+    if (preview) URL.revokeObjectURL(preview);
     gallery.hidden = true;
     prev.onclick = next.onclick = zoom.onclick = null;
     URL.revokeObjectURL(all.href);
@@ -115,5 +121,5 @@ export async function exportImages(
     ' · ' +
     fileSize(blob.size) +
     (images.some((p) => p.limited) ? ' · Resolution capped' : '');
-  return { blob, clear, summary };
+  return { blob: format === 'avif' && zipAvif ? archive : blob, clear, summary };
 }

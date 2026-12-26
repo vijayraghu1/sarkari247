@@ -333,11 +333,11 @@ try {
   await json('input').fill('{\n"x":1,}');
   assert(await json('save').isDisabled());
   await json('validate').click();
-  assert.match(await json('status').innerText(), /Line 2, column 7/);
+  assert.match(await json('status').innerText(), /Line 2, column 6/);
   await json('locate').click();
   assert.equal(
     await json('input').evaluate((el) => 'selectionStart' in el && el.selectionStart),
-    8,
+    7,
   );
   await json('clear').click();
   const payload = '{"k": 1,"\\u006b": 2}';

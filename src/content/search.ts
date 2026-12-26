@@ -110,7 +110,7 @@ export const guides = [
     'convert',
     'image-format-converter',
     'Image Format Converter',
-    'Image Format Converter – Convert to JPG, PNG or WebP',
+    'Image Converter – JPG, PNG, WebP, TIFF and AVIF',
     'Convert HEIC, JPG, PNG, WebP and other images in your browser. Compare file sizes, preview a JPEG background or convert up to 12 images into a ZIP.',
     [
       'Choose an image or try the sample. For JPEG, pick a background colour for transparent areas.',
@@ -190,11 +190,11 @@ export const guides = [
     'pdfImages',
     'pdf-to-images',
     'PDF to Images',
-    'PDF to Images – Convert Pages to JPG, PNG or WebP',
-    'Convert PDF pages to JPG, PNG or WebP on your device. Set resolution or pixel size, inspect the results and download individual images or a ZIP.',
+    'PDF to Images – JPG, PNG, WebP, TIFF and AVIF',
+    'Convert PDF pages to JPG, PNG, TIFF, AVIF or WebP on your device. Set resolution or pixel size, inspect the results and download individual images or a ZIP.',
     [
       'Open a PDF or try the sample. Tick thumbnails, choose odd or even pages, or enter page positions in the order you need.',
-      'Choose JPG, PNG or WebP. Pick a resolution or set the longer edge in pixels. Quality applies to JPG and WebP.',
+      'Choose JPG, PNG, TIFF, AVIF or WebP. Pick a resolution or set the longer edge in pixels. Quality applies to JPG and WebP.',
       'Export and check the image at actual size. Use the arrows to review the rest, then save an individual image or the complete ZIP.',
     ],
     'Enter 3, 1 to make page three the first image and page one the second. The ZIP uses sequential filenames in your export order.',
@@ -230,7 +230,7 @@ export const guides = [
       'Select Convert to Word, download the DOCX and check the text against the original before editing.',
     ],
     'For a bilingual scanned notice, select Hindi + English OCR and enter 2-3 to skip the cover. Keep lines separate for names and addresses.',
-    'Creates editable text without images or table formatting. Columns may read out of order. OCR processes all selected pages and can misread small print. Use up to 10 static PDFs, 30 MB combined and 300 pages. Protected files, signatures and forms are unsupported.',
+    'Review and correct text beside each page. Simple decimal rows can become editable tables. Images and exact layout are omitted. Columns may read out of order. OCR processes all selected pages and can misread small print. Use up to 10 static PDFs, 30 MB combined and 300 pages. Protected files, signatures and forms are unsupported.',
     ['T27', 'T21', 'T25', 'T08'],
   ),
   tool(
@@ -306,7 +306,7 @@ export const guides = [
     'Convert scanned PDF pages into editable text in Hindi, English and other languages in your browser. Review text, save TXT or create a searchable PDF.',
     [
       'Open a static scanned PDF. Use the page previews to check the orientation and rotate sideways pages.',
-      'Choose the printed language or Hindi + English. Enter a page range or leave it blank for all pages. For image-only scans, select Create searchable PDF if needed, then Recognize text.',
+      'Choose the printed language or Hindi + English. Enter a page range or leave it blank for all pages. Only selected pages are exported unless you choose Keep unselected pages for the searchable PDF.',
       'Compare the text with the scan, correct mistakes and copy or download the result. Open in Text Cleaner for further editing.',
     ],
     'For a bilingual exam notice, choose Hindi + English and enter 2-3. Check names, roll numbers and dates before using the text.',
@@ -358,7 +358,7 @@ export const guides = [
       'Apply to PDF and check the centre and bottom of each page.',
     ],
     'Use DRAFT on a review copy, or leave the watermark blank to add page numbers alone.',
-    'Use basic English characters. A watermark cannot hide confidential information. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
+    'Use English or an Indian script such as Devanagari. The second number is the final label. A watermark cannot hide confidential information. Up to 10 static PDFs, 30 MB combined and 300 pages. Standard links are removed. Protected files, signatures and forms are unsupported.',
     ['T08', 'T05', 'T06'],
   ),
   tool(

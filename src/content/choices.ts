@@ -29,7 +29,10 @@ export const choices: Record<string, [input: string, output: string]> = {
   ],
   T17: ['JSON text to validate', 'Formatted or compact JSON, or an error location'],
   T19: ['A PDF and a compression preference', 'A PDF copy and a size comparison'],
-  T20: ['One or more selected PDF pages', 'JPG, PNG or WebP images, individually or in a ZIP'],
+  T20: [
+    'One or more selected PDF pages',
+    'JPG, PNG, WebP, TIFF or AVIF images, individually or in a ZIP',
+  ],
   T21: ['A PDF with selectable text', 'Plain text to copy, clean or save as TXT'],
   T22: [
     'A static PDF and a label or starting number',

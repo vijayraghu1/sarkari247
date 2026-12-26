@@ -27,6 +27,12 @@ it('reflows wrapped lines, escapes XML, preserves Devanagari and page breaks', a
   expect(xml.match(/<w:p>/g)).toHaveLength(4);
   expect((await content(true)).match(/<w:p>/g)).toHaveLength(5);
 });
+it('keeps simple decimal rows as editable cells', async () => {
+  const file = wordDocument(['West Hill 8.7 13.3\nSouth Gate 12.1 15.9'], true, true);
+  const xml = strFromU8(unzipSync(new Uint8Array(await file.arrayBuffer()))['word/document.xml']!);
+  expect(xml.match(/<w:tc>/g)).toHaveLength(6);
+  expect(xml).toContain('<w:t>12.1</w:t>');
+});
 it('rejects empty and oversized Word exports', () => {
   expect(() => wordDocument([' ', ''], true, true)).toThrow(/scan language/);
   expect(() => wordDocument(['a'.repeat(3000001)], true, true)).toThrow(/fewer pages/);

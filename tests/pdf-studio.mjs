@@ -34,6 +34,22 @@ export async function studioChecks(page, origin, fit, accessibility) {
     // The pinned release draws its controls on a WebGL canvas. Draw a stroke in the
     // displayed document, then inspect the actual PDF produced by its Save command.
     await page.waitForTimeout(2200);
+    await page.locator('#pdfcraft').focus();
+    await page.keyboard.press('Control+f');
+    await page.locator('#sr-query').fill('Sarkari247');
+    await page.locator('#sr-text mark').first().waitFor({ timeout: 30000 });
+    await page
+      .locator('#sr-text mark')
+      .first()
+      .evaluate((node) => globalThis.getSelection().selectAllChildren(node));
+    await page.locator('#sr-highlight').click();
+    const [marked] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#sr-export').click(),
+    ]);
+    const annotated = await PDFDocument.load(readFileSync(await marked.path()));
+    assert.equal(annotated.getPage(0).node.Annots()?.size(), 1);
+    await page.locator('#sr-close').click();
     await page.mouse.click(309, 388);
     await page.waitForTimeout(500);
     await page.mouse.move(436, 550);
@@ -50,6 +66,24 @@ export async function studioChecks(page, origin, fit, accessibility) {
     assert.equal(saved.getPageCount(), 1);
     assert.equal(saved.getPage(0).node.Annots()?.size(), 1);
     await page.locator('#studio-download').waitFor();
+    await page.locator('#studio-read').click();
+    await page.locator('#sr-query').fill('Sarkari247');
+    await page.locator('#sr-text mark').first().waitFor({ timeout: 30000 });
+    await page.locator('#sr-close').click();
+    const [report] = await Promise.all([
+      page.waitForEvent('download'),
+      page.evaluate(() => {
+        globalThis.document.getElementById('pdfcraft').dispatchEvent(
+          new globalThis.CustomEvent('pdfcraft:save', {
+            detail: {
+              name: 'report.html',
+              bytes: new globalThis.TextEncoder().encode('<!doctype html><title>Report</title>'),
+            },
+          }),
+        );
+      }),
+    ]);
+    assert.equal(report.suggestedFilename(), 'report.html');
     await page.locator('#studio-close').click();
     await page.locator('#studio-open').waitFor({ timeout: 15000 });
     assert(await page.locator('#studio-download').isHidden());

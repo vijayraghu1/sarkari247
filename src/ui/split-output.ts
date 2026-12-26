@@ -64,12 +64,12 @@ export function attachSplit(changed: () => void, checked: () => number[]) {
     step.removeAttribute('aria-invalid');
     if (images) {
       const custom = resolution.value === 'custom',
-        png = format.value === 'png';
+        png = ['png', 'tiff'].includes(format.value);
       get('export-edge-wrap').hidden = !custom;
-      get('export-quality-wrap').hidden = png;
+      get('export-quality-wrap').hidden = png || format.value === 'avif';
       get('export-percent').textContent = quality.value + '%';
       get('export-tip').textContent =
-        (png ? 'Lossless PNG. ' : '') +
+        (png ? 'Lossless image. ' : '') +
         'Up to 4,000 px per side and 12 MP. Larger pages scale down.';
       const output = get('export-plan');
       output.textContent = '';

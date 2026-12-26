@@ -108,6 +108,7 @@ function render() {
       category === group ||
       (category === 'Converters' && card.dataset['converter'] === 'yes');
     const shown =
+      (q || card.dataset['id'] !== 'Studio' || favorite) &&
       isCategory &&
       (mode !== 'favorites' || favorite) &&
       (mode !== 'featured' || Boolean(q) || i < 8) &&

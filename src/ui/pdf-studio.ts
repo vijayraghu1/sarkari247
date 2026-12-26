@@ -22,9 +22,63 @@ let dirty = false,
 let pending: File | undefined;
 let timeout = 0;
 let latest = '';
+const retry = element('studio-retry');
+let slow = 0;
+function watch(part: number) {
+  clearTimeout(timeout);
+  clearTimeout(slow);
+  if (ready || failed) return;
+  hint.textContent = 'Loading part ' + (part + 1) + ' of 14. About 50 MB on first use.';
+  slow = window.setTimeout(() => {
+    hint.textContent =
+      'Still waiting for part ' + (part + 1) + '. Slow connection? Keep this tab open or retry.';
+    retry.hidden = false;
+  }, 15000);
+  timeout = window.setTimeout(
+    () => fail('No progress for two minutes. Check the connection and retry.'),
+    120000,
+  );
+}
+retry.onclick = () => location.reload();
+const read = element('studio-read'),
+  snapshots = new Map<string, File>();
+function remember(file: File) {
+  snapshots.delete(file.name);
+  snapshots.set(file.name, file);
+  if (snapshots.size > 4) snapshots.delete(snapshots.keys().next().value!);
+  read.hidden = false;
+}
+read.onclick = async () => {
+  try {
+    const reader = await import('./pdf-studio-reader');
+    reader.show(snapshots);
+  } catch {
+    status.textContent = 'Reader unavailable. Check the connection and retry.';
+  }
+};
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (!ready || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const key = event.key.toLowerCase();
+    if (
+      key === 'f' &&
+      !read.hidden &&
+      (document.activeElement === canvas || !element('studio-reader').hidden)
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      read.click();
+    }
+    if (key === 'j') event.stopImmediatePropagation();
+  },
+  true,
+);
 function fail(message: string) {
   if (ready || failed) return;
   failed = true;
+  clearTimeout(slow);
+  retry.hidden = false;
   clearTimeout(timeout);
   pending = undefined;
   loading.hidden = false;
@@ -51,8 +105,11 @@ async function open(file: File) {
       target.textContent = 'This file has no PDF header. Choose another PDF.';
       return;
     }
-    if (ready) handoff(file.name, await file.arrayBuffer());
-    else void launch(file);
+    if (ready) {
+      handoff(file.name, await file.arrayBuffer());
+      remember(file);
+      if (window.innerWidth < 540) read.click();
+    } else void launch(file);
   } catch {
     (ready ? status : error).textContent =
       'Could not read this file. Select a local copy and try again.';
@@ -73,15 +130,28 @@ async function launch(file?: File) {
       fail('Use a current browser with WebAssembly and gzip support.');
       return;
     }
+    watch(0);
     const runtime = await import(/* @vite-ignore */ path);
     await runtime.launch((part: number, total: number) => {
+      if (failed || ready) return;
+      if (part < total) watch(part);
+      else {
+        clearTimeout(timeout);
+        clearTimeout(slow);
+        timeout = window.setTimeout(
+          () => fail('Graphics startup timed out. Retry or use the lighter editor.'),
+          60000,
+        );
+        hint.textContent = 'Preparing graphics…';
+      }
       progress.value = part;
       stage.textContent =
         part === total
           ? 'Starting the editor…'
           : 'Loading PDF Studio · ' + Math.round((part / total) * 100) + '%';
     });
-    if (!ready && !failed)
+    if (!ready && !failed) {
+      clearTimeout(timeout);
       timeout = window.setTimeout(
         () =>
           fail(
@@ -89,6 +159,7 @@ async function launch(file?: File) {
           ),
         45000,
       );
+    }
   } catch {
     fail('Check your connection and available memory. Close Studio and try again.');
   }
@@ -97,6 +168,7 @@ canvas.addEventListener('pdfcraft:ready', () => {
   if (ready || failed) return;
   clearTimeout(timeout);
   ready = true;
+  clearTimeout(slow);
   loading.hidden = true;
   full.hidden = !document.fullscreenEnabled;
   more.hidden = false;
@@ -114,14 +186,30 @@ canvas.addEventListener('webglcontextlost', () => {
 });
 canvas.addEventListener('pdfcraft:dirty', (event) => {
   dirty = Boolean((event as CustomEvent).detail.dirty);
-  status.textContent = dirty ? 'Unsaved changes' : '';
+  status.textContent = dirty
+    ? 'Unsaved changes'
+    : latest
+      ? 'Save prepared. Check Downloads or download again.'
+      : '';
 });
 canvas.addEventListener('pdfcraft:save', (event) => {
   const { name, bytes } = (event as CustomEvent).detail;
   try {
     if (!(bytes instanceof ArrayBuffer || bytes instanceof Uint8Array) || !bytes.byteLength)
       throw new Error();
-    const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
+    const isPdf =
+      new TextDecoder().decode(
+        new Uint8Array(
+          bytes instanceof ArrayBuffer ? bytes : bytes.buffer,
+          bytes instanceof ArrayBuffer ? 0 : bytes.byteOffset,
+          Math.min(5, bytes.byteLength),
+        ),
+      ) === '%PDF-';
+    const report = !isPdf && /\.html?$/i.test(String(name));
+    if (!isPdf && !report) throw new Error();
+    const blob = new Blob([bytes as BlobPart], {
+      type: report ? 'text/html;charset=utf-8' : 'application/pdf',
+    });
     const link = element<HTMLAnchorElement>('studio-download');
     const previous = latest;
     latest = URL.createObjectURL(blob);
@@ -130,8 +218,11 @@ canvas.addEventListener('pdfcraft:save', (event) => {
     link.download =
       (String(name || 'document')
         .replace(/[<>:"/\\|?*]/g, '_')
-        .replace(/\.pdf$/i, '')
-        .slice(0, 190) || 'document') + '.pdf';
+        .replace(/\.(pdf|html?)$/i, '')
+        .slice(0, 190) || 'document') + (report ? '.html' : '.pdf');
+    if (isPdf) remember(new File([blob], link.download, { type: blob.type }));
+    link.textContent = report ? 'Download HTML report' : 'Download saved PDF';
+    status.textContent = 'Check Downloads for your local copy.';
     link.hidden = false;
     link.click();
   } catch {

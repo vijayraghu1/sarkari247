@@ -2,13 +2,13 @@ import { dimensions, inspectImage } from '../core/image';
 import { ToolError } from '../core/errors';
 import { inputFormat, checkSignature } from '../core/inputs';
 
-function decode(file: File, signal: AbortSignal) {
+export function decode(file: File, signal: AbortSignal, avif: boolean | 'tiff' = false) {
   return new Promise<Blob>((resolve, reject) => {
     if (signal.aborted) throw new ToolError('cancelled');
     const worker = new Worker(new URL('../workers/decode.worker.ts', import.meta.url), {
       type: 'module',
     });
-    const timer = setTimeout(() => stop(new ToolError('timeout')), 45000);
+    const timer = setTimeout(() => stop(new ToolError('timeout')), 150000);
     function cancel() {
       stop(new ToolError('cancelled'));
     }
@@ -27,7 +27,7 @@ function decode(file: File, signal: AbortSignal) {
           ? data.blob
           : new ToolError(data?.code === 'pixels' ? 'pixels' : 'decode'),
       );
-    worker.postMessage(file);
+    worker.postMessage(avif ? { file, avif } : file);
   });
 }
 

@@ -48,13 +48,13 @@ export async function pageImageChecks(page, origin, fit, accessibility, save = f
   await el('export-edge').fill('1040');
   await run.click();
   const archive = unzipSync(await download('export-all'));
-  assert.deepEqual(Object.keys(archive), ['page-001.png', 'page-002.png']);
+  assert.deepEqual(Object.keys(archive), ['page-002.png', 'page-001.png']);
   assert.deepEqual(await pixels(), [800, 1040]);
   assert.match(await el('export-index').textContent(), /Page 2/);
-  assert.deepEqual(await download('export-save'), Buffer.from(archive['page-001.png']));
+  assert.deepEqual(await download('export-save'), Buffer.from(archive['page-002.png']));
   await click('export-next');
   assert.match(await el('export-index').textContent(), /Page 1/);
-  assert.deepEqual(await download('export-save'), Buffer.from(archive['page-002.png']));
+  assert.deepEqual(await download('export-save'), Buffer.from(archive['page-001.png']));
   if (save)
     for (const [name, data] of Object.entries(archive))
       writeFileSync('test-results/export-' + name, data);
@@ -88,6 +88,18 @@ export async function pageImageChecks(page, origin, fit, accessibility, save = f
   await run.click();
   assert.equal((await download()).readUInt16BE(0), 0xffd8);
   assert.deepEqual(await pixels(), [1300, 1000]);
+  await type.selectOption('png');
+  await run.click();
+  const png = await download();
+  assert.equal(png.readUInt32BE(png.indexOf('pHYs') + 4), 7087);
+  await type.selectOption('tiff');
+  await run.click();
+  const tiff = await download();
+  assert.equal(tiff.readUInt32LE(0), 0x002a4949);
+  assert.equal(tiff.readUInt32LE(192), 180);
+  await type.selectOption('jpeg');
+  await run.click();
+  await gallery.waitFor();
   if (save) {
     await click('pages-undo');
     await el('pages-mode').selectOption('compressPdf');

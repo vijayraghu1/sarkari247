@@ -221,6 +221,10 @@ export async function editingChecks(page, origin, fit, accessibility) {
   await el('mark').fill('DRAFT');
   const stamped = await download();
   assert.equal((await widths(stamped)).length, 5);
+  await el('mark').fill('परीक्षण');
+  await el('start').fill('5');
+  assert.equal((await widths(await download())).length, 5);
+  await el('comparison').waitFor();
   await mode('pdfText');
   assert.match((await download()).toString(), /Test 303[\s\S]*Test 301/);
   await mode('pdfImages');

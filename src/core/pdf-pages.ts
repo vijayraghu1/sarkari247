@@ -68,6 +68,7 @@ export type PdfJob = {
   partLengths?: number[];
   numbers: boolean;
   mark: string;
+  markImage?: Blob;
   positions?: ScanWord[][];
   stampPosition?: string;
   opacity?: number;

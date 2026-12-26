@@ -245,6 +245,8 @@ export async function writePages(job: PdfJob) {
   async function build(group: Sheet[]) {
     const out = await PDFDocument.create();
     const font = job.mode === 'stamp' ? await out.embedFont(StandardFonts.HelveticaBold) : null;
+    const stamp =
+      font && job.markImage ? await out.embedPng(await job.markImage.arrayBuffer()) : undefined;
     const inkFonts = new Map<string, PDFFont>();
     if (images) {
       const textLayer =
@@ -317,7 +319,41 @@ export async function writePages(job: PdfJob) {
               color: rgb(0.16, 0.23, 0.38),
             });
           };
-          if (job.mark)
+          if (stamp) {
+            const fit = stamp.scaleToFit(w * 0.8, h * 0.18),
+              left = (w - fit.width) / 2,
+              base =
+                h *
+                  (job.stampPosition === 'top'
+                    ? 0.84
+                    : job.stampPosition === 'bottom'
+                      ? 0.17
+                      : 0.5) -
+                fit.height / 2;
+            page.drawImage(stamp, {
+              ...fit,
+              x:
+                x +
+                (angle === 90
+                  ? width - base
+                  : angle === 180
+                    ? width - left
+                    : angle === 270
+                      ? base
+                      : left),
+              y:
+                y +
+                (angle === 90
+                  ? left
+                  : angle === 180
+                    ? height - base
+                    : angle === 270
+                      ? height - left
+                      : base),
+              rotate: degrees(angle),
+              opacity: job.opacity ?? 0.3,
+            });
+          } else if (job.mark)
             draw(
               job.mark,
               Math.min(h * 0.12, (w * 0.8) / font.widthOfTextAtSize(job.mark, 1)),

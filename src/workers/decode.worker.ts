@@ -10,10 +10,14 @@ import { dimensions } from '../core/image';
 import { ToolError } from '../core/errors';
 globalThis.onmessage = async ({ data }: MessageEvent) => {
   try {
-    if (!(data instanceof File) || data.size > 12_000_000) throw new ToolError('image');
-    const kind = inputFormat(data.name);
+    const avif = data?.avif === true || data?.avif === 'tiff';
+    const file = avif ? data.file : data;
+    if (!(file instanceof File) || file.size > (avif ? 50000000 : 12_000_000))
+      throw new ToolError('image');
+    const kind = inputFormat(file.name);
+    if (avif && kind !== 'PNG') throw new ToolError('image');
     if (!kind || kind === 'JPEG' || kind === 'SVG') throw new ToolError('image');
-    const bytes = new Uint8Array(await data.arrayBuffer());
+    const bytes = new Uint8Array(await file.arrayBuffer());
     checkSignature(kind, bytes);
     if (import.meta.env.DEV && !wasm.startsWith('data:')) {
       await initializeImageMagick(new URL(wasm, import.meta.url));
@@ -38,6 +42,18 @@ globalThis.onmessage = async ({ data }: MessageEvent) => {
       dimensions(image.width, image.height);
       image.autoOrient();
       image.strip();
+      if (avif) {
+        if (data.avif === 'tiff')
+          return image.write(
+            'TIFF',
+            (output) => new Blob([new Uint8Array(output)], { type: 'image/tiff' }),
+          );
+        image.quality = 85;
+        return image.write(
+          'AVIF',
+          (output) => new Blob([new Uint8Array(output)], { type: 'image/avif' }),
+        );
+      }
       return image.write(
         'PNG32',
         (output) => new Blob([new Uint8Array(output)], { type: 'image/png' }),

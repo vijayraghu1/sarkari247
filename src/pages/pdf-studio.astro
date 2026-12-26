@@ -77,8 +77,9 @@ import { studio } from '../content/search';
         <section>
           <h2>Review and edit</h2>
           <p>
-            Open All tools in PdfCraft to annotate text, fill forms or organize pages. For
-            multilingual scans, try <a href="/categories/pdf/">our PDF tools</a>.
+            Use Find &amp; read aloud for selectable text from the last four opened or saved PDFs.
+            Save edits first. Speech requires an installed local voice. For multilingual scans, try{' '}
+            <a href="/categories/pdf/">our PDF tools</a>.
           </p>
         </section>
         <section>
@@ -107,6 +108,9 @@ import { studio } from '../content/search';
       <a id="studio-download" download hidden>
         Download last save
       </a>
+      <button id="studio-read" hidden>
+        Find &amp; read aloud
+      </button>
       <button id="studio-more" hidden>
         Open PDF
       </button>
@@ -116,6 +120,24 @@ import { studio } from '../content/search';
       <button id="studio-close">Close</button>
     </div>
     <div class="studio-frame">
+      <section id="studio-reader" hidden aria-label="Read saved PDF">
+        <div>
+          <button id="sr-close">Back to editor</button>
+          <select aria-label="Choose a PDF snapshot" id="sr-file"></select>
+          <input id="sr-query" type="search" placeholder="Find text" aria-label="Find text" />
+          <button id="sr-find">Find</button>
+          <button id="sr-prev">Previous</button>
+          <button id="sr-next">Next</button>
+          <button id="sr-highlight">Highlight selection</button>
+          <button id="sr-export" disabled>
+            Download highlighted PDF
+          </button>
+          <button id="sr-speak">Read aloud</button>
+          <button id="sr-stop">Stop</button>
+        </div>
+        <p id="sr-info" role="status"></p>
+        <article id="sr-text"></article>
+      </section>
       <canvas id="pdfcraft" data-host="page" tabindex="0" aria-label="PdfCraft PDF editor"></canvas>
       <div id="studio-loading">
         <strong id="studio-stage" role="status">
@@ -123,6 +145,9 @@ import { studio } from '../content/search';
         </strong>
         <progress max="14" aria-label="Loading PDF Studio"></progress>
         <p id="studio-hint">Preparing the editor on your device. Your file stays here.</p>
+        <button id="studio-retry" hidden>
+          Reload and retry
+        </button>
         <a href="/tools/pdf-editor/">Use the lighter PDF Editor</a>
       </div>
     </div>
@@ -132,6 +157,9 @@ import { studio } from '../content/search';
   import '../ui/pdf-studio';
 </script>
 <style>
+  .studio-help p a {
+    text-decoration: underline;
+  }
   .studio-main {
     max-width: 72rem;
     padding-block: 1.6rem;
@@ -252,6 +280,37 @@ import { studio } from '../content/search';
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+  #studio-reader {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: auto;
+    background: var(--soft);
+    padding: 1rem;
+  }
+  #studio-reader div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  #studio-reader :is(input, select, button) {
+    max-width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+  }
+  #sr-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 1.15rem;
+    line-height: 1.7;
+    max-width: 70ch;
+    margin: auto;
+    user-select: text;
+  }
+  #sr-text :global(mark.active) {
+    background: orange;
   }
   #pdfcraft {
     display: block;
