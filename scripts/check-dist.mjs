@@ -83,14 +83,28 @@ assert.deepEqual(
 );
 for (const [name, expected] of Object.entries(studioParts)) {
   let bytes = 0;
+  const blocks = [];
   for (let i = 0; studioFiles.includes(name + '-' + i + '.js'); i++) {
     const data = readFileSync('dist/' + studioPath + name + '-' + i + '.js', 'ascii');
     assert(data.startsWith('export default "') && data.endsWith('";\n'));
     const payload = data.slice(16, -3);
     assert(!/[^a-zA-Z0-9+/=]/.test(payload));
+    if (name === 'app') {
+      const block = Buffer.from(payload, 'base64');
+      assert(block.length <= 512 * 1024);
+      blocks.push(block);
+      continue;
+    }
     const part = gunzipSync(Buffer.from(payload, 'base64'), { maxOutputLength: 8 * 1024 * 1024 });
     if (i === 0 && ['app', 'ocr'].includes(name)) assert.equal(part.readUInt32BE(), 0x0061736d);
     bytes += part.length;
+  }
+  if (name === 'app') {
+    const packed = Buffer.concat(blocks);
+    assert(packed.equals(readFileSync('vendor/studio/app.wasm.gz')));
+    const wasm = gunzipSync(packed, { maxOutputLength: expected });
+    assert.equal(wasm.readUInt32BE(), 0x0061736d);
+    bytes = wasm.length;
   }
   assert.equal(bytes, expected);
 }

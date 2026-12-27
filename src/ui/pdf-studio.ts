@@ -38,21 +38,23 @@ async function preview(file: File) {
   element('q-empty').hidden = true;
   try {
     const viewer = await import('./pdf-studio-preview');
-    if (!starting && current === file) dispose = viewer.view(file);
+    if (!ready && current === file) dispose = viewer.view(file);
   } catch {
-    if (!starting && current === file)
+    if (!ready && current === file)
       status.textContent = 'Preview unavailable. Reopen the file or try Edit PDF.';
   }
 }
-edit.onclick = () => void launch(current);
+edit.onclick = () => void launch();
 choose.onclick = element('q-pick').onclick = () => picker.click();
-const path = '/pdf-studio/engine-0.23.2-s4/runtime.js';
+const path = '/pdf-studio/engine-0.23.2-s5/runtime.js';
 let dirty = false,
   ready = false,
   starting = false,
   opening = false,
   failed = false;
-let pending: File | undefined;
+let request: AbortController | undefined;
+let initializing = false;
+let attempts = 0;
 let timeout = 0;
 let latest = '';
 let saveFailed = false;
@@ -86,24 +88,40 @@ const exportTypes = new Map(
 );
 const retry = element('studio-retry');
 let slow = 0;
-function watch(part: number) {
+function watch(loaded = 0, total = 0, part?: number) {
   clearTimeout(timeout);
   clearTimeout(slow);
-  if (ready || failed) return;
   retry.hidden = true;
-  hint.textContent =
-    'Loading part ' + (part + 1) + ' of ' + progress.max + '. About 55 MB on first use.';
+  const percent = total ? Math.floor((loaded * 100) / total) : 0;
+  progress.hidden = false;
+  progress.value = percent;
+  stage.textContent = percent === 100 ? 'Preparing editor…' : 'Loading editor · ' + percent + '%';
+  hint.textContent = part
+    ? 'Retrying part ' + part + '…'
+    : total
+      ? (loaded / 1e6).toFixed(1) +
+        ' of ' +
+        (total / 1e6).toFixed(1) +
+        ' MB compressed · You can keep reading.'
+      : 'You can open and read a PDF while the editor loads.';
   slow = window.setTimeout(() => {
-    hint.textContent =
-      'Still waiting for part ' + (part + 1) + '. Slow connection? Keep this tab open or retry.';
+    hint.textContent = 'Still loading. Keep reading or retry the editor.';
     retry.hidden = false;
-  }, 15000);
+  }, 18000);
   timeout = window.setTimeout(
-    () => fail('No progress for two minutes. Check the connection and retry.'),
-    120000,
+    () => fail('Loading stalled. Check the connection and retry.'),
+    150000,
   );
 }
-retry.onclick = () => location.reload();
+retry.onclick = () => {
+  if (initializing) {
+    location.reload();
+    return;
+  }
+  request?.abort();
+  starting = false;
+  void launch();
+};
 const read = element('studio-read'),
   snapshots = new Map<string, File>();
 function remember(file: File) {
@@ -115,7 +133,7 @@ function remember(file: File) {
 read.onclick = async () => {
   try {
     const reader = await import('./pdf-studio-reader');
-    if (ready || !starting) reader.show(snapshots);
+    if (!initializing || ready) reader.show(snapshots);
   } catch {
     status.textContent = 'Reader unavailable. Check the connection and retry.';
   }
@@ -147,7 +165,8 @@ function fail(message: string) {
   clearTimeout(slow);
   retry.hidden = false;
   clearTimeout(timeout);
-  pending = undefined;
+  request?.abort();
+  if (initializing) retry.textContent = 'Reload and retry';
   loading.hidden = false;
   stage.textContent = 'PDF Studio could not start';
   progress.hidden = true;
@@ -158,7 +177,7 @@ function handoff(name: string, bytes: ArrayBuffer) {
   canvas.focus();
 }
 async function open(file: File) {
-  if (opening || failed || (starting && !ready)) return;
+  if (opening || (initializing && !ready)) return;
   opening = true;
   try {
     const target = app.hidden ? error : status;
@@ -172,7 +191,10 @@ async function open(file: File) {
       target.textContent = 'This file has no PDF header. Choose another PDF.';
       return;
     }
-    if (starting && !ready) return;
+    if (initializing && !ready) {
+      current = file;
+      return;
+    }
     if (ready) {
       if (!element('studio-reader').hidden) element('sr-close').click();
       handoff(file.name, await file.arrayBuffer());
@@ -185,60 +207,66 @@ async function open(file: File) {
     opening = false;
   }
 }
-async function launch(file?: File) {
+async function launch() {
   if (starting) return;
   starting = true;
-  canvas.hidden = false;
-  if (!element('studio-reader').hidden) element('sr-close').click();
-  dispose();
-  current = undefined;
-  quick.hidden = choose.hidden = edit.hidden = read.hidden = true;
-  status.textContent = '';
+  failed = false;
+  const work = new AbortController();
+  request = work;
+  workspace();
+  edit.hidden = true;
   loading.hidden = false;
-  element('sr-close').textContent = 'Back to editor';
-  pending = file;
-  start.hidden = true;
-  app.hidden = false;
-  window.scrollTo(0, 0);
-  element('studio-close').focus();
+  watch();
   try {
-    if (!('DecompressionStream' in window) || !('WebAssembly' in window)) {
+    if (!window.DecompressionStream || !window.WebAssembly?.compileStreaming) {
       fail('Use a current browser with WebAssembly and gzip support.');
       return;
     }
-    watch(0);
-    const runtime = await import(/* @vite-ignore */ path);
-    await runtime.launch((part: number, total: number) => {
-      if (failed || ready) return;
-      progress.max = total;
-      if (part < total) watch(part);
-      else {
-        clearTimeout(timeout);
-        clearTimeout(slow);
-        timeout = window.setTimeout(
-          () => fail('Graphics startup timed out. Retry or use the lighter editor.'),
-          60000,
-        );
-        hint.textContent = 'Preparing graphics…';
-      }
-      progress.value = part;
-      stage.textContent =
-        part === total
-          ? 'Starting the editor…'
-          : 'Loading PDF Studio · ' + Math.round((part / total) * 100) + '%';
-    });
-    if (!ready && !failed) {
-      clearTimeout(timeout);
-      timeout = window.setTimeout(
-        () =>
-          fail(
-            'The editor took too long to start. Check graphics acceleration or try another browser.',
-          ),
-        45000,
-      );
+    const suffix = attempts++ ? '?retry=' + attempts : '';
+    const runtime = await import(/* @vite-ignore */ path + suffix);
+    const binding = path.replace('runtime.js', 'app.js') + suffix;
+    const [module, bindings] = await Promise.all([
+      runtime.prepare(watch, work.signal),
+      import(/* @vite-ignore */ binding),
+    ]);
+    if (work.signal.aborted) return;
+    clearTimeout(timeout);
+    clearTimeout(slow);
+    retry.hidden = true;
+    // Never dismiss the reader (and its unsaved highlights) mid-session.
+    const reader = element('studio-reader');
+    if (!reader.hidden) {
+      stage.textContent = 'Editor ready';
+      hint.textContent = 'Export any highlights, then close the reader to start editing.';
+      await new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (reader.hidden) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        observer.observe(reader, { attributes: true, attributeFilter: ['hidden'] });
+      });
     }
+    initializing = true;
+    stage.textContent = 'Starting the editor…';
+    hint.textContent = 'Preparing graphics…';
+    dispose();
+    quick.hidden = choose.hidden = read.hidden = true;
+    canvas.hidden = false;
+    status.textContent = '';
+    timeout = window.setTimeout(
+      () => fail('Graphics startup timed out. Retry or use the lighter editor.'),
+      60000,
+    );
+    await bindings.default({ module_or_path: module });
   } catch {
-    fail('Check your connection and available memory. Close Studio and try again.');
+    if (!work.signal.aborted)
+      fail(
+        initializing
+          ? 'Could not start graphics. Check available memory.'
+          : 'Download interrupted. Check your connection and retry.',
+      );
   }
 }
 canvas.addEventListener('pdfcraft:ready', () => {
@@ -250,9 +278,9 @@ canvas.addEventListener('pdfcraft:ready', () => {
   full.hidden = !document.fullscreenEnabled;
   more.hidden = false;
   canvas.focus();
-  const file = pending;
-  pending = undefined;
-  if (file) void open(file);
+  const file = current;
+  current = undefined;
+  if (file && !opening) void open(file);
 });
 canvas.addEventListener('pdfcraft:failed', () =>
   fail('Check that hardware acceleration is enabled, or try another browser.'),

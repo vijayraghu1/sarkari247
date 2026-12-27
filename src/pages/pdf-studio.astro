@@ -7,7 +7,7 @@ import { studio } from '../content/search';
 ---
 
 <Site page={studio}>
-  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s4/worker.js" />
+  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s5/worker.js" />
   <div id="studio-start">
     <GuideHeader />
     <main class="wrap studio-main">
@@ -96,7 +96,7 @@ import { studio } from '../content/search';
             On a phone or a low-memory device, try the{' '}
             <a href="/tools/pdf-editor/">lighter PDF Editor</a>.
           </p>
-          <a href="/pdf-studio/engine-0.23.2-s4/licenses.txt">Credits and licenses</a>
+          <a href="/pdf-studio/engine-0.23.2-s5/licenses.txt">Credits and licenses</a>
         </section>
       </div>
     </main>
@@ -130,6 +130,17 @@ import { studio } from '../content/search';
         Full screen
       </button>
       <button id="studio-close">Close</button>
+    </div>
+    <div id="studio-loading" hidden>
+      <strong id="studio-stage" role="status">
+        Starting PDF Studio…
+      </strong>
+      <progress max="100" aria-label="Loading PDF Studio"></progress>
+      <p id="studio-hint">Preparing the editor on your device. Your file stays here.</p>
+      <button id="studio-retry" hidden>
+        Retry editor
+      </button>
+      <a href="/tools/pdf-editor/">Use the lighter PDF Editor</a>
     </div>
     <div class="studio-frame">
       <section id="quick" aria-label="Quick view">
@@ -184,17 +195,6 @@ import { studio } from '../content/search';
         tabindex="0"
         aria-label="PDF Studio editor"
       ></canvas>
-      <div id="studio-loading" hidden>
-        <strong id="studio-stage" role="status">
-          Starting PDF Studio…
-        </strong>
-        <progress max="18" aria-label="Loading PDF Studio"></progress>
-        <p id="studio-hint">Preparing the editor on your device. Your file stays here.</p>
-        <button id="studio-retry" hidden>
-          Reload and retry
-        </button>
-        <a href="/tools/pdf-editor/">Use the lighter PDF Editor</a>
-      </div>
     </div>
   </main>
 </Site>
@@ -447,24 +447,32 @@ import { studio } from '../content/search';
     touch-action: none;
   }
   #studio-loading {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    justify-items: center;
-    gap: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.85rem;
+    font-size: 0.85rem;
     background: var(--soft);
-    padding: 1.2rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    max-height: 30dvh;
     overflow: auto;
   }
   #studio-loading progress {
-    width: min(21rem, 75vw);
+    width: min(12rem, 35vw);
     accent-color: var(--blue);
   }
   #studio-hint {
-    max-width: 48ch;
-    line-height: 1.6;
+    flex: 1 1 15rem;
+    margin: 0;
+    line-height: 1.45;
+  }
+  #studio-retry {
+    border: 1px solid var(--line);
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.45rem;
+    background: var(--paper);
+    color: var(--blue);
   }
   @media (max-width: 50rem) {
     .studio-hero,

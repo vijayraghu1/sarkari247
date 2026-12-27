@@ -62,9 +62,25 @@ export async function studioChecks(page, origin, fit, accessibility) {
     await page.locator('#sr-text mark').first().waitFor({ timeout: 30000 });
     await page.locator('#sr-close').click();
     assert.equal(assets.length, 0);
-    await page.locator('#quick-edit').click();
-    await page.locator('#studio-more').waitFor({ timeout: 90000 });
-    assert(assets.some((url) => url.endsWith('app-17.js')));
+    const part = /\/pdf-studio\/engine-[^/]+\/app-1\.js(?:\?retry=\d+)?$/;
+    let attempts = 0;
+    await page.context().route(part, (route) => {
+      if (++attempts === 1) return route.abort();
+      return route.fulfill({
+        contentType: 'text/javascript',
+        path: 'dist/' + new globalThis.URL(route.request().url()).pathname.slice(1),
+      });
+    });
+    try {
+      await page.locator('#quick-edit').click();
+      await page.locator('#studio-loading').waitFor();
+      assert(await preview.isVisible());
+      await page.locator('#studio-more').waitFor({ timeout: 90000 });
+      assert.equal(attempts, 2);
+    } finally {
+      await page.context().unroute(part);
+    }
+    assert(assets.some((url) => url.endsWith('compiler.js')));
     assert(!assets.some((url) => /recognition|detection|ocr-/.test(url)));
     await fit();
     // The pinned release draws its controls on a WebGL canvas. Draw a stroke in the
@@ -140,7 +156,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2-s4/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s5/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),

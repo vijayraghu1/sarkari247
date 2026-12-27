@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { statSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Buffer } from 'node:buffer';
 import { URL } from 'node:url';
@@ -7,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { engine } from '../vendor/studio/manifest.mjs';
 import { unzipSync } from 'fflate';
 
-export const studioPath = 'pdf-studio/engine-0.23.2-s4/';
+export const studioPath = 'pdf-studio/engine-0.23.2-s5/';
 const archive = 'pdfcraft-web-0.23.2.zip';
 const sha = 'b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb';
 const source = 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/' + archive;
@@ -37,7 +38,7 @@ async function release() {
   }
 }
 
-const runtimeFiles = ['runtime', 'host', 'worker'];
+const runtimeFiles = ['runtime', 'host', 'worker', 'compiler'];
 async function patched(name, sha256) {
   const data = await readFile(new URL('../vendor/studio/' + name + '.gz', import.meta.url));
   if (createHash('sha256').update(data).digest('hex') !== sha256) throw new Error(name);
@@ -46,6 +47,9 @@ async function patched(name, sha256) {
 const worker = 'pdfcraft-ocr-worker-d9a7ea5f70977e3a';
 const snippet = 'snippets/eframe-d31a8450ea12dfc1/inline0.js';
 const chunkSize = 8 * 1024 * 1024;
+const compressedSize = statSync(new URL('../vendor/studio/app.wasm.gz', import.meta.url)).size;
+const block = 512 * 1024;
+const appCount = Math.ceil(compressedSize / block);
 export const studioParts = {
   app: engine.bytes,
   ocr: 3394214,
@@ -59,7 +63,10 @@ export const studioFiles = [
   snippet,
   ...runtimeFiles.map((k) => k + '.js'),
   ...Object.entries(studioParts).flatMap(([key, length]) =>
-    Array.from({ length: Math.ceil(length / chunkSize) }, (_, i) => key + '-' + i + '.js'),
+    Array.from(
+      { length: key === 'app' ? appCount : Math.ceil(length / chunkSize) },
+      (_, i) => key + '-' + i + '.js',
+    ),
   ),
 ];
 
@@ -111,19 +118,27 @@ export async function buildStudio(dir) {
   for (const name of runtimeFiles) {
     await emit(
       name + '.js',
-      (await readFile(new URL('./pdfcraft-' + name + '.mjs', import.meta.url), 'utf8')).replace(
-        'APP_CHUNKS',
-        String(Math.ceil(engine.bytes / chunkSize)),
-      ),
+      (await readFile(new URL('./pdfcraft-' + name + '.mjs', import.meta.url), 'utf8'))
+        .replace('APP_CHUNKS', String(appCount))
+        .replace('APP_BYTES', String(compressedSize)),
+    );
+  }
+  // Cut the verified compressed stream into equally sized network requests.
+  const packed = await readFile(new URL('../vendor/studio/app.wasm.gz', import.meta.url));
+  if (createHash('sha256').update(packed).digest('hex') !== engine.wasm)
+    throw new Error('app.wasm');
+  for (let i = 0; i < appCount; i++) {
+    await emit(
+      'app-' + i + '.js',
+      'export default "' + packed.subarray(i * block, (i + 1) * block).toString('base64') + '";\n',
     );
   }
   for (const [key, file] of Object.entries({
-    app: 'app.wasm',
     ocr: worker + '_bg.wasm',
     detection: 'models/text-detection.onnx',
     recognition: 'models/text-recognition.onnx',
   })) {
-    const data = key === 'app' ? await patched(file, engine.wasm) : get(file);
+    const data = get(file);
     if (data.length !== studioParts[key]) throw new Error(file);
     for (let start = 0; start < data.length; start += chunkSize) {
       const gzip = gzipSync(data.subarray(start, start + chunkSize));
