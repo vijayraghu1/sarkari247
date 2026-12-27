@@ -1,3 +1,38 @@
+diff --git a/apps/pdfcraft-web/src/api.rs b/apps/pdfcraft-web/src/api.rs
+index 32d5875..5f3cc0f 100644
+--- a/apps/pdfcraft-web/src/api.rs
++++ b/apps/pdfcraft-web/src/api.rs
+@@ -77 +77 @@ mod web {
+-            eframe::web_sys::console::warn_1(&format!("PdfCraft: couldn't install window.{APP}: {e:?}").into());
++            eframe::web_sys::console::warn_1(&format!("PDF Studio: couldn't install window.{APP}: {e:?}").into());
+diff --git a/apps/pdfcraft-web/src/main.rs b/apps/pdfcraft-web/src/main.rs
+index a1fe76c..33bce99 100644
+--- a/apps/pdfcraft-web/src/main.rs
++++ b/apps/pdfcraft-web/src/main.rs
+@@ -62 +62 @@ fn main() {
+-                                    eframe::web_sys::console::error_1(&format!("PdfCraft: could not fetch {url}: {e}").into());
++                                    eframe::web_sys::console::error_1(&format!("PDF Studio: could not fetch {url}: {e}").into());
+@@ -91 +91 @@ fn main() {
+-                            &"PdfCraft: ?host=parent needs a framing page on the same origin; saves download instead".into(),
++                            &"PDF Studio: ?host=parent needs a framing page on the same origin; saves download instead".into(),
+@@ -253 +253 @@ mod host {
+-            eframe::web_sys::console::warn_1(&format!("PdfCraft: host file {name} came as a File; PdfCraft reads bytes only; not opened").into());
++            eframe::web_sys::console::warn_1(&format!("PDF Studio: host file {name} came as a File; PDF Studio reads bytes only; not opened").into());
+@@ -259 +259 @@ mod host {
+-                &format!("PdfCraft: host file is {} bytes, over the {} MiB host open limit; not opened", data.size(), MAX_OPEN_BYTES >> 20).into(),
++                &format!("PDF Studio: host file is {} bytes, over the {} MiB host open limit; not opened", data.size(), MAX_OPEN_BYTES >> 20).into(),
+diff --git a/crates/edit/src/text/fallback.rs b/crates/edit/src/text/fallback.rs
+index 15de220..e6aeebf 100644
+--- a/crates/edit/src/text/fallback.rs
++++ b/crates/edit/src/text/fallback.rs
+@@ -324,2 +324 @@ pub(crate) fn no_fallback_font(text: &str) -> EditError {
+-         choose a font that has it (Load font… or Installed fonts…), or use an official release, which includes \
+-         PdfCraft's fallback fonts (to build them in, set CRAFT_FONTS_DIR to a craft-fonts checkout)",
++         choose a font that supports this character using Load font… or Installed fonts….",
+@@ -345,2 +344 @@ pub(crate) fn no_glyph_for(face: &EmbeddedFace, ch: char) -> EditError {
+-         choose a font that has it (Load font… or Installed fonts…), or use an official release, which includes \
+-         PdfCraft's fallback fonts (to build them in, set CRAFT_FONTS_DIR to a craft-fonts checkout)",
++         choose a font that supports this character using Load font… or Installed fonts….",
 diff --git a/crates/edit/src/text/rewrite.rs b/crates/edit/src/text/rewrite.rs
 index b9c7f21..4d0dd99 100644
 --- a/crates/edit/src/text/rewrite.rs
@@ -95,6 +130,64 @@ index ff475f4..73b133a 100644
 +            x = right;
 +            baseline = y;
 +        }
+diff --git a/crates/engine/src/commands.rs b/crates/engine/src/commands.rs
+index f41cbdc..b44e55f 100644
+--- a/crates/engine/src/commands.rs
++++ b/crates/engine/src/commands.rs
+@@ -468,6 +467,0 @@ pub const COMMANDS: &[CommandSpec] = &[
+-    c("help.discord", "Join the ArtCraft Discord", HELP, None, Nothing, "messages-square"),
+-    c("help.app_page", "PdfCraft web page", HELP, None, Nothing, "globe"),
+-    c("help.github", "PdfCraft on GitHub", HELP, None, Nothing, "code-xml"),
+-    c("help.website", "ArtCraft website", HELP, None, Nothing, "open"),
+-    c("help.check_updates", "Check for updates…", HELP, None, Nothing, "cloud"),
+-    c("help.about", "About PdfCraft", HELP, None, Nothing, "info"),
+diff --git a/crates/engine/src/document.rs b/crates/engine/src/document.rs
+index cc2df66..bec3d4f 100644
+--- a/crates/engine/src/document.rs
++++ b/crates/engine/src/document.rs
+@@ -215 +215 @@ impl std::fmt::Display for TextNotice {
+-                "form field {name:?} (page {page}) holds {ch}, which its font can't draw: the value is saved, PdfCraft shows ? in its place, and other PDF viewers redraw the field from the value"
++                "form field {name:?} (page {page}) holds {ch}, which its font can't draw: the value is saved, PDF Studio shows ? in its place, and other PDF viewers redraw the field from the value"
+@@ -836 +836 @@ pub(crate) fn is_placeholder_title(title: &str) -> bool {
+-/// PdfCraft draws for comments that have none ([`pdfcraft_annot::with_missing_appearances`]) and
++/// PDF Studio draws for comments that have none ([`pdfcraft_annot::with_missing_appearances`]) and
+diff --git a/crates/engine/src/edit/run.rs b/crates/engine/src/edit/run.rs
+index 8397e39..e196fe3 100644
+--- a/crates/engine/src/edit/run.rs
++++ b/crates/engine/src/edit/run.rs
+@@ -193 +193 @@ fn note_skipped(doc: &mut pdfcraft_cos::Document, report: &pdfcraft_xfdf::Report
+-        "imported {} comment{} without the appearance the file gave {} (PdfCraft draws it where it can; it may look different or not show): {}{more}",
++        "imported {} comment{} without the appearance the file gave {} (PDF Studio draws it where it can; it may look different or not show): {}{more}",
+diff --git a/crates/engine/src/links.rs b/crates/engine/src/links.rs
+index d7af230..7b8ed81 100644
+--- a/crates/engine/src/links.rs
++++ b/crates/engine/src/links.rs
+@@ -25,7 +25 @@ pub struct Link {
+-/// In the order they are shown. Discord comes first: it is where people get help fastest.
+-pub const LINKS: &[Link] = &[
+-    Link { command: "help.discord", label: "Join the ArtCraft Discord", url: DISCORD, icon: "messages-square" },
+-    Link { command: "help.app_page", label: "PdfCraft web page", url: APP_PAGE, icon: "globe" },
+-    Link { command: "help.github", label: "PdfCraft on GitHub", url: GITHUB, icon: "code-xml" },
+-    Link { command: "help.website", label: "ArtCraft website", url: WEBSITE, icon: "open" },
+-];
++pub const LINKS: &[Link] = &[];
+diff --git a/crates/engine/src/xfa_form.rs b/crates/engine/src/xfa_form.rs
+index a0348b1..6c32b7f 100644
+--- a/crates/engine/src/xfa_form.rs
++++ b/crates/engine/src/xfa_form.rs
+@@ -134 +134 @@ fn radio_button(doc: &pdfcraft_cos::Document, f: &pdfcraft_forms::Field, datum:
+-/// data (data PdfCraft could not read into them, now lost).
++/// data (data PDF Studio could not read into them, now lost).
+@@ -163 +163 @@ pub(crate) fn strip_xfa(doc: &mut pdfcraft_cos::Document, cx: &mut EditCtx) -> R
+-            "{differ} field(s) held a value other than the form's XFA data (data PdfCraft could not read into them); the data's version is gone"
++            "{differ} field(s) held a value other than the form's XFA data (data PDF Studio could not read into them); the data's version is gone"
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index d5ff9df..3b69277 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -150 +150 @@ impl PdfCraftApp {
+-                .map_or_else(|| "PdfCraft".to_owned(), |name| format!("{name}{mark} — PdfCraft"))
++                .map_or_else(|| "PDF Studio".to_owned(), |name| format!("{name}{mark} — PDF Studio"))
 diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
 index 3e0904f..9bbb133 100644
 --- a/crates/ui-egui/src/app/clipboard.rs
@@ -102,6 +195,77 @@ index 3e0904f..9bbb133 100644
 @@ -128,0 +129,2 @@ impl PdfCraftApp {
 +        #[cfg(target_arch = "wasm32")]
 +        self.text_copies.run_inline(1);
+diff --git a/crates/ui-egui/src/app/files.rs b/crates/ui-egui/src/app/files.rs
+index fffd09f..bda6928 100644
+--- a/crates/ui-egui/src/app/files.rs
++++ b/crates/ui-egui/src/app/files.rs
+@@ -513 +513,17 @@ impl PdfCraftApp {
+-        self.notify_tr("Attaching files is not available on the web yet");
++        {
++            let target = self.pick_target(self.active_ids().map(|(_, id)| id));
++            let request = PickRequest::open("attachment").filter("Documents and images", &["pdf", "txt", "jpg", "jpeg", "png"]);
++            self.pick_file(request, target, |app, ctx, picked| {
++                if let Ok(Some((name, bytes))) = app.read_picked(picked).map(|v| v.into_iter().next()) {
++                    let name = safe_file_name(&name, "attachment");
++                    if bytes.len() > 20_000_000 || !matches!(name.to_ascii_lowercase().rsplit('.').next(), Some("pdf" | "txt" | "png" | "jpg" | "jpeg")) {
++                        app.notify_tr("Choose a PDF, text file, PNG or JPEG up to 20 MB.");
++                        return;
++                    }
++                    let mime = pdfcraft_engine::mime_for_name(&name).map(str::to_string);
++                    if app.apply_edit(ctx, pdfcraft_engine::Edit::AddAttachment { name, bytes, description: None, mime }) {
++                        app.set_right(Some(RightPanel::Attachments));
++                    }
++                }
++            });
++        }
+@@ -583 +599,10 @@ impl PdfCraftApp {
+-                self.notify_fmt("Downloading attachments on the web arrives with M3.10 ({n} bytes ready)", &[("n", &bytes.len().to_string())]);
++                {
++                    let name = safe_file_name(&att.name, "attachment");
++                    if !matches!(name.to_ascii_lowercase().rsplit('.').next(), Some("pdf" | "txt" | "png" | "jpg" | "jpeg")) {
++                        self.notify_tr("Only PDF, text, PNG and JPEG attachments can be downloaded here.");
++                        return;
++                    }
++                    if let Err(e) = self.host.files().write(std::path::Path::new(&name), &bytes, craft::host::WriteIntent::SaveAs) {
++                        self.notify_fmt("Couldn't save: {e}", &[("e", &e.to_string())]);
++                    }
++                }
+diff --git a/crates/ui-egui/src/app/links.rs b/crates/ui-egui/src/app/links.rs
+index 978d7a0..ac8583b 100644
+--- a/crates/ui-egui/src/app/links.rs
++++ b/crates/ui-egui/src/app/links.rs
+@@ -173 +173 @@ impl PdfCraftApp {
+-                    "{who} in this document tried to open an address PdfCraft won't open: {e}."
++                    "{who} in this document tried to open an address PDF Studio won't open: {e}."
+@@ -175 +175 @@ impl PdfCraftApp {
+-                    "{who} in this document tried to open an address PdfCraft won't open: {e}. Only web (http, https) and email (mailto) links open from documents."
++                    "{who} in this document tried to open an address PDF Studio won't open: {e}. Only web (http, https) and email (mailto) links open from documents."
+diff --git a/crates/ui-egui/src/app/picks.rs b/crates/ui-egui/src/app/picks.rs
+index d647d7d..c9f9721 100644
+--- a/crates/ui-egui/src/app/picks.rs
++++ b/crates/ui-egui/src/app/picks.rs
+@@ -24,0 +25,2 @@ pub struct Picks {
++    #[cfg(target_arch = "wasm32")]
++    downloads: BTreeMap<PickId, PathBuf>,
+@@ -46,0 +49,7 @@ impl PdfCraftApp {
++        // Browser exports use Files::write with a suggested download name.
++        // Keep real choices, cancellations and the original target guard.
++        #[cfg(target_arch = "wasm32")]
++        let download = request.file_name.as_deref().filter(|_| request.kind == craft::host::PickKind::Save
++            && matches!(request.purpose.as_str(), "export.office" | "export.data" | "measurements" | "snapshot"
++                | "reduce" | "print" | "export" | "sign.signed_copy"))
++            .and_then(|n| n.rsplit(['/', '\\']).next()).filter(|n| !n.is_empty() && *n != "." && *n != "..").map(PathBuf::from);
+@@ -47,0 +57,4 @@ impl PdfCraftApp {
++        #[cfg(target_arch = "wasm32")]
++        if let Some(path) = download {
++            self.picks.downloads.insert(id, path);
++        }
+@@ -74,0 +88,5 @@ impl PdfCraftApp {
++            #[cfg(target_arch = "wasm32")]
++            let picked = match (picked, self.picks.downloads.remove(&id)) {
++                (Picked::Unavailable(_), Some(path)) => Picked::Paths(vec![path]),
++                (answer, _) => answer,
++            };
 diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
 index 2d06b03..bf121e8 100644
 --- a/crates/ui-egui/src/canvas.rs
@@ -114,6 +278,26 @@ index 2d06b03..bf121e8 100644
 +    {
 +        ui.ctx().request_repaint();
 +    }
+diff --git a/crates/ui-egui/src/canvas/area.rs b/crates/ui-egui/src/canvas/area.rs
+index 5f53cca..2409dea 100644
+--- a/crates/ui-egui/src/canvas/area.rs
++++ b/crates/ui-egui/src/canvas/area.rs
+@@ -257 +257 @@ pub(super) fn run_button(
+-            "{name} submits the form to {url}; PdfCraft doesn't send form data. Save the document to keep your entries.",
++            "{name} submits the form to {url}; PDF Studio doesn't send form data. Save the document to keep your entries.",
+diff --git a/crates/ui-egui/src/canvas/bars.rs b/crates/ui-egui/src/canvas/bars.rs
+index 2814d29..2449752 100644
+--- a/crates/ui-egui/src/canvas/bars.rs
++++ b/crates/ui-egui/src/canvas/bars.rs
+@@ -173 +173 @@ pub(super) fn notices(
+-            tl!("This is a dynamic XFA form, which PdfCraft can't display yet. What you see is the file's placeholder page.").to_string(),
++            tl!("This is a dynamic XFA form, which PDF Studio can't display yet. What you see is the file's placeholder page.").to_string(),
+@@ -269 +269 @@ fn cut_pages_bar(view: &mut DocView, ui: &mut egui::Ui) {
+-            tl!("Page {page} holds more content than PdfCraft can read: part of it isn't drawn, and only part of its text can be found or copied."),
++            tl!("Page {page} holds more content than PDF Studio can read: part of it isn't drawn, and only part of its text can be found or copied."),
+@@ -275 +275 @@ fn cut_pages_bar(view: &mut DocView, ui: &mut egui::Ui) {
+-                "{n} pages hold more content than PdfCraft can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied."
++                "{n} pages hold more content than PDF Studio can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied."
 diff --git a/crates/ui-egui/src/canvas/find.rs b/crates/ui-egui/src/canvas/find.rs
 index bd537be..637eee1 100644
 --- a/crates/ui-egui/src/canvas/find.rs
@@ -152,6 +336,12 @@ index bd537be..637eee1 100644
 +        ui.ctx().request_repaint();
 +    }
 +    if retry || out.search {
+diff --git a/crates/ui-egui/src/chrome.rs b/crates/ui-egui/src/chrome.rs
+index babb1ef..f510437 100644
+--- a/crates/ui-egui/src/chrome.rs
++++ b/crates/ui-egui/src/chrome.rs
+@@ -102 +101,0 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-            Button::command("help.discord").label("Discord").icon(IconId::new("messages-square")).tooltip(tl!("Join the ArtCraft Discord")).show(ui);
 diff --git a/crates/ui-egui/src/chrome/mode_bar.rs b/crates/ui-egui/src/chrome/mode_bar.rs
 index c22a375..b19fdef 100644
 --- a/crates/ui-egui/src/chrome/mode_bar.rs
@@ -205,6 +395,123 @@ index b489a0a..4e822af 100644
 +                "find_hits": v.find.as_ref().map(|f| f.matches.matches().len()),
 +                "text_layers": v.session.texts.len(),
 +                "text_selected": v.session.text.selection.is_some(),
+diff --git a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
+index 5299221..fbdf39e 100644
+--- a/crates/ui-egui/src/dialogs/about.rs
++++ b/crates/ui-egui/src/dialogs/about.rs
+@@ -3,3 +3 @@
+-use craft::behavior::IconId;
+-use craft::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLink, AboutTab, HostedAbout};
+-
++use craft::ui::patterns::form_dialogs::{AboutInfo, AboutTab, HostedAbout};
+@@ -8,8 +5,0 @@ use crate::PdfCraftApp;
+-/// The ArtCraft mark, unmodified (AGENTS.md §1.2); the framework draws it through its SVG picture.
+-const MARK: &[u8] = include_bytes!("../../../../docs/brand/artcraft-mark.svg");
+-/// The ArtCraft wordmark for a light theme.
+-const LOGO: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo.svg");
+-/// The ArtCraft wordmark for a dark theme, which the light one would not read on.
+-const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-white.svg");
+-
+-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
+@@ -17,12 +7 @@ fn info() -> AboutInfo {
+-    let info = AboutInfo::new(
+-        "PdfCraft",
+-        tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
+-        pdfcraft_engine::build_info::version(),
+-    )
+-    .mark(AboutImage::svg("ArtCraft", MARK))
+-    .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
+-    .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
+-    info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
+-        let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
+-        AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
+-    }))
++    AboutInfo::new("PDF Studio", tl!("Edit, review and organize PDFs on this device."), "")
+diff --git a/crates/ui-egui/src/dialogs/preferences.rs b/crates/ui-egui/src/dialogs/preferences.rs
+index 9544833..415a943 100644
+--- a/crates/ui-egui/src/dialogs/preferences.rs
++++ b/crates/ui-egui/src/dialogs/preferences.rs
+@@ -720 +720 @@ impl Prefs<'_> {
+-                tl!("Reopen the files that were open when PdfCraft last closed"),
++                tl!("Reopen the files that were open when PDF Studio last closed"),
+@@ -729 +729 @@ impl Prefs<'_> {
+-            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PdfCraft starts"), RowKind::Bool(d.update_check_at_start)));
++            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PDF Studio starts"), RowKind::Bool(d.update_check_at_start)));
+@@ -794 +794 @@ impl Prefs<'_> {
+-                .help(tl!("Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.")),
++                .help(tl!("Only web (http, https) and email addresses open, and PDF Studio asks first, as for other links.")),
+diff --git a/crates/ui-egui/src/dialogs/standards_ui.rs b/crates/ui-egui/src/dialogs/standards_ui.rs
+index ae348c3..e8bcef5 100644
+--- a/crates/ui-egui/src/dialogs/standards_ui.rs
++++ b/crates/ui-egui/src/dialogs/standards_ui.rs
+@@ -109 +109 @@ impl PdfCraftApp {
+-                tl!("PdfCraft's checks now find no problems for {level}. This is not a validator result. Save to keep the changes."),
++                tl!("PDF Studio's checks now find no problems for {level}. This is not a validator result. Save to keep the changes."),
+@@ -180 +180 @@ impl StackDialog for PdfaDialog {
+-                            tl!("PdfCraft's checks found no problems for {level}. This is not a validator result."),
++                            tl!("PDF Studio's checks found no problems for {level}. This is not a validator result."),
+diff --git a/crates/ui-egui/src/home.rs b/crates/ui-egui/src/home.rs
+index 7a97abd..515e05e 100644
+--- a/crates/ui-egui/src/home.rs
++++ b/crates/ui-egui/src/home.rs
+@@ -14 +14 @@ use craft::ui::contract::{ActivateOn, CollectionEvent, Pad, Props as _, Show as
+-use craft::ui::display::{PictureSize, Text};
++use craft::ui::display::Text;
+@@ -16 +15,0 @@ use craft::ui::layout_components::{Row, Stack};
+-use craft::ui::list::ThumbSize;
+@@ -25 +24 @@ use pdfcraft_engine::catalog::{self, ToolGroup};
+-use crate::{PdfCraftApp, brand, panels::human_size};
++use crate::{PdfCraftApp, panels::human_size};
+@@ -144 +143 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-    let community_card = !app.community_card_closed;
++
+@@ -159 +158 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-        .drop_hint(tl!("Files you open in PdfCraft appear here").to_string())
++        .drop_hint(tl!("Files you open in PDF Studio appear here").to_string())
+@@ -161,26 +160,2 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-            let _ = Text::new(tl!("Welcome to PdfCraft").to_string()).role(TypeRole::Display).show(ui);
+-            let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
+-            if community_card {
+-                Stack::new().label(tl!("Join the ArtCraft community")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(
+-                    ui,
+-                    |ui, _| {
+-                        Row::new().show(ui, |ui, _| {
+-                            brand::mark(ui, PictureSize::Thumb(ThumbSize::Medium));
+-                            let _ = Text::new(tl!("Join the ArtCraft community").to_string()).role(TypeRole::Heading).show(ui);
+-                            if clicked(&IconButton::new(IconId::new("close")).id_salt("community-close").label(tl!("Close")).show(ui)) {
+-                                asked.borrow_mut().push(Asked::CloseCommunityCard);
+-                            }
+-                        });
+-                        let _ = Text::new(tl!("Get help, share feedback and follow development on Discord.").to_string()).show(ui);
+-                        Row::new().wrap(true).show(ui, |ui, _| {
+-                            for (i, link) in pdfcraft_engine::links::LINKS.iter().enumerate() {
+-                                let label = if i == 0 { tl!("Join our Discord") } else { tl!(link.label) };
+-                                let variant = if i == 0 { craft::theme::Variant::PRIMARY } else { craft::theme::Variant::SECONDARY };
+-                                if clicked(&Button::new(label.to_string()).variant(variant).icon(IconId::new(link.icon)).show(ui)) {
+-                                    asked.borrow_mut().push(Asked::Link(link.command));
+-                                }
+-                            }
+-                        });
+-                    },
+-                );
+-            }
++            let _ = Text::new(tl!("Welcome to PDF Studio").to_string()).role(TypeRole::Display).show(ui);
++            let _ = Text::new(tl!("Edit, review and organize PDFs on this device.").to_string()).show(ui);
+@@ -219 +194 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+-                Text::new(tl!("PdfCraft works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
++                Text::new(tl!("Save a copy to keep your changes before closing Studio.").to_string())
+diff --git a/crates/ui-egui/src/menus.rs b/crates/ui-egui/src/menus.rs
+index 45b2f02..66e11cb 100644
+--- a/crates/ui-egui/src/menus.rs
++++ b/crates/ui-egui/src/menus.rs
+@@ -21 +21 @@ pub(super) mod tab_context;
+-pub(crate) const APP_NAME: &str = "PdfCraft";
++pub(crate) const APP_NAME: &str = "PDF Studio";
+@@ -222 +222 @@ const HELP: &[&str] =
+-    &["help.shortcuts", SEP, "help.app_page", "help.github", "help.website", "help.discord", SEP, "help.check_updates", SEP, "help.about"];
++    &["help.shortcuts"];
+@@ -428 +427,0 @@ impl PdfCraftApp {
+-        bar.tag_item(&CommandRef::new("help.about"), ItemRole::About);
 diff --git a/crates/ui-egui/src/panels/side_panels.rs b/crates/ui-egui/src/panels/side_panels.rs
 index adc2a59..8977364 100644
 --- a/crates/ui-egui/src/panels/side_panels.rs
@@ -231,6 +538,69 @@ index adc2a59..8977364 100644
 +            {
 +                continue;
 +            }
+diff --git a/crates/ui-egui/src/script_dialog.rs b/crates/ui-egui/src/script_dialog.rs
+index c209e97..db00750 100644
+--- a/crates/ui-egui/src/script_dialog.rs
++++ b/crates/ui-egui/src/script_dialog.rs
+@@ -210 +210 @@ impl StackDialog for ScriptPromptDialog {
+-                    tl!("This request comes from the document, not PdfCraft. Only enter a password if you trust this document.").to_string(),
++                    tl!("This request comes from the document, not PDF Studio. Only enter a password if you trust this document.").to_string(),
+diff --git a/crates/ui-egui/src/tools/content_ui.rs b/crates/ui-egui/src/tools/content_ui.rs
+index a8a75bc..7c9f822 100644
+--- a/crates/ui-egui/src/tools/content_ui.rs
++++ b/crates/ui-egui/src/tools/content_ui.rs
+@@ -73 +73 @@ pub(crate) fn undrawn_message(n: &pdfcraft_engine::TextNotice) -> String {
+-            "This field's font can't draw “{c}” ({code}), so PdfCraft shows ? in its place. The value is saved, and other PDF viewers redraw the field from it."
++            "This field's font can't draw “{c}” ({code}), so PDF Studio shows ? in its place. The value is saved, and other PDF viewers redraw the field from it."
+@@ -76 +76 @@ pub(crate) fn undrawn_message(n: &pdfcraft_engine::TextNotice) -> String {
+-        tl!("The fonts PdfCraft writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.")
++        tl!("The fonts PDF Studio writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.")
+@@ -1252,0 +1253,14 @@ impl crate::PdfCraftApp {
++    #[cfg(target_arch = "wasm32")]
++    fn pick_image(&mut self, title: &str, then: impl FnOnce(&mut Self, &egui::Context, String, Vec<u8>) + 'static) {
++        let Some((_, id)) = self.active_ids() else { return };
++        let target = self.pick_target(Some(id));
++        let request = craft::host::PickRequest::open("image").title(title).filter(tl!("Images"), &["png", "jpg", "jpeg"]);
++        self.pick_file(request, target, move |app, ctx, picked| {
++            match app.read_picked(picked).map(|files| files.into_iter().next()) {
++                Ok(Some((name, bytes))) if bytes.len() <= 12_000_000 => then(app, ctx, name, bytes),
++                Ok(None) => (),
++                _ => app.notify_tr("Choose a readable PNG or JPEG up to 12 MB."),
++            }
++        });
++    }
++
+@@ -1272 +1285,0 @@ impl crate::PdfCraftApp {
+-        #[cfg(not(target_arch = "wasm32"))]
+@@ -1274,2 +1287 @@ impl crate::PdfCraftApp {
+-        #[cfg(target_arch = "wasm32")]
+-        self.notify_tr("Adding images arrives on the web with file pickers for images");
++
+@@ -1280 +1291,0 @@ impl crate::PdfCraftApp {
+-        #[cfg(not(target_arch = "wasm32"))]
+@@ -1287,5 +1298 @@ impl crate::PdfCraftApp {
+-        #[cfg(target_arch = "wasm32")]
+-        self.notify_fmt(
+-            "Replacing images on page {p} arrives on the web with image pickers ({i})",
+-            &[("p", &(page + 1).to_string()), ("i", &index.to_string())],
+-        );
++
+@@ -1401 +1407,0 @@ impl crate::PdfCraftApp {
+-        #[cfg(not(target_arch = "wasm32"))]
+@@ -1429,4 +1434,0 @@ impl crate::PdfCraftApp {
+-        #[cfg(target_arch = "wasm32")]
+-        let _ = (id, identity);
+-        #[cfg(target_arch = "wasm32")]
+-        self.notify_fmt("{name}: choosing images arrives on the web with file pickers for images", &[("name", &name)]);
+@@ -1437 +1438,0 @@ impl crate::PdfCraftApp {
+-        #[cfg(not(target_arch = "wasm32"))]
+@@ -1441,5 +1442 @@ impl crate::PdfCraftApp {
+-        #[cfg(target_arch = "wasm32")]
+-        {
+-            let _ = (page, index);
+-            self.notify_tr("Replacing images arrives on the web with image file pickers");
+-        }
++
 diff --git a/crates/ui-egui/src/tools/edit_text_ui/layout.rs b/crates/ui-egui/src/tools/edit_text_ui/layout.rs
 index 9ae85e2..a09ccd0 100644
 --- a/crates/ui-egui/src/tools/edit_text_ui/layout.rs
@@ -254,10 +624,37 @@ index 9ae85e2..a09ccd0 100644
 @@ -167 +174 @@ pub(super) fn editor_job(
 -            let spacing = if original_face { (target_width - native_width) / line.text.chars().count().saturating_sub(1).max(1) as f32 } else { 0.0 };
 +            let spacing = if original_face && chosen.is_none() { (target_width - native_width) / line.text.chars().count().saturating_sub(1).max(1) as f32 } else { 0.0 };
+diff --git a/crates/ui-egui/src/tools/fill_sign/scan.rs b/crates/ui-egui/src/tools/fill_sign/scan.rs
+index 82dfee1..284ce4e 100644
+--- a/crates/ui-egui/src/tools/fill_sign/scan.rs
++++ b/crates/ui-egui/src/tools/fill_sign/scan.rs
+@@ -285 +285 @@ impl ScanTabState {
+-            "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper."
++            "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PDF Studio finds the signature and removes the paper."
+diff --git a/crates/ui-egui/src/tools/sign_ui/dialog.rs b/crates/ui-egui/src/tools/sign_ui/dialog.rs
+index d0caa28..3bd56cb 100644
+--- a/crates/ui-egui/src/tools/sign_ui/dialog.rs
++++ b/crates/ui-egui/src/tools/sign_ui/dialog.rs
+@@ -535 +535 @@ fn sign_as(
+-            tl!("The key is in the Windows certificate store, which may ask to allow PdfCraft to use it.")
++            tl!("The key is in the Windows certificate store, which may ask to allow PDF Studio to use it.")
+@@ -537 +537 @@ fn sign_as(
+-            tl!("The key is in the macOS Keychain, which may ask to allow PdfCraft to use it.")
++            tl!("The key is in the macOS Keychain, which may ask to allow PDF Studio to use it.")
+diff --git a/crates/ui-egui/src/workflows/js_ui.rs b/crates/ui-egui/src/workflows/js_ui.rs
+index f210427..a53a3ae 100644
+--- a/crates/ui-egui/src/workflows/js_ui.rs
++++ b/crates/ui-egui/src/workflows/js_ui.rs
+@@ -101 +101 @@ impl PdfCraftApp {
+-                    "The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.",
++                    "The form asks to be submitted to {u}; PDF Studio doesn't send form data. Save the document to keep your entries.",
 diff --git a/crates/ui-egui/src/workflows/ocr_ui.rs b/crates/ui-egui/src/workflows/ocr_ui.rs
-index 3b43427..3321b88 100644
+index 3b43427..1144e9d 100644
 --- a/crates/ui-egui/src/workflows/ocr_ui.rs
 +++ b/crates/ui-egui/src/workflows/ocr_ui.rs
+@@ -272 +272 @@ fn engine_unavailable_text(engine: EngineChoice) -> Option<String> {
+-            "Text recognition isn't installed: its model files are missing. Reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them."
++            "Text recognition isn't installed: its model files are missing. Check your connection and retry OCR."
 @@ -350 +350 @@ fn draft_from(d: &mut OcrDraft, fields: &DialogFields, count: usize) {
 -/// `current` (1-based): the pages, the settings, the skip options and the output folder, with the
 +/// `current` (zero-based): the pages, the settings, the skip options and the output folder, with the
@@ -271,3 +668,10 @@ index f4d35d2..1863420 100644
 @@ -203,0 +204,2 @@ impl PdfCraftApp {
 +        #[cfg(target_arch = "wasm32")]
 +        self.scan_cleans.run_inline(1);
+diff --git a/crates/ui-egui/src/workflows/web_print.rs b/crates/ui-egui/src/workflows/web_print.rs
+index 3a1c7b3..1611e7c 100644
+--- a/crates/ui-egui/src/workflows/web_print.rs
++++ b/crates/ui-egui/src/workflows/web_print.rs
+@@ -131 +131 @@ pub(crate) fn print_document_html(sheets: &[(f64, f64)], urls: &[String]) -> Str
+-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><title>PdfCraft</title><style>{css}</style></head><body>{html_sheets}</body></html>")
++    format!("<!doctype html><html><head><meta charset=\"utf-8\"><title>PDF Studio</title><style>{css}</style></head><body>{html_sheets}</body></html>")

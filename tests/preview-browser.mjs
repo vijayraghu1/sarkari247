@@ -106,7 +106,10 @@ try {
   await journeys(page, origin, fit);
   await fontChecks(page, origin, fit);
   await studioChecks(page, origin, fit, accessibility);
-  if (argv.includes('--chrome')) await nativeStudioChecks(page, origin);
+  if (argv.includes('--chrome')) {
+    await nativeStudioChecks(page, origin);
+    await nativeStudioChecks(page, origin, true);
+  }
   await compareChecks(page, origin, fit, accessibility, argv.includes('--chrome'));
   await resizeToFitChecks(page, origin, fit, accessibility);
   await frameChecks(page, origin, fit, accessibility);

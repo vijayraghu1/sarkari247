@@ -46,7 +46,7 @@ async function preview(file: File) {
 }
 edit.onclick = () => void launch(current);
 choose.onclick = element('q-pick').onclick = () => picker.click();
-const path = '/pdf-studio/engine-0.23.2-s3/runtime.js';
+const path = '/pdf-studio/engine-0.23.2-s4/runtime.js';
 let dirty = false,
   ready = false,
   starting = false,
@@ -55,6 +55,35 @@ let dirty = false,
 let pending: File | undefined;
 let timeout = 0;
 let latest = '';
+let saveFailed = false;
+const downloads = element<HTMLDetailsElement>('studio-files');
+const historyList = element('studio-history');
+const recent: { link: HTMLAnchorElement; size: number }[] = [];
+document.addEventListener('pointerdown', (event) => {
+  if (!downloads.contains(event.target as Node)) downloads.open = false;
+});
+const exportTypes = new Map(
+  Object.entries({
+    pdf: 'application/pdf',
+    txt: 'text/plain;charset=utf-8',
+    md: 'text/markdown;charset=utf-8',
+    html: 'text/html;charset=utf-8',
+    htm: 'text/html;charset=utf-8',
+    rtf: 'application/rtf',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    tif: 'image/tiff',
+    tiff: 'image/tiff',
+    csv: 'text/csv;charset=utf-8',
+    xfdf: 'application/vnd.adobe.xfdf',
+    fdf: 'application/vnd.fdf',
+    xml: 'application/xml',
+    xdp: 'application/vnd.adobe.xdp+xml',
+  }),
+);
 const retry = element('studio-retry');
 let slow = 0;
 function watch(part: number) {
@@ -145,6 +174,7 @@ async function open(file: File) {
     }
     if (starting && !ready) return;
     if (ready) {
+      if (!element('studio-reader').hidden) element('sr-close').click();
       handoff(file.name, await file.arrayBuffer());
       remember(file);
     } else void preview(file);
@@ -252,33 +282,46 @@ canvas.addEventListener('pdfcraft:save', (event) => {
           Math.min(5, bytes.byteLength),
         ),
       ) === '%PDF-';
-    const report = !isPdf && /\.html?$/i.test(String(name));
-    if (!isPdf && !report) throw new Error();
-    const blob = new Blob([bytes as BlobPart], {
-      type: report ? 'text/html;charset=utf-8' : 'application/pdf',
-    });
+    const safeName = String(name || 'document')
+      .replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, '_')
+      .trim();
+    const ext = isPdf ? 'pdf' : (safeName.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? '');
+    const type = exportTypes.get(ext);
+    if (!type || (!isPdf && ext === 'pdf')) throw new Error();
+    const blob = new Blob([bytes as BlobPart], { type });
     const link = element<HTMLAnchorElement>('studio-download');
-    const previous = latest;
     latest = URL.createObjectURL(blob);
-    if (previous) setTimeout(() => URL.revokeObjectURL(previous), 30000);
     link.href = latest;
     link.download =
-      (String(name || 'document')
-        .replace(/[<>:"/\\|?*]/g, '_')
-        .replace(/\.(pdf|html?)$/i, '')
-        .slice(0, 190) || 'document') + (report ? '.html' : '.pdf');
+      (safeName.replace(isPdf ? /\.pdf$/i : /\.[^.]+$/, '').slice(0, 180) || 'document') +
+      '.' +
+      ext;
+    const item = document.createElement('a');
+    item.href = latest;
+    item.download = item.textContent = link.download;
+    historyList.querySelector('p')!.after(item);
+    recent.unshift({ link: item, size: blob.size });
+    let total = recent.reduce((sum, r) => sum + r.size, 0);
+    while (recent.length > 1 && (recent.length > 20 || total > 64 * 1024 * 1024)) {
+      const removed = recent.pop()!;
+      total -= removed.size;
+      removed.link.remove();
+      setTimeout(() => URL.revokeObjectURL(removed.link.href), 30000);
+    }
+    downloads.hidden = recent.length < 2;
     if (isPdf) remember(new File([blob], link.download, { type: blob.type }));
-    link.textContent = report ? 'Download HTML report' : 'Download saved PDF';
-    status.textContent = 'Check Downloads for your local copy.';
+    link.textContent = isPdf ? 'Download saved PDF' : 'Download ' + ext.toUpperCase();
+    status.textContent = dirty ? 'Unsaved changes' : 'Check Downloads for your local copy.';
     link.hidden = false;
     link.click();
+    if (isPdf) saveFailed = false;
   } catch {
-    dirty = true;
-    status.textContent = 'Download failed. Please save again.';
+    if (/\.pdf$/i.test(String(name))) saveFailed = true;
+    status.textContent = 'Download failed. Check the export format and try again.';
   }
 });
 window.addEventListener('beforeunload', (e) => {
-  if (dirty) {
+  if (dirty || saveFailed) {
     e.preventDefault();
   }
 });

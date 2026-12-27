@@ -7,7 +7,7 @@ export const studio: Page = {
   name: 'PDF Studio',
   title: 'PDF Studio – Read, Annotate and Organize PDFs Online',
   description:
-    'Open PdfCraft in your browser to review PDFs in tabs, add comments, fill forms and organize pages. Save a local copy without uploading your documents.',
+    'Open PDF Studio in your browser to review PDFs in tabs, add comments, fill forms and organize pages. Save a local copy without uploading your documents.',
 };
 export type Guide = Page & {
   id: string;

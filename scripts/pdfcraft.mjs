@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { engine } from '../vendor/studio/manifest.mjs';
 import { unzipSync } from 'fflate';
 
-export const studioPath = 'pdf-studio/engine-0.23.2-s3/';
+export const studioPath = 'pdf-studio/engine-0.23.2-s4/';
 const archive = 'pdfcraft-web-0.23.2.zip';
 const sha = 'b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb';
 const source = 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/' + archive;
@@ -87,7 +87,7 @@ export async function buildStudio(dir) {
     [
       'PdfCraft 0.23.2 by ArtCraft and contributors',
       source,
-      'Sarkari247 adapted the JavaScript bindings for on-demand loading, in-memory settings and local OCR. Sarkari247 modified the main WebAssembly module for browser text extraction, Find, narrow screens, panel closing, speech discovery and OCR page labels. The OCR worker and models are unchanged.',
+      'Sarkari247 adapted the JavaScript bindings for on-demand loading, in-memory settings and local OCR. Sarkari247 modified the main WebAssembly module for browser text extraction, Find, narrow screens, panel closing, speech discovery, OCR page labels, branding, file imports, exports and font handling. The OCR worker and models are unchanged.',
       ...licenses,
     ].join('\n\n'),
   );

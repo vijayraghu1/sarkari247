@@ -1,7 +1,8 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import { readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
+import { unzipSync } from 'fflate';
 
 export async function studioChecks(page, origin, fit, accessibility) {
   const assets = [];
@@ -78,6 +79,8 @@ export async function studioChecks(page, origin, fit, accessibility) {
       .first()
       .evaluate((node) => globalThis.getSelection().selectAllChildren(node));
     await page.locator('#sr-highlight').click();
+    await page.locator('#sr-query').fill('');
+    assert.equal(await page.locator('#sr-text mark').first().textContent(), 'Sarkari247');
     const [marked] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#sr-export').click(),
@@ -137,7 +140,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2-s3/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s4/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),
@@ -166,7 +169,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
   }
 }
 
-export async function nativeStudioChecks(page, origin) {
+export async function nativeStudioChecks(page, origin, audit = false) {
   // Opt in to the upstream test bridge only inside this local, intercepted response.
   const pattern = '**/pdf-studio/engine-*/app.js';
   await page.route(pattern, (route) =>
@@ -193,6 +196,12 @@ export async function nativeStudioChecks(page, origin) {
   await page.locator('#q-paper canvas').waitFor();
   await page.locator('#q-next').click();
   await page.locator('#q-paper canvas[aria-label="Page 2 of 6"]').waitFor();
+  await page.locator('#studio-read').click();
+  await page.locator('#sr-text').getByText('Back sides').waitFor();
+  await page.locator('#sr-query').fill('Front');
+  await page.locator('#sr-find').click();
+  assert.match(await page.locator('#sr-info').innerText(), /Page 3 of 6/);
+  await page.locator('#sr-close').click();
   await page.locator('#q-prev').click();
   await page.locator('#quick-edit').click();
   await page.locator('#studio-more').waitFor({ timeout: 90000 });
@@ -212,6 +221,89 @@ export async function nativeStudioChecks(page, origin) {
   const command = (id) => call('execute', id, {});
   await page.unroute(pattern);
   const pause = (ms) => page.waitForTimeout(ms);
+  if (audit) {
+    const commands = JSON.stringify(await call('commands', {}));
+    assert.match(commands, /help\.shortcuts/);
+    assert.doesNotMatch(
+      commands,
+      /pdfcraft|artcraft|discord|help\.(about|github|app_page|website|check_updates)/i,
+    );
+    assert.doesNotMatch(await page.locator('body').innerText(), /pdfcraft|artcraft|discord/i);
+    assert.equal(await page.locator('#pdfcraft').getAttribute('aria-label'), 'PDF Studio editor');
+    for (const [kind, ext] of [
+      ['text', 'txt'],
+      ['docx', 'docx'],
+      ['pptx', 'pptx'],
+      ['html', 'html'],
+      ['rtf', 'rtf'],
+    ]) {
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 20000 }),
+        (async () => {
+          await command('export.' + kind);
+          if (kind === 'text') {
+            await pause(800);
+            await page.mouse.click(857, 529);
+          }
+        })(),
+      ]);
+      assert.equal(download.suggestedFilename(), 'native.' + ext);
+      const data = readFileSync(await download.path());
+      if (ext === 'docx' || ext === 'pptx') {
+        const files = unzipSync(data);
+        assert(files[ext === 'docx' ? 'word/document.xml' : 'ppt/presentation.xml']);
+      } else if (ext === 'rtf') assert(data.toString().startsWith('{\\rtf'));
+      else assert.match(data.toString(), /Front sides/);
+    }
+    await page.locator('#studio-files summary').click();
+    assert.equal(await page.locator('#studio-history a').count(), 5);
+    await page.locator('#studio-files summary').click();
+    await command('page.rotate');
+    await pause(400);
+    await command('edit.undo');
+    await command('edit.redo');
+    await command('page.duplicate');
+    await pause(500);
+    const [saved] = await Promise.all([
+      page.waitForEvent('download', { timeout: 18000 }),
+      command('file.save'),
+    ]);
+    const result = await PDFDocument.load(readFileSync(await saved.path()));
+    assert.equal(result.getPageCount(), 7);
+    assert.equal(result.getPage(0).getRotation().angle, 90);
+    const image = await page.evaluate(() => {
+      const canvas = globalThis.document.createElement('canvas');
+      canvas.width = canvas.height = 80;
+      canvas.getContext('2d').fillRect(0, 0, 80, 80);
+      return canvas.toDataURL().split(',')[1];
+    });
+    for (const [id, name, mimeType, buffer] of [
+      ['edit.image', 'square.png', 'image/png', Buffer.from(image, 'base64')],
+      ['edit.attach', 'notes.txt', 'text/plain', Buffer.from('Sample notes')],
+    ]) {
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser', { timeout: 8000 }),
+        command(id),
+      ]);
+      await picker.setFiles({ name, mimeType, buffer });
+      await pause(1000);
+    }
+    const [edited] = await Promise.all([
+      page.waitForEvent('download', { timeout: 18000 }),
+      command('file.save'),
+    ]);
+    const updated = await PDFDocument.load(readFileSync(await edited.path()));
+    assert(
+      updated
+        .getPages()
+        .some((p) => p.node.Resources()?.lookup(PDFName.of('XObject'))?.keys().length),
+    );
+    const attachments = updated.catalog
+      .lookup(PDFName.of('Names'))
+      .lookup(PDFName.of('EmbeddedFiles'));
+    assert.equal(attachments.lookup(PDFName.of('Names')).lookup(0).decodeText(), 'notes.txt');
+    return;
+  }
   const drag = async (x, y, end) => {
     await page.mouse.move(x, y);
     await page.mouse.down();

@@ -27,6 +27,7 @@ export function show(files: Map<string, File>) {
   );
   type Run = { start: number; end: number; x: number; y: number; w: number; h: number };
   const locations: Run[][] = [],
+    highlights: { page: number; start: number; end: number }[] = [],
     marks: { page: number; box: number[] }[] = [];
   const exportBtn = el<HTMLButtonElement>('sr-export');
   let exporter: Worker | undefined,
@@ -36,6 +37,7 @@ export function show(files: Map<string, File>) {
     clearTimeout(exportTimer);
     exporter = undefined;
     marks.length = locations.length = 0;
+    highlights.length = 0;
     exportBtn.disabled = true;
   }
   el('sr-highlight').onmousedown = (e) => e.preventDefault();
@@ -57,6 +59,10 @@ export function show(files: Map<string, File>) {
     const start = prefix.toString().length,
       end = start + range.toString().length;
     const runs = locations[page]?.filter((r) => r.end > start && r.start < end) ?? [];
+    if (highlights.some((h) => h.page === page && h.start === start && h.end === end)) {
+      info.textContent = 'This selection is already highlighted.';
+      return;
+    }
     if (!runs.length || runs.length + marks.length > 500) {
       info.textContent = 'Choose a shorter selection of horizontal text.';
       return;
@@ -73,10 +79,9 @@ export function show(files: Map<string, File>) {
         ],
       });
     }
-    const mark = document.createElement('mark');
-    mark.append(range.extractContents());
-    range.insertNode(mark);
+    highlights.push({ page, start, end });
     sel.removeAllRanges();
+    render();
     exportBtn.disabled = !!exporter;
     info.textContent =
       'Highlight queued for separate download. Check alignment in the exported copy. Changing files or closing this view clears highlights.';
@@ -88,6 +93,7 @@ export function show(files: Map<string, File>) {
     }));
     exportBtn.disabled = true;
     const finish = (blob?: Blob) => {
+      if (exporter !== worker) return;
       worker.terminate();
       clearTimeout(exportTimer);
       exporter = undefined;
@@ -106,7 +112,7 @@ export function show(files: Map<string, File>) {
     exportTimer = window.setTimeout(() => finish(), 60000);
     worker.onerror = () => finish();
     worker.onmessage = (e) => finish(e.data.blob);
-    worker.postMessage({ highlight: files.get(select.value), marks });
+    worker.postMessage({ highlight: available.get(select.value), marks });
   };
   let pages: string[] = [],
     page = 0,
@@ -118,16 +124,26 @@ export function show(files: Map<string, File>) {
     const line = pages[page] ?? '';
     let last = 0,
       active: HTMLElement | undefined;
-    for (const hit of hits) {
-      if (hit.page !== page) continue;
+    const ranges = highlights.filter((h) => h.page === page).map((h) => ({ ...h, active: false }));
+    for (const hit of hits)
+      if (hit.page === page)
+        ranges.push({
+          page,
+          start: hit.offset,
+          end: hit.offset + query.value.trim().length,
+          active: hit === hits[index],
+        });
+    ranges.sort((a, b) => a.start - b.start);
+    for (const hit of ranges) {
+      if (hit.end <= last) continue;
       const mark = document.createElement('mark');
-      mark.textContent = line.slice(hit.offset, hit.offset + query.value.trim().length);
-      if (hit === hits[index]) {
+      mark.textContent = line.slice(Math.max(last, hit.start), hit.end);
+      if (hit.active) {
         mark.className = 'active';
         active = mark;
       }
-      body.append(line.slice(last, hit.offset), mark);
-      last = hit.offset + mark.textContent.length;
+      body.append(line.slice(last, hit.start), mark);
+      last = hit.end;
     }
     body.append(
       line.slice(last) || (!line ? 'No selectable text. Use OCR for a scanned page.' : ''),
@@ -143,6 +159,9 @@ export function show(files: Map<string, File>) {
           ? index + 1 + ' of ' + hits.length + ' matches'
           : 'No matches'
         : 'Text view') +
+      (highlights.length
+        ? ' · ' + highlights.length + ' highlights. Download before closing.'
+        : '') +
       ' · Opened or saved copy only. Clear search to browse pages.';
     active?.scrollIntoView({ block: 'nearest' });
   }
@@ -177,22 +196,29 @@ export function show(files: Map<string, File>) {
     resetMarks();
     silence();
     pages = [];
-    page = 0;
+    page = el('quick').hidden
+      ? 0
+      : Math.max(0, el<HTMLInputElement>('q-page').valueAsNumber - 1) || 0;
+    el('sr-find').textContent = 'Find';
     body.replaceChildren();
     info.textContent = 'Reading text…';
-    const file = files.get(select.value);
-    if (!file) return;
+    const file = available.get(select.value);
+    if (!file) {
+      info.textContent = 'This copy is unavailable. Close the reader and reopen the PDF.';
+      return;
+    }
     let dead = false,
       task: ReturnType<typeof getDocument> | undefined;
-    const timer = setTimeout(() => {
+    const timedOut = () => {
       stop();
       info.textContent = 'Reading timed out. Press Retry.';
       el('sr-find').textContent = 'Retry';
-    }, 60000);
+    };
+    let timer = setTimeout(timedOut, 60000);
     stop = () => {
       dead = true;
       clearTimeout(timer);
-      void task?.destroy();
+      void task?.destroy().catch(() => {});
       task = undefined;
     };
     try {
@@ -207,10 +233,14 @@ export function show(files: Map<string, File>) {
         enableXfa: false,
       });
       const pdf = await task.promise;
+      if (dead) return;
+      page = Math.min(page, pdf.numPages - 1);
       const lines: string[] = [];
       let length = 0;
       for (let i = 1; i <= pdf.numPages; i++) {
         if (dead) return;
+        clearTimeout(timer);
+        timer = setTimeout(timedOut, 60000);
         info.textContent = 'Reading page ' + i + ' of ' + pdf.numPages;
         const p = await pdf.getPage(i);
         const content = await p.getTextContent();
@@ -254,7 +284,8 @@ export function show(files: Map<string, File>) {
       }
     } finally {
       clearTimeout(timer);
-      void task?.destroy();
+      void task?.destroy().catch(() => {});
+      task = undefined;
     }
   }
   el('sr-close').onclick = () => {
@@ -262,17 +293,25 @@ export function show(files: Map<string, File>) {
     silence();
     resetMarks();
     reader.hidden = true;
+    available.clear();
     body.replaceChildren();
     pages = [];
     el(el('quick').hidden ? 'pdfcraft' : 'q-paper').focus();
   };
   select.onchange = () => void load();
+  const available = new Map(files);
   query.value = '';
   query.oninput = find;
   query.onkeydown = (e) => {
-    if (e.key === 'Enter') move(e.shiftKey ? -1 : 1);
+    if (e.key === 'Enter' && !e.isComposing) move(e.shiftKey ? -1 : 1);
+    if (e.key === 'Escape' && !query.value) el('sr-close').click();
   };
-  el('sr-find').onclick = () => (pages.length ? find() : void load());
+  el('sr-find').onclick = () => {
+    if (pages.length) {
+      if (hits.length) move(1);
+      else find();
+    } else if (el('sr-find').textContent === 'Retry') void load();
+  };
   el('sr-prev').onclick = () => move(-1);
   el('sr-next').onclick = () => move(1);
   el('sr-stop').onclick = silence;

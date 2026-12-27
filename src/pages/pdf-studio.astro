@@ -7,7 +7,7 @@ import { studio } from '../content/search';
 ---
 
 <Site page={studio}>
-  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s3/worker.js" />
+  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s4/worker.js" />
   <div id="studio-start">
     <GuideHeader />
     <main class="wrap studio-main">
@@ -93,10 +93,10 @@ import { studio } from '../content/search';
         <section>
           <h2>Choose your editor</h2>
           <p>
-            Studio runs PdfCraft 0.23.2 for the web. On a phone or a low-memory device, try the{' '}
+            On a phone or a low-memory device, try the{' '}
             <a href="/tools/pdf-editor/">lighter PDF Editor</a>.
           </p>
-          <a href="/pdf-studio/engine-0.23.2-s3/licenses.txt">Credits and licenses</a>
+          <a href="/pdf-studio/engine-0.23.2-s4/licenses.txt">Credits and licenses</a>
         </section>
       </div>
     </main>
@@ -111,6 +111,15 @@ import { studio } from '../content/search';
       <a id="studio-download" download hidden>
         Download last save
       </a>
+      <details id="studio-files" hidden>
+        <summary>Recent downloads</summary>
+        <div id="studio-history">
+          <p>
+            If automatic downloads were blocked, save individual files here. Up to 20 recent files
+            are kept until you close Studio.
+          </p>
+        </div>
+      </details>
       <button id="studio-read" hidden>
         Find &amp; read aloud
       </button>
@@ -173,7 +182,7 @@ import { studio } from '../content/search';
         id="pdfcraft"
         data-host="page"
         tabindex="0"
-        aria-label="PdfCraft PDF editor"
+        aria-label="PDF Studio editor"
       ></canvas>
       <div id="studio-loading" hidden>
         <strong id="studio-stage" role="status">
@@ -307,6 +316,30 @@ import { studio } from '../content/search';
     overflow-wrap: anywhere;
     min-width: 0;
     color: var(--text);
+  }
+  #studio-files summary {
+    cursor: pointer;
+    padding: 0.5rem;
+  }
+  #studio-history {
+    position: absolute;
+    z-index: 4;
+    right: 1rem;
+    width: min(23rem, calc(100% - 2rem));
+    max-height: 55dvh;
+    overflow: auto;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 1rem;
+    border: 1px solid var(--frame);
+    border-radius: 0.65rem;
+    box-shadow: 0 0.6rem 2rem #0002;
+  }
+  #studio-history :global(a) {
+    display: block;
+    padding: 0.65rem 0;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
   }
   #quick {
     height: 100%;
