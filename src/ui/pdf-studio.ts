@@ -13,7 +13,7 @@ const error = element('studio-error');
 const full = element('studio-full');
 const drop = element('studio-drop');
 const more = element('studio-more');
-const path = '/pdf-studio/engine-0.23.2-s1/runtime.js';
+const path = '/pdf-studio/engine-0.23.2-s2/runtime.js';
 let dirty = false,
   ready = false,
   starting = false,
@@ -271,4 +271,13 @@ drop.ondrop = (e) => {
   if (files?.length === 1) void open(files[0]!);
   else error.textContent = 'Drop one PDF here. Open more tabs after launch.';
 };
+// Consume the shortcut once so Close returns to the file picker and Retry can restart.
+if (location.hash === '#launch') {
+  history.replaceState(history.state, '', location.pathname + location.search);
+  retry.onclick = () => {
+    location.hash = 'launch';
+    location.reload();
+  };
+  void launch();
+}
 export {};

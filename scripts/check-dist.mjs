@@ -276,10 +276,11 @@ for (const path of assets) {
       if (tag !== '<script type="application/ld+json">')
         assert.match(tag, / src="\/(?:theme\.js|_astro\/[\w.-]+\.js)"/);
     for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-      if (url.startsWith('/')) links.add(base + url);
+      const destination = url === '/pdf-studio/#launch' ? '/pdf-studio/' : url;
+      if (destination.startsWith('/')) links.add(base + destination);
       assert(
         (['#glint', '#flap'].includes(url) && html.includes('<path id="' + url.slice(1) + '"')) ||
-          canonicalPages.includes(base + url) ||
+          canonicalPages.includes(base + destination) ||
           (url.startsWith(base + '/') && canonicalPages.includes(url)) ||
           [
             '#main',
@@ -438,6 +439,11 @@ assert.deepEqual(grouped.sort(), tools);
 const headers = readFileSync('dist/_headers', 'utf8');
 for (const url of urls) assert(links.has(url), 'Unlinked page ' + url);
 assert(!/noindex|nofollow/i.test(headers));
+assert(
+  headers
+    .replaceAll('\r', '')
+    .includes('/' + studioPath + '*\n  Cache-Control: public, max-age=31536000, immutable'),
+);
 console.log(
   'Validated canonical URLs, sitemap, internal links and metadata for',
   urls.length,
