@@ -2,6 +2,7 @@ import { PDFDocument, PDFName } from 'pdf-lib';
 import { readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
+import { inflateSync } from 'node:zlib';
 import { unzipSync } from 'fflate';
 
 export async function studioChecks(page, origin, fit, accessibility) {
@@ -433,6 +434,8 @@ export async function quickStudioChecks(page, origin) {
   assert(!seen.some((v) => /pdf-studio-(write|marks|reader)|engine-/.test(v)));
   await page.click('[data-mark="text"]');
   await page.locator('#q-label').fill('Hello Studio');
+  const size = page.locator('#q-size');
+  await size.fill('12');
   const overlay = page.locator('#q-paper canvas+canvas');
   await overlay.click({ position: { x: 60, y: 100 } });
   await page.locator('#q-save:enabled').waitFor();
@@ -440,6 +443,23 @@ export async function quickStudioChecks(page, origin) {
   await page.click('#q-undo');
   assert(await page.locator('#q-save').isDisabled());
   await page.click('#q-redo');
+  const selection = page.locator('.text-selection');
+  const initial = (await selection.boundingBox()).width;
+  await page.click('#q-grow');
+  assert.equal(await size.inputValue(), '13');
+  await page.click('#q-shrink');
+  assert.equal(await size.inputValue(), '12');
+  await size.fill('24');
+  assert((await selection.boundingBox()).width > initial * 1.8);
+  await page.click('#q-undo');
+  assert.equal(await size.inputValue(), '12');
+  await page.click('#q-redo');
+  assert.equal(await size.inputValue(), '24');
+  await page.click('[data-mark="pen"]');
+  await page.click('[data-mark="text"]');
+  await overlay.click({ position: { x: 65, y: 98 } });
+  assert.equal(await size.inputValue(), '24');
+  await size.fill('18');
   await page.click('#q-next');
   await page.locator('#q-paper canvas[aria-label="Page 2 of 2"]').waitFor();
   await page.click('[data-mark="highlight"]');
@@ -459,6 +479,16 @@ export async function quickStudioChecks(page, origin) {
     ]);
     const out = await PDFDocument.load(readFileSync(await dl.path()));
     assert.equal(out.getPageCount(), count);
+    if (id === 'save') {
+      const streams = out
+        .getPage(0)
+        .node.Contents()
+        .asArray()
+        .map((ref) => inflateSync(out.context.lookup(ref).contents).toString())
+        .join(' ');
+      assert.match(streams, / 18 Tf/);
+      assert.equal(streams.match(/48656C6C6F2053747564696F/gi)?.length, 1);
+    }
     assert(out.getPage(count - 1).node.Contents());
   }
   assert(await page.locator('#quick-edit').isEnabled());

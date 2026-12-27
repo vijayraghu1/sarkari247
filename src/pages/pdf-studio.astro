@@ -167,14 +167,6 @@ import { studio } from '../content/search';
           <button data-mark="pen">Draw</button>
           <button data-mark="highlight">Highlight</button>
           <button data-mark="box">Rectangle</button>
-          <input
-            id="q-label"
-            hidden
-            maxlength="160"
-            placeholder="Type, then click the page"
-            aria-label="Text to place"
-            dir="auto"
-          />
           <button id="q-undo" disabled>
             Undo
           </button>
@@ -185,6 +177,34 @@ import { studio } from '../content/search';
             Save edited PDF
           </button>
           <span id="q-tip" role="status"></span>
+        </div>
+        <div id="q-text-tools" hidden role="group" aria-label="Text settings">
+          <input
+            id="q-label"
+            maxlength="160"
+            placeholder="Type, then click the page"
+            aria-label="Text to place"
+            dir="auto"
+          />
+
+          <div role="group" aria-label="Font size in points">
+            <button id="q-shrink" aria-label="Decrease font size">
+              −
+            </button>
+            <input
+              id="q-size"
+              type="number"
+              aria-label="Font size"
+              min="4"
+              max="240"
+              step="1"
+              value="16"
+            />
+            <span>pt</span>
+            <button id="q-grow" aria-label="Increase font size">
+              +
+            </button>
+          </div>
         </div>
         <div
           id="q-paper"
@@ -419,7 +439,47 @@ import { studio } from '../content/search';
     color: var(--text);
     max-width: 50ch;
   }
+  #q-text-tools,
+  #q-text-tools > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+  #q-text-tools {
+    padding: 0.4rem;
+    flex-wrap: wrap;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+  #q-text-tools :is(input, button) {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.35rem;
+    min-height: 2.25rem;
+    border-radius: 0.45rem;
+  }
+  #q-text-tools button {
+    min-width: 2.25rem;
+    font-size: 1.15rem;
+    color: var(--blue);
+  }
+  #q-text-tools button:disabled {
+    opacity: 0.4;
+  }
+  #q-size {
+    width: 4.4rem;
+    text-align: center;
+  }
+  #q-paper :global(.text-selection) {
+    position: absolute;
+    outline: 1px dashed var(--blue);
+    pointer-events: none;
+  }
   #q-label {
+    min-width: 6rem;
+    flex: 0 1 14rem;
     width: min(14rem, 80vw);
   }
   #q-paper :global(.paper-sheet) {
@@ -557,6 +617,9 @@ import { studio } from '../content/search';
     #q-actions > * {
       flex-shrink: 0;
       white-space: nowrap;
+    }
+    #q-text-tools #q-label {
+      flex: 1 1 7rem;
     }
     #q-tip {
       white-space: normal;

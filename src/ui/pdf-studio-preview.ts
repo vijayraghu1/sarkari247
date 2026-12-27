@@ -21,6 +21,7 @@ export function view(file: File, port: Worker, changed: (dirty: boolean, saved?:
   const controller = new AbortController();
   const parser = PDFWorker.create({ port });
   let marks: ReturnType<typeof import('./pdf-studio-marks').setup> | undefined;
+  let pageExtent = 1;
   let sheet: HTMLDivElement | undefined;
   function waiting() {
     clearTimeout(timer);
@@ -60,7 +61,7 @@ export function view(file: File, port: Worker, changed: (dirty: boolean, saved?:
               }
               if (!marks) {
                 marks = mod.setup(file, pdf.numPages, controller.signal, changed);
-                marks.mount(sheet, page - 1, rotation);
+                marks.mount(sheet, page - 1, rotation, pageExtent);
               }
             }
             marks.select(tool.dataset.mark!);
@@ -132,8 +133,9 @@ export function view(file: File, port: Worker, changed: (dirty: boolean, saved?:
           sheet.className = 'paper-sheet';
           sheet.style.width = canvas.style.width;
           sheet.append(canvas);
+          pageExtent = Math.max(p.view[2]! - p.view[0]!, p.view[3]! - p.view[1]!);
           paper.append(sheet);
-          marks?.mount(sheet, page - 1, rotation);
+          marks?.mount(sheet, page - 1, rotation, pageExtent);
           paper.scrollTo(0, 0);
           png.disabled = false;
           png.onclick = () => {

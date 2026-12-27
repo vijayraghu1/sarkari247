@@ -190,6 +190,8 @@ function fail(message: string) {
   if (initializing) retry.textContent = 'Reload and retry';
   loading.hidden = false;
   delete quick.dataset.loading;
+  if (!initializing && quick.querySelector('[data-mark=text][aria-pressed=true]'))
+    element('q-text-tools').hidden = false;
   if (!initializing && !element('quick-tools').hidden) element('q-actions').hidden = false;
   stage.textContent = 'PDF Studio could not start';
   progress.hidden = true;
@@ -243,6 +245,7 @@ async function launch() {
   workspace();
   edit.hidden = true;
   element('q-actions').hidden = true;
+  element('q-text-tools').hidden = true;
   quick.dataset.loading = 'true';
   loading.hidden = false;
   watch();
