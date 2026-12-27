@@ -56,27 +56,21 @@ export async function compile(progress) {
   const parts = new Map();
   async function download(i) {
     for (let attempt = 0; attempt < 3; attempt++) {
-      let timer;
       try {
         const suffix = attempt ? '?retry=' + attempt : '';
-        const part = await Promise.race([
-          import('./app-' + i + '.js' + suffix),
-          new Promise((_, reject) => {
-            timer = globalThis.setTimeout(() => reject(new Error('timeout')), 45000);
-          }),
-        ]);
+        // Dynamic imports cannot be cancelled individually. Let the page watchdog
+        // terminate a stalled worker instead of racing duplicate requests.
+        const part = await import('./app-' + i + '.js' + suffix);
         return decode(part.default);
       } catch {
         if (attempt === 2 || stopped) throw new Error('Download interrupted');
         progress(loaded, total, i + 1);
         await new Promise((resolve) => globalThis.setTimeout(resolve, 600 * (attempt + 1)));
-      } finally {
-        globalThis.clearTimeout(timer);
       }
     }
   }
   function fill() {
-    while (!stopped && active < 6 && next < count && next < cursor + 12) {
+    while (!stopped && active < 3 && next < count && next < cursor + 6) {
       const i = next++;
       active++;
       const result = download(i).then(

@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { engine } from '../vendor/studio/manifest.mjs';
 import { unzipSync } from 'fflate';
 
-export const studioPath = 'pdf-studio/engine-0.23.2-s5/';
+export const studioPath = 'pdf-studio/engine-0.23.2-s6/';
 const archive = 'pdfcraft-web-0.23.2.zip';
 const sha = 'b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb';
 const source = 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/' + archive;
@@ -48,7 +48,7 @@ const worker = 'pdfcraft-ocr-worker-d9a7ea5f70977e3a';
 const snippet = 'snippets/eframe-d31a8450ea12dfc1/inline0.js';
 const chunkSize = 8 * 1024 * 1024;
 const compressedSize = statSync(new URL('../vendor/studio/app.wasm.gz', import.meta.url)).size;
-const block = 512 * 1024;
+const block = 256 * 1024;
 const appCount = Math.ceil(compressedSize / block);
 export const studioParts = {
   app: engine.bytes,

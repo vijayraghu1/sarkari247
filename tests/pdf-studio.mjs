@@ -156,7 +156,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2-s5/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s6/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),

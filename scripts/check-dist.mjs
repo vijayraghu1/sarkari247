@@ -91,7 +91,7 @@ for (const [name, expected] of Object.entries(studioParts)) {
     assert(!/[^a-zA-Z0-9+/=]/.test(payload));
     if (name === 'app') {
       const block = Buffer.from(payload, 'base64');
-      assert(block.length <= 512 * 1024);
+      assert(block.length <= 256 * 1024);
       blocks.push(block);
       continue;
     }
