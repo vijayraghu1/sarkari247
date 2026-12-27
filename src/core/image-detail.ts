@@ -1,11 +1,54 @@
+import binary from '../../native/pixels/detail.wasm?url&inline';
+import { kernel, type PixelModule } from './pixel-kernel';
 import { ToolError } from './errors';
 import { fit, proportional, type Encoded, type Options, type Size } from './image';
+
+const detail = kernel<
+  PixelModule & { score(stride: number, length: number, skip: boolean): number }
+>(binary);
+const strip = 131072;
+export function acceleratedDetail(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number) {
+  const stride = width * 4;
+  if (
+    !Number.isInteger(width) ||
+    width < 1 ||
+    width > 1280 ||
+    a.length !== b.length ||
+    a.length % stride !== 0
+  )
+    return;
+  const wasm = detail();
+  if (!wasm) return;
+  const input = new Uint8Array(wasm.memory.buffer, wasm.input(), strip * 2);
+  const size = Math.floor(strip / stride) * stride;
+  let error = 0;
+  try {
+    for (let offset = 0; offset < a.length;) {
+      const end = Math.min(offset + size, a.length);
+      input.set(a.subarray(offset, end));
+      input.set(b.subarray(offset, end), strip);
+      // Overlap one row so the first vertical difference is counted exactly once.
+      error += wasm.score(stride, end - offset, offset !== 0);
+      if (end === a.length) break;
+      offset = end - stride;
+    }
+    return error;
+  } finally {
+    input.fill(0);
+  }
+}
 
 // Compare decoded pixels at a common viewing size. The extra difference between
 // neighbouring pixels penalises blurred strokes as well as false block edges.
 export function detailError(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number) {
   const stride = width * 4;
   if (!a.length || a.length !== b.length || a.length % stride !== 0) throw new ToolError('failed');
+  return (
+    (a.length >= 65536 ? acceleratedDetail(a, b, width) : undefined) ?? scalarDetail(a, b, width)
+  );
+}
+export function scalarDetail(a: Uint8ClampedArray, b: Uint8ClampedArray, width: number) {
+  const stride = width * 4;
   let error = 0;
   for (let i = 0; i < a.length; i++) {
     const d = a[i]! - b[i]!;

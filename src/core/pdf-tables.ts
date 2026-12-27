@@ -1,3 +1,5 @@
+import binary from '../../native/pixels/grid.wasm?url&inline';
+import { kernel, type PixelModule } from './pixel-kernel';
 import type { ScanWord } from './pdf-pages';
 import { parseGrid, tableRows } from './pdf-flow';
 
@@ -10,11 +12,56 @@ export type Detected = {
 };
 type Rule = { point: number; start: number; end: number };
 type Rect = { x: number; y: number; w: number; h: number; text: string };
-function rules(gray: Uint8Array, w: number, h: number, vertical: boolean) {
+const grid = kernel<
+  PixelModule & {
+    output(): number;
+    scan(w: number, h: number, vertical: boolean, min: number): number;
+  }
+>(binary);
+function minimumLength(w: number, h: number, vertical: boolean) {
+  return vertical ? Math.max(22, h * 0.011) : Math.max(30, w * 0.033);
+}
+export function acceleratedRules(gray: Uint8Array, w: number, h: number) {
+  if (
+    !Number.isInteger(w) ||
+    !Number.isInteger(h) ||
+    w < 5 ||
+    h < 5 ||
+    gray.length !== w * h ||
+    gray.length > 12000000
+  )
+    return;
+  const wasm = grid();
+  if (!wasm) return;
+  const pixels = new Uint8Array(wasm.memory.buffer, wasm.input(), gray.length);
+  const read = (vertical: boolean) => {
+    const n = wasm.scan(w, h, vertical, minimumLength(w, h, vertical));
+    const values = new Uint32Array(wasm.memory.buffer, wasm.output(), n * 3);
+    const found: Rule[] = [];
+    for (let i = 0; i < values.length; i += 3)
+      found.push({ point: values[i]!, start: values[i + 1]!, end: values[i + 2]! });
+    values.fill(0);
+    if (vertical) found.sort((a, b) => a.point - b.point || a.start - b.start);
+    return joinRules(found);
+  };
+  pixels.set(gray);
+  try {
+    return [read(false), read(true)] as const;
+  } finally {
+    pixels.fill(0);
+  }
+}
+function gridRules(gray: Uint8Array, w: number, h: number) {
+  return (
+    (gray.length >= 65536 ? acceleratedRules(gray, w, h) : undefined) ??
+    ([scalarRules(gray, w, h, false), scalarRules(gray, w, h, true)] as const)
+  );
+}
+export function scalarRules(gray: Uint8Array, w: number, h: number, vertical: boolean) {
   const found: Rule[] = [];
   const length = vertical ? h : w,
     count = vertical ? w : h;
-  const minimum = vertical ? Math.max(22, h * 0.011) : Math.max(30, w * 0.033);
+  const minimum = minimumLength(w, h, vertical);
   const stride = vertical ? w : 1,
     across = vertical ? 1 : w;
   for (let i = 2; i < count - 2; i++) {
@@ -34,6 +81,9 @@ function rules(gray: Uint8Array, w: number, h: number, vertical: boolean) {
       }
     }
   }
+  return joinRules(found);
+}
+function joinRules(found: Rule[]) {
   // A perpendicular border can interrupt the contrast at an intersection.
   const joined: Rule[] = [];
   for (const r of found) {
@@ -47,8 +97,7 @@ function rules(gray: Uint8Array, w: number, h: number, vertical: boolean) {
 // Only erase long rules on the temporary grayscale OCR input. The second pass
 // uses the intact original page to locate cell boundaries.
 export function removeGrid(gray: Uint8Array, w: number, h: number) {
-  const rows = rules(gray, w, h, false),
-    cols = rules(gray, w, h, true);
+  const [rows, cols] = gridRules(gray, w, h);
   for (const r of rows)
     if (r.end - r.start > w * 0.1)
       for (let y = r.point - 2; y <= r.point + 2; y++)
@@ -298,7 +347,7 @@ export function detectTables(words: ScanWord[], gray: Uint8Array, width: number,
     w: p.w * width,
     h: p.h * height,
   }));
-  const grids = ruled(boxes, rules(gray, width, height, false), rules(gray, width, height, true));
+  const grids = ruled(boxes, ...gridRules(gray, width, height));
   return grids.length ? grids : unruled(parts, width, height);
 }
 

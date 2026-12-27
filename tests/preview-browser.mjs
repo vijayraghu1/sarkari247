@@ -96,6 +96,13 @@ try {
   const urls = [...readFileSync('dist/sitemap.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(
     (m) => m[1],
   );
+  await page.goto(origin + '/');
+  const eager = await page.evaluate(() =>
+    globalThis.performance
+      .getEntriesByType('resource')
+      .some((r) => /image\.worker-|pdf-(colors|tables)\./.test(r.name)),
+  );
+  assert.equal(eager, false, 'Pixel processing should only load when requested');
   await journeys(page, origin, fit);
   await fontChecks(page, origin, fit);
   await studioChecks(page, origin, fit, accessibility);

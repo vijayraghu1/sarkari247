@@ -13,6 +13,7 @@
     "css-what@^7.0.0": "8.1.0"
   },
   "scripts": {
+    "build:pixels": "node scripts/build-pixels.mjs",
     "dev": "astro dev --host 127.0.0.1",
     "preview": "astro preview --host 127.0.0.1",
     "check": "astro check",

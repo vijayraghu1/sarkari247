@@ -411,6 +411,10 @@ for (const path of assets) {
     console.log('On-demand resizer controls (gzip)', bytes);
   } else if (/^_astro\/image-sample\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 1200, 'On-demand sample generator exceeds 1.2 KB');
+  } else if (/^_astro\/image\.worker-[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length <= 5200, 'On-demand image worker exceeds 5.2 KB');
+  } else if (/^_astro\/pdf-colors\.[\w-]+\.js$/.test(path)) {
+    assert(gzipSync(data).length <= 2000, 'On-demand PDF color conversion exceeds 2 KB');
   } else if (path.includes('decode.worker-')) {
     assert(data.byteLength < 25000000);
     console.log('On-demand image decoder (gzip)', gzipSync(data).byteLength);

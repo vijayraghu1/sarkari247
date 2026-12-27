@@ -60,7 +60,12 @@ body:has(#pages-desk:not(.reading) #dc[open]) :is(.mast, .bottom, footer, #guide
   margin: 0;
   width: auto;
 }
-#dc strong,
+#dc-title {
+  font-size: 1rem;
+  margin: 0;
+  flex: 1;
+}
+#dc :is(strong, #dc-title),
 #dc-note {
   flex: 1;
   min-width: 10rem;
@@ -303,7 +308,7 @@ body:has(#pages-desk:not(.reading) #dc[open]) :is(.mast, .bottom, footer, #guide
     padding: 6px;
     font-size: 13px;
   }
-  #dc strong,
+  #dc :is(strong, #dc-title),
   #dc-note {
     font-size: 13px;
     min-width: 6rem;

@@ -1,3 +1,4 @@
+import { copyBgra } from '../core/pdf-colors';
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url&inline';
 import { openStatic } from '../core/pdf-edit';
@@ -245,14 +246,10 @@ async function run(r: WrappedPdfiumModule, job: ObjectTask): Promise<ObjectResul
         ctx.drawImage(bitmap, 0, 0);
         bitmap.close();
         const pixels = ctx.getImageData(0, 0, width, height).data;
-        for (let i = 0; i < pixels.length; i += 4) {
-          const red = pixels[i]!;
-          pixels[i] = pixels[i + 2]!;
-          pixels[i + 2] = red;
-        }
         const native = r.FPDFBitmap_Create(width, height, 1);
         required(native);
-        m.HEAPU8.set(pixels, r.FPDFBitmap_GetBuffer(native));
+        const offset = r.FPDFBitmap_GetBuffer(native);
+        copyBgra(pixels, m.HEAPU8.subarray(offset, offset + pixels.length));
         obj = r.FPDFPageObj_NewImageObj(doc);
         required(obj);
         required(r.FPDFImageObj_SetBitmap(0, 0, obj, native));

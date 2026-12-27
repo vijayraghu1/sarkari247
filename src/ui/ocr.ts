@@ -1,3 +1,4 @@
+import { grayscale } from '../core/pdf-colors';
 import type { Sheet, ScanWord } from '../core/pdf-pages';
 import { renderPdf } from './pdf-render';
 export function reviewMessage(uncertain: number[], selected: number[]) {
@@ -89,9 +90,7 @@ export async function recognize(
       async (canvas, i, _w, _h, existing) => {
         const { width, height } = canvas;
         const rgba = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
-        const pixels = new Uint8Array(width * height);
-        for (let j = 0; j < pixels.length; j++)
-          pixels[j] = (77 * rgba[j * 4]! + 150 * rgba[j * 4 + 1]! + 29 * rgba[j * 4 + 2]!) >> 8;
+        const pixels = grayscale(rgba, 'ocr');
 
         if (table) (await import('../core/pdf-tables')).removeGrid(pixels, width, height);
         const primary = await ask({ pixels, width, height }, [pixels.buffer]);

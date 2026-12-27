@@ -1,3 +1,4 @@
+import { grayscale } from '../core/pdf-colors';
 import { paginate, parseGrid, type Grid, type Section, type Layout } from '../core/pdf-flow';
 import type { Alignment } from '../core/pdf-paragraph';
 import type { ComposeResult, Widget } from '../core/pdf-compose';
@@ -8,7 +9,7 @@ import { localFonts, glyphs } from './pdf-languages';
 import { fileSize } from './logic';
 
 const template = `
-<header><strong id="dc-title">Document editor</strong>
+<header><h2 id="dc-title">Document editor</h2>
 <button id="dc-undo">Undo</button><button id="dc-redo">Redo</button>
 <button id="dc-close" aria-label="Close document editor">Close</button></header>
 <div class="dc-main">
@@ -892,9 +893,7 @@ export async function composeDialog(
           async (canvas, i, _w, _h, words) => {
             const { width, height } = canvas;
             const raw = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
-            const gray = new Uint8Array(width * height);
-            for (let p = 0; p < gray.length; p++)
-              gray[p] = (raw[4 * p]! + raw[4 * p + 1]! + raw[4 * p + 2]!) / 3;
+            const gray = grayscale(raw, 'table');
             for (const t of detectTables(scans?.[i] ?? words, gray, width, height)) {
               tables.push(t);
               names.push(
