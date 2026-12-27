@@ -15,6 +15,12 @@ export async function studioChecks(page, origin, fit, accessibility) {
     const shortcut = page.locator('.studio-shortcut');
     assert.equal(await shortcut.getAttribute('href'), '/pdf-studio/#launch');
     assert((await shortcut.boundingBox()).height >= 44);
+    await shortcut.click();
+    await page.locator('#q-pick').waitFor();
+    await fit();
+    assert.equal(assets.length, 0);
+    await page.locator('#studio-close').click();
+    await page.locator('#studio-open').waitFor();
     assert.equal(assets.length, 0);
     await page.goto(origin + '/pdf-studio/');
     await fit();
@@ -32,6 +38,30 @@ export async function studioChecks(page, origin, fit, accessibility) {
     pdf.addPage([500, 600]).drawText('Sarkari247 test', { x: 40, y: 380 });
     const buffer = Buffer.from(await pdf.save());
     await upload.setInputFiles({ name: 'demo.pdf', mimeType: 'application/pdf', buffer });
+    const preview = page.locator('#q-paper canvas');
+    await preview.waitFor();
+    const width = (await preview.boundingBox()).width;
+    await page.locator('#q-plus').click();
+    await page.waitForFunction(
+      (w) => globalThis.document.querySelector('#q-paper canvas')?.clientWidth > w,
+      width,
+    );
+    await page.locator('#q-turn').click();
+    await page.waitForFunction(() => {
+      const c = globalThis.document.querySelector('#q-paper canvas');
+      return c && c.width > c.height;
+    });
+    const [png] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#q-png').click(),
+    ]);
+    assert.equal(png.suggestedFilename(), 'demo-page-1.png');
+    await page.locator('#studio-read').click();
+    await page.locator('#sr-query').fill('Sarkari247');
+    await page.locator('#sr-text mark').first().waitFor({ timeout: 30000 });
+    await page.locator('#sr-close').click();
+    assert.equal(assets.length, 0);
+    await page.locator('#quick-edit').click();
     await page.locator('#studio-more').waitFor({ timeout: 90000 });
     assert(assets.some((url) => url.endsWith('app-17.js')));
     assert(!assets.some((url) => /recognition|detection|ocr-/.test(url)));
@@ -160,6 +190,11 @@ export async function nativeStudioChecks(page, origin) {
     mimeType: 'application/pdf',
     buffer: Buffer.from(await pdf.save()),
   });
+  await page.locator('#q-paper canvas').waitFor();
+  await page.locator('#q-next').click();
+  await page.locator('#q-paper canvas[aria-label="Page 2 of 6"]').waitFor();
+  await page.locator('#q-prev').click();
+  await page.locator('#quick-edit').click();
   await page.locator('#studio-more').waitFor({ timeout: 90000 });
   await page.waitForTimeout(1800);
   const call = async (name, ...args) => {

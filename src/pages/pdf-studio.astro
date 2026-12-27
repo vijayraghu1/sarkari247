@@ -28,11 +28,11 @@ import { studio } from '../content/search';
             <button class="primary" id="studio-open">
               <Icon name="upload" /> Open PDF
             </button>
-            <button id="studio-launch">Launch without a file</button>
+            <button id="studio-launch">Open full editor</button>
           </div>
           <p class="fine">
-            Or drop a PDF here. The first launch loads about 55 MB of app files. A desktop or laptop
-            works best.
+            Or drop a PDF here for a quick view. Find, read aloud and highlight without starting the
+            full editor. Advanced editing loads about 55 MB on first use.
           </p>
           <input type="file" id="studio-picker" accept="application/pdf,.pdf" hidden />
           <p role="alert" id="studio-error"></p>
@@ -106,6 +106,8 @@ import { studio } from '../content/search';
     <div id="studio-bar">
       <strong>PDF Studio</strong>
       <span id="studio-status" role="status"></span>
+      <button id="quick-open">Open PDF</button>
+      <button id="quick-edit">Full editor</button>
       <a id="studio-download" download hidden>
         Download last save
       </a>
@@ -121,6 +123,33 @@ import { studio } from '../content/search';
       <button id="studio-close">Close</button>
     </div>
     <div class="studio-frame">
+      <section id="quick" aria-label="Quick view">
+        <div id="quick-tools" hidden>
+          <button id="q-prev">Previous</button>
+          <input type="number" id="q-page" aria-label="Page number" min="1" />
+          <span id="q-count"></span>
+          <button id="q-next">Next</button>
+          <button id="q-minus" aria-label="Zoom out">
+            −
+          </button>
+          <button id="q-fit">Fit width</button>
+          <button id="q-plus" aria-label="Zoom in">
+            +
+          </button>
+          <button id="q-turn">Rotate view</button>
+          <button id="q-png">Save view as PNG</button>
+        </div>
+        <div id="q-paper" tabindex="0" aria-label="PDF preview" role="region">
+          <div id="q-empty">
+            <h2>Open a PDF</h2>
+            <p>Drop a file here or choose one from your device.</p>
+            <button class="primary" id="q-pick">
+              Choose PDF
+            </button>
+            <p>For editing, forms and OCR, choose Full editor (about 55 MB on first use).</p>
+          </div>
+        </div>
+      </section>
       <section id="studio-reader" hidden aria-label="Read saved PDF">
         <div>
           <button id="sr-close">Back to editor</button>
@@ -139,8 +168,14 @@ import { studio } from '../content/search';
         <p id="sr-info" role="status"></p>
         <article id="sr-text"></article>
       </section>
-      <canvas id="pdfcraft" data-host="page" tabindex="0" aria-label="PdfCraft PDF editor"></canvas>
-      <div id="studio-loading">
+      <canvas
+        hidden
+        id="pdfcraft"
+        data-host="page"
+        tabindex="0"
+        aria-label="PdfCraft PDF editor"
+      ></canvas>
+      <div id="studio-loading" hidden>
         <strong id="studio-stage" role="status">
           Starting PDF Studio…
         </strong>
@@ -269,7 +304,65 @@ import { studio } from '../content/search';
   }
   #studio-status {
     flex: 1;
+    overflow-wrap: anywhere;
+    min-width: 0;
     color: var(--text);
+  }
+  #quick {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--soft);
+  }
+  #quick-tools {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--paper);
+    padding: 0.4rem;
+    font-size: 0.86rem;
+  }
+  #quick-tools :is(button, input),
+  #q-pick {
+    border: 1px solid var(--line);
+    border-radius: 0.45rem;
+    padding: 0.45rem 0.65rem;
+  }
+  #quick-tools :is(button, input) {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #quick-tools button:disabled {
+    opacity: 0.5;
+  }
+  #quick-tools button:enabled:hover {
+    border-color: var(--blue);
+  }
+  #q-page {
+    width: 5rem;
+  }
+  #q-paper {
+    scrollbar-gutter: stable both-edges;
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  #q-paper :global(canvas) {
+    display: block;
+    margin: 10px auto;
+    max-width: none;
+    box-shadow: 0 1px 6px #0002;
+  }
+  #q-empty {
+    text-align: center;
+    padding: clamp(1rem, 12vh, 8rem) 1rem;
+    line-height: 1.6;
+  }
+  #q-empty p {
+    margin: 1rem auto;
+    max-width: 42ch;
   }
   #studio-bar button {
     border-radius: 0.5rem;

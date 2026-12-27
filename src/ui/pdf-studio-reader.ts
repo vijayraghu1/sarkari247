@@ -264,7 +264,7 @@ export function show(files: Map<string, File>) {
     reader.hidden = true;
     body.replaceChildren();
     pages = [];
-    el('pdfcraft').focus();
+    el(el('quick').hidden ? 'pdfcraft' : 'q-paper').focus();
   };
   select.onchange = () => void load();
   query.value = '';

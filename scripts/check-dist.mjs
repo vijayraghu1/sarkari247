@@ -342,7 +342,7 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
-  } else if (/^_astro\/pdf-studio(?:-reader)?\.[\w.-]+\.js$/.test(path)) {
+  } else if (/^_astro\/pdf-studio(?:-reader|-preview)?\.[\w.-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 6000);
   } else if (/^_astro\/pdf-field-js\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 60000, 'On-demand XFA script parser exceeds 60 KB');

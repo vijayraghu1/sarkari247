@@ -13,6 +13,39 @@ const error = element('studio-error');
 const full = element('studio-full');
 const drop = element('studio-drop');
 const more = element('studio-more');
+const quick = element('quick');
+const edit = element<HTMLButtonElement>('quick-edit');
+const choose = element<HTMLButtonElement>('quick-open');
+let current: File | undefined;
+let dispose = () => {};
+function workspace() {
+  start.hidden = true;
+  app.hidden = false;
+  full.hidden = !document.fullscreenEnabled;
+  window.scrollTo(0, 0);
+}
+async function preview(file: File) {
+  workspace();
+  if (!element('studio-reader').hidden) element('sr-close').click();
+  dispose();
+  current = file;
+  snapshots.clear();
+  remember(file);
+  status.textContent = 'Opening ' + file.name + '…';
+  edit.textContent = 'Edit PDF';
+  edit.title = 'Open this PDF in the full editor (about 55 MB on first use)';
+  element('sr-close').textContent = 'Back to preview';
+  element('q-empty').hidden = true;
+  try {
+    const viewer = await import('./pdf-studio-preview');
+    if (!starting && current === file) dispose = viewer.view(file);
+  } catch {
+    if (!starting && current === file)
+      status.textContent = 'Preview unavailable. Reopen the file or try Edit PDF.';
+  }
+}
+edit.onclick = () => void launch(current);
+choose.onclick = element('q-pick').onclick = () => picker.click();
 const path = '/pdf-studio/engine-0.23.2-s2/runtime.js';
 let dirty = false,
   ready = false,
@@ -53,7 +86,7 @@ function remember(file: File) {
 read.onclick = async () => {
   try {
     const reader = await import('./pdf-studio-reader');
-    reader.show(snapshots);
+    if (ready || !starting) reader.show(snapshots);
   } catch {
     status.textContent = 'Reader unavailable. Check the connection and retry.';
   }
@@ -61,15 +94,16 @@ read.onclick = async () => {
 window.addEventListener(
   'keydown',
   (event) => {
-    if (!ready || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if ((!ready && !current) || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
+      return;
     const key = event.key.toLowerCase();
     if (
       key === 'f' &&
       !read.hidden &&
-      (document.activeElement === canvas || !element('studio-reader').hidden)
+      (current || document.activeElement === canvas || !element('studio-reader').hidden)
     ) {
       event.preventDefault();
-      if (!element('studio-reader').hidden) {
+      if (current || !element('studio-reader').hidden) {
         event.stopImmediatePropagation();
         read.click();
       }
@@ -98,7 +132,7 @@ async function open(file: File) {
   if (opening || failed || (starting && !ready)) return;
   opening = true;
   try {
-    const target = ready ? status : error;
+    const target = app.hidden ? error : status;
     target.textContent = '';
     if (!file.size || file.size > 512 * 1024 * 1024) {
       target.textContent = 'Choose a nonempty PDF up to 512 MiB.';
@@ -109,12 +143,13 @@ async function open(file: File) {
       target.textContent = 'This file has no PDF header. Choose another PDF.';
       return;
     }
+    if (starting && !ready) return;
     if (ready) {
       handoff(file.name, await file.arrayBuffer());
       remember(file);
-    } else void launch(file);
+    } else void preview(file);
   } catch {
-    (ready ? status : error).textContent =
+    (app.hidden ? error : status).textContent =
       'Could not read this file. Select a local copy and try again.';
   } finally {
     opening = false;
@@ -123,6 +158,14 @@ async function open(file: File) {
 async function launch(file?: File) {
   if (starting) return;
   starting = true;
+  canvas.hidden = false;
+  if (!element('studio-reader').hidden) element('sr-close').click();
+  dispose();
+  current = undefined;
+  quick.hidden = choose.hidden = edit.hidden = read.hidden = true;
+  status.textContent = '';
+  loading.hidden = false;
+  element('sr-close').textContent = 'Back to editor';
   pending = file;
   start.hidden = true;
   app.hidden = false;
@@ -244,7 +287,7 @@ full.onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await app.requestFullscreen();
-    canvas.focus();
+    (ready ? canvas : element('q-paper')).focus();
   } catch {
     status.textContent = 'Full screen unavailable.';
   }
@@ -271,13 +314,17 @@ drop.ondrop = (e) => {
   if (files?.length === 1) void open(files[0]!);
   else error.textContent = 'Drop one PDF here. Open more tabs after launch.';
 };
-// Consume the shortcut once so Close returns to the file picker and Retry can restart.
+quick.ondragover = (event) => event.preventDefault();
+quick.ondrop = (event) => {
+  event.preventDefault();
+  const files = event.dataTransfer?.files;
+  if (files?.length === 1) void open(files[0]!);
+  else status.textContent = 'Drop one PDF at a time.';
+};
+// Enter the lightweight workspace without fetching the editing engine.
 if (location.hash === '#launch') {
   history.replaceState(history.state, '', location.pathname + location.search);
-  retry.onclick = () => {
-    location.hash = 'launch';
-    location.reload();
-  };
-  void launch();
+  workspace();
+  element('q-pick').focus();
 }
 export {};
