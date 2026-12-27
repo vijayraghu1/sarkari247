@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { engine } from '../vendor/studio/manifest.mjs';
 import { unzipSync } from 'fflate';
 
-export const studioPath = 'pdf-studio/engine-0.23.2-s6/';
+export const studioPath = 'pdf-studio/engine-0.23.2-s7/';
 const archive = 'pdfcraft-web-0.23.2.zip';
 const sha = 'b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb';
 const source = 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/' + archive;
@@ -115,18 +115,24 @@ export async function buildStudio(dir) {
   )
     throw new Error('Review PdfCraft browser bindings');
   await emit('app.js', "import {localModel,settings,printSheets} from './host.js';\n" + glue);
+  // Cut the verified compressed stream into equally sized network requests.
+  const packed = await readFile(new URL('../vendor/studio/app.wasm.gz', import.meta.url));
+  if (createHash('sha256').update(packed).digest('hex') !== engine.wasm)
+    throw new Error('app.wasm');
+  const hashes = Array.from({ length: appCount }, (_, i) =>
+    createHash('sha256')
+      .update(packed.subarray(i * block, (i + 1) * block))
+      .digest('hex'),
+  );
   for (const name of runtimeFiles) {
     await emit(
       name + '.js',
       (await readFile(new URL('./pdfcraft-' + name + '.mjs', import.meta.url), 'utf8'))
         .replace('APP_CHUNKS', String(appCount))
-        .replace('APP_BYTES', String(compressedSize)),
+        .replace('APP_BYTES', String(compressedSize))
+        .replace('BLOCK_HASHES', hashes.join(',')),
     );
   }
-  // Cut the verified compressed stream into equally sized network requests.
-  const packed = await readFile(new URL('../vendor/studio/app.wasm.gz', import.meta.url));
-  if (createHash('sha256').update(packed).digest('hex') !== engine.wasm)
-    throw new Error('app.wasm');
   for (let i = 0; i < appCount; i++) {
     await emit(
       'app-' + i + '.js',

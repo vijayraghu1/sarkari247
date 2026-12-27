@@ -7,7 +7,7 @@ import { studio } from '../content/search';
 ---
 
 <Site page={studio}>
-  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s6/worker.js" />
+  <meta slot="head" name="pdfcraft-ocr-worker" content="/pdf-studio/engine-0.23.2-s7/worker.js" />
   <div id="studio-start">
     <GuideHeader />
     <main class="wrap studio-main">
@@ -32,7 +32,8 @@ import { studio } from '../content/search';
           </div>
           <p class="fine">
             Or drop a PDF here for a quick view. Find, read aloud and highlight without starting the
-            full editor. Advanced editing loads about 55 MB on first use.
+            full editor. Advanced editing loads up to 55 MB on first use. Your browser can cache the
+            editor code for faster reopening.
           </p>
           <input type="file" id="studio-picker" accept="application/pdf,.pdf" hidden />
           <p role="alert" id="studio-error"></p>
@@ -96,7 +97,7 @@ import { studio } from '../content/search';
             On a phone or a low-memory device, try the{' '}
             <a href="/tools/pdf-editor/">lighter PDF Editor</a>.
           </p>
-          <a href="/pdf-studio/engine-0.23.2-s6/licenses.txt">Credits and licenses</a>
+          <a href="/pdf-studio/engine-0.23.2-s7/licenses.txt">Credits and licenses</a>
         </section>
       </div>
     </main>

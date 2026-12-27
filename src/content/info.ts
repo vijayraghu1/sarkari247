@@ -42,7 +42,7 @@ export const infoPages: (Page & { sections: string[][] })[] = [
       ],
       [
         'PDF Studio',
-        'PDF Studio runs in your browser. It keeps its preferences in memory for this page only. Closing Studio clears its open files and the link to the last save. Files you downloaded remain on your device. Studio runs separately from the optional offline packs and shared session controls.',
+        'PDF Studio runs in your browser. It can cache about 41 MB of public editor code for faster startup. Clear site data to remove this cache. It contains no documents or edits. It keeps its preferences in memory for this page only. Closing Studio clears its open files and the link to the last save. Files you downloaded remain on your device. Studio runs separately from the optional offline packs and shared session controls.',
       ],
       [
         'Downloads and clipboard',

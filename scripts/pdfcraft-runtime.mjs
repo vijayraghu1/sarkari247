@@ -54,14 +54,54 @@ export async function compile(progress) {
     active = 0,
     stopped = false;
   const parts = new Map();
+  // Only static compressed engine bytes enter this cache. Reuse slots across
+  // releases, checking each block against the current build before compilation.
+  const hashes = 'BLOCK_HASHES'.split(',');
+  let cache;
+  if (globalThis.crypto?.subtle) {
+    try {
+      cache = await globalThis.caches.open('studio-engine-v1');
+    } catch {
+      /* Storage disabled */
+    }
+  }
+  async function verified(i, bytes) {
+    if (bytes.length > 256 * 1024) return false;
+    const hash = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return (
+      Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('') ===
+      hashes[i]
+    );
+  }
   async function download(i) {
+    const key = new globalThis.URL('/pdf-studio/cache/block-' + i, import.meta.url).href;
+    if (cache) {
+      try {
+        const response = await cache.match(key);
+        if (response) {
+          const saved = new Uint8Array(await response.arrayBuffer());
+          if (await verified(i, saved)) return saved;
+        }
+      } catch {
+        cache = undefined;
+      }
+    }
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const suffix = attempt ? '?retry=' + attempt : '';
         // Dynamic imports cannot be cancelled individually. Let the page watchdog
         // terminate a stalled worker instead of racing duplicate requests.
         const part = await import('./app-' + i + '.js' + suffix);
-        return decode(part.default);
+        const bytes = decode(part.default);
+        if (cache) {
+          if (!(await verified(i, bytes))) throw new Error('Invalid editor file');
+          try {
+            await cache.put(key, new globalThis.Response(bytes));
+          } catch {
+            cache = undefined;
+          }
+        }
+        return bytes;
       } catch {
         if (attempt === 2 || stopped) throw new Error('Download interrupted');
         progress(loaded, total, i + 1);

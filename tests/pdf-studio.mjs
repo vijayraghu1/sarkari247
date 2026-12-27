@@ -63,6 +63,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
     await page.locator('#sr-close').click();
     assert.equal(assets.length, 0);
     const part = /\/pdf-studio\/engine-[^/]+\/app-1\.js(?:\?retry=\d+)?$/;
+    await page.evaluate(() => globalThis.caches.delete('studio-engine-v1'));
     let attempts = 0;
     await page.context().route(part, (route) => {
       if (++attempts === 1) return route.abort();
@@ -156,7 +157,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2-s6/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s7/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),
