@@ -32,16 +32,32 @@ async function preview(file: File) {
   snapshots.clear();
   remember(file);
   status.textContent = 'Opening ' + file.name + '…';
-  edit.textContent = 'Edit PDF';
+  edit.textContent = 'Advanced editor';
   edit.title = 'Open this PDF in the full editor (about 55 MB on first use)';
   element('sr-close').textContent = 'Back to preview';
   element('q-empty').hidden = true;
+  let port: Worker | undefined;
   try {
+    // Fetch the parser in parallel with the viewer only after a file is selected.
+    port = new Worker(element('q-paper').dataset.parser!, { type: 'module' });
     const viewer = await import('./pdf-studio-preview');
-    if (!ready && current === file) dispose = viewer.view(file);
+    if (!initializing && current === file)
+      dispose = viewer.view(file, port, (changed, saved) => {
+        dirty = changed;
+        if (saved) {
+          current = saved;
+          snapshots.clear();
+          remember(saved);
+        }
+        edit.disabled = changed;
+        choose.disabled = changed;
+        (read as HTMLButtonElement).disabled = changed;
+      });
+    else port.terminate();
   } catch {
+    port?.terminate();
     if (!ready && current === file)
-      status.textContent = 'Preview unavailable. Reopen the file or try Edit PDF.';
+      status.textContent = 'Preview unavailable. Reopen the file or try Advanced editor.';
   }
 }
 edit.onclick = () => void launch();
@@ -144,6 +160,11 @@ window.addEventListener(
     if ((!ready && !current) || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
       return;
     const key = event.key.toLowerCase();
+    if (key === 's' && current && dirty) {
+      event.preventDefault();
+      element('q-save').click();
+      return;
+    }
     if (
       key === 'f' &&
       !read.hidden &&
@@ -168,6 +189,8 @@ function fail(message: string) {
   request?.abort();
   if (initializing) retry.textContent = 'Reload and retry';
   loading.hidden = false;
+  delete quick.dataset.loading;
+  if (!initializing && !element('quick-tools').hidden) element('q-actions').hidden = false;
   stage.textContent = 'PDF Studio could not start';
   progress.hidden = true;
   hint.textContent = message;
@@ -177,6 +200,10 @@ function handoff(name: string, bytes: ArrayBuffer) {
   canvas.focus();
 }
 async function open(file: File) {
+  if (!ready && dirty) {
+    status.textContent = 'Save or undo your edits first.';
+    return;
+  }
   if (opening || (initializing && !ready)) return;
   opening = true;
   try {
@@ -208,13 +235,15 @@ async function open(file: File) {
   }
 }
 async function launch() {
-  if (starting) return;
+  if (starting || dirty) return;
   starting = true;
   failed = false;
   const work = new AbortController();
   request = work;
   workspace();
   edit.hidden = true;
+  element('q-actions').hidden = true;
+  quick.dataset.loading = 'true';
   loading.hidden = false;
   watch();
   try {
@@ -372,7 +401,10 @@ picker.onchange = () => {
   picker.value = '';
   if (file) void open(file);
 };
-element('studio-launch').onclick = () => void launch();
+element('studio-launch').onclick = () => {
+  workspace();
+  element('q-pick').focus();
+};
 drop.ondragover = (e) => {
   e.preventDefault();
   drop.classList.add('drag');

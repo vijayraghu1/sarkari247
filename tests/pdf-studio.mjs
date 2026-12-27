@@ -409,3 +409,60 @@ export async function nativeStudioChecks(page, origin, audit = false) {
   await pause(1300);
   await page.screenshot({ path: 'test-results/recognize-native.png' });
 }
+export async function quickStudioChecks(page, origin) {
+  const seen = [];
+  const collect = (req) => seen.push(req.url());
+  page.on('request', collect);
+  await page.goto(origin + '/pdf-studio/');
+  await page.locator('#studio-launch').click();
+  await page.locator('#q-pick').waitFor();
+  assert(
+    !seen.some((v) =>
+      /pdf\.worker.*mjs|pdf\.[\w-]+\.js|pdf-studio-(preview|write|marks|reader)|engine-/.test(v),
+    ),
+  );
+  const doc = await PDFDocument.create();
+  doc.addPage([500, 600]).drawText('Example');
+  doc.addPage([500, 600]);
+  await page.locator('#studio-picker').setInputFiles({
+    name: 'quick.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await doc.save()),
+  });
+  await page.locator('#q-paper canvas').waitFor();
+  assert(!seen.some((v) => /pdf-studio-(write|marks|reader)|engine-/.test(v)));
+  await page.click('[data-mark="text"]');
+  await page.locator('#q-label').fill('Hello Studio');
+  const overlay = page.locator('#q-paper canvas+canvas');
+  await overlay.click({ position: { x: 60, y: 100 } });
+  await page.locator('#q-save:enabled').waitFor();
+  assert(await page.locator('#quick-edit').isDisabled());
+  await page.click('#q-undo');
+  assert(await page.locator('#q-save').isDisabled());
+  await page.click('#q-redo');
+  await page.click('#q-next');
+  await page.locator('#q-paper canvas[aria-label="Page 2 of 2"]').waitFor();
+  await page.click('[data-mark="highlight"]');
+  const box = await overlay.boundingBox();
+  await page.mouse.move(box.x + 20, box.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 180, box.y + 85, { steps: 5 });
+  await page.mouse.up();
+  assert(!seen.some((v) => /pdf-studio-write|engine-/.test(v)));
+  for (const [id, count] of [
+    ['save', 2],
+    ['extract', 1],
+  ]) {
+    const [dl] = await Promise.all([
+      page.waitForEvent('download', { timeout: 12000 }),
+      page.click('#q-' + id),
+    ]);
+    const out = await PDFDocument.load(readFileSync(await dl.path()));
+    assert.equal(out.getPageCount(), count);
+    assert(out.getPage(count - 1).node.Contents());
+  }
+  assert(await page.locator('#quick-edit').isEnabled());
+  assert(!seen.some((v) => /engine-|pdf-studio-reader/.test(v)));
+
+  page.off('request', collect);
+}

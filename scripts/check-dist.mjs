@@ -356,7 +356,11 @@ for (const path of assets) {
   ) {
     assert(data.length < 3000000);
     console.log('PDF on demand', path, data.length);
-  } else if (/^_astro\/pdf-studio(?:-reader|-preview)?\.[\w.-]+\.js$/.test(path)) {
+  } else if (/^_astro\/pdf\.[\w-]+\.js$/.test(path)) {
+    // Shared PDF.js parser, only imported by the on-demand viewer and reader.
+    assert(!readFileSync('dist/pdf-studio/index.html', 'utf8').includes('/' + path));
+    assert(gzipSync(data).length < 150000);
+  } else if (/^_astro\/pdf-studio(?:-reader|-preview|-marks|-write)?\.[\w.-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 6000);
   } else if (/^_astro\/pdf-field-js\.[\w-]+\.js$/.test(path)) {
     assert(gzipSync(data).length < 60000, 'On-demand XFA script parser exceeds 60 KB');

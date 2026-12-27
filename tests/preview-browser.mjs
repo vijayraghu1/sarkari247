@@ -38,7 +38,7 @@ import { correctionChecks } from './pdf-corrections.mjs';
 import { moveChecks } from './move-marks.mjs';
 import { pdfChecks, sheetChecks } from './photo-pdf.mjs';
 import { ageChecks } from './age.mjs';
-import { nativeStudioChecks, studioChecks } from './pdf-studio.mjs';
+import { nativeStudioChecks, studioChecks, quickStudioChecks } from './pdf-studio.mjs';
 
 // Fulfil every request locally and apply the static headers to the test preview.
 const origin = 'https://preview.invalid';
@@ -105,6 +105,7 @@ try {
   assert.equal(eager, false, 'Pixel processing should only load when requested');
   await journeys(page, origin, fit);
   await fontChecks(page, origin, fit);
+  await quickStudioChecks(page, origin);
   await studioChecks(page, origin, fit, accessibility);
   if (argv.includes('--chrome')) {
     await nativeStudioChecks(page, origin);

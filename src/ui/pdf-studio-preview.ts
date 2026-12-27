@@ -1,7 +1,6 @@
-import { getDocument, GlobalWorkerOptions, type RenderTask } from 'pdfjs-dist';
-import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument, PDFWorker, type RenderTask } from 'pdfjs-dist';
 
-export function view(file: File) {
+export function view(file: File, port: Worker, changed: (dirty: boolean, saved?: File) => void) {
   const el = (id: string) => document.getElementById(id)!;
   const button = (id: string) => el('q-' + id) as HTMLButtonElement;
   const paper = el('q-paper'),
@@ -16,11 +15,17 @@ export function view(file: File) {
   let task: ReturnType<typeof getDocument> | undefined, paint: RenderTask | undefined;
   let resize = 0,
     timer = 0;
-  const png = button('png');
+  const png = button('png'),
+    extract = button('extract'),
+    actions = el('q-actions');
+  const controller = new AbortController();
+  const parser = PDFWorker.create({ port });
+  let marks: ReturnType<typeof import('./pdf-studio-marks').setup> | undefined;
+  let sheet: HTMLDivElement | undefined;
   function waiting() {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      status.textContent = 'Still loading. Reopen the PDF to retry or choose Edit PDF.';
+      status.textContent = 'Still loading. Reopen the PDF to retry or choose Advanced editor.';
     }, 15000);
   }
   let observer: ResizeObserver | undefined;
@@ -29,9 +34,10 @@ export function view(file: File) {
     try {
       const data = await file.arrayBuffer();
       if (dead) return;
-      GlobalWorkerOptions.workerSrc = worker;
+
       task = getDocument({
         data,
+        worker: parser,
         disableFontFace: true,
         useWasm: false,
         disableWorkerRendering: true,
@@ -40,6 +46,46 @@ export function view(file: File) {
       const pdf = await task.promise;
       if (dead) return;
       tools.hidden = false;
+      actions.hidden = el('quick').dataset.loading === 'true';
+      el('q-tip').textContent = '';
+      for (const tool of actions.querySelectorAll<HTMLButtonElement>('[data-mark]')) {
+        tool.onclick = async () => {
+          try {
+            if (!marks) {
+              const mod = await import('./pdf-studio-marks');
+              if (dead || actions.hidden) return;
+              if (!sheet) {
+                el('q-tip').textContent = 'Wait for the page to finish rendering.';
+                return;
+              }
+              if (!marks) {
+                marks = mod.setup(file, pdf.numPages, controller.signal, changed);
+                marks.mount(sheet, page - 1, rotation);
+              }
+            }
+            marks.select(tool.dataset.mark!);
+          } catch {
+            if (!dead) el('q-tip').textContent = 'Unable to load editing tools. Try again.';
+          }
+        };
+      }
+      extract.onclick = async () => {
+        const index = page - 1;
+        extract.disabled = true;
+        try {
+          const writer = await import('./pdf-studio-write');
+          const result = await writer.write(
+            file,
+            [marks?.sheet(index) ?? { index, file: 0, turn: 0 }],
+            controller.signal,
+          );
+          if (!dead) writer.download(result, '-page-' + (index + 1));
+        } catch {
+          if (!dead) status.textContent = 'Extract needs a static PDF. Try Advanced editor.';
+        } finally {
+          if (!dead) extract.disabled = false;
+        }
+      };
       input.max = String(pdf.numPages);
       el('q-count').textContent = '/ ' + pdf.numPages;
       async function draw() {
@@ -54,7 +100,8 @@ export function view(file: File) {
         button('plus').disabled = zoom >= 4;
         status.textContent = 'Rendering page ' + page + '…';
         waiting();
-        paper.querySelector('canvas')?.remove();
+        sheet?.remove();
+        sheet = undefined;
         try {
           const p = await pdf.getPage(page);
           if (dead || id !== version) return;
@@ -81,11 +128,21 @@ export function view(file: File) {
             p.cleanup();
           }
           if (dead || id !== version) return;
-          paper.append(canvas);
+          sheet = document.createElement('div');
+          sheet.className = 'paper-sheet';
+          sheet.style.width = canvas.style.width;
+          sheet.append(canvas);
+          paper.append(sheet);
+          marks?.mount(sheet, page - 1, rotation);
           paper.scrollTo(0, 0);
           png.disabled = false;
-          png.onclick = () =>
-            canvas.toBlob((blob) => {
+          png.onclick = () => {
+            const output = document.createElement('canvas');
+            output.width = canvas.width;
+            output.height = canvas.height;
+            const ctx = output.getContext('2d')!;
+            for (const layer of sheet!.querySelectorAll('canvas')) ctx.drawImage(layer, 0, 0);
+            output.toBlob((blob) => {
               if (!blob || dead || version !== id) return;
               const link = document.createElement('a');
               link.href = URL.createObjectURL(blob);
@@ -93,10 +150,11 @@ export function view(file: File) {
               link.click();
               setTimeout(() => URL.revokeObjectURL(link.href), 30000);
             });
+          };
           status.textContent = file.name;
         } catch {
           if (!dead && id === version)
-            status.textContent = 'Page unavailable. Try another page or Edit PDF.';
+            status.textContent = 'Page unavailable. Try another page or Advanced editor.';
         } finally {
           if (id === version) clearTimeout(timer);
         }
@@ -141,7 +199,8 @@ export function view(file: File) {
     } catch {
       clearTimeout(timer);
       if (!dead)
-        status.textContent = 'Preview unavailable. Try Edit PDF for protected or complex files.';
+        status.textContent =
+          'Preview unavailable. Try Advanced editor for protected or complex files.';
     }
   }
   void load();
@@ -153,7 +212,13 @@ export function view(file: File) {
     paint?.cancel();
     void task?.destroy().catch(() => {});
     tools.hidden = true;
-    paper.querySelector('canvas')?.remove();
+    controller.abort();
+    parser.destroy();
+    port.terminate();
+    sheet?.remove();
+    actions.hidden = true;
+    extract.disabled = false;
+    for (const b of actions.querySelectorAll('button')) b.onclick = null;
     input.onchange = null;
     tools.querySelectorAll('button').forEach((b) => (b.onclick = null));
   };

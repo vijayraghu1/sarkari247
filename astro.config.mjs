@@ -16,6 +16,19 @@ export default defineConfig({
         },
         'astro:build:done': async ({ dir }) => {
           await Promise.all([buildModels(dir), buildStudio(dir)]);
+          // Start the small workspace entry and Vite helper in the same round trip.
+          // Leave PDF parsing, editing, OCR and export chunks off the preload list.
+          const studioFile = new globalThis.URL('pdf-studio/index.html', dir);
+          const studioHtml = await readFile(studioFile, 'utf8');
+          const entry = studioHtml.match(/src="(\/_astro\/pdf-studio\.astro[^"]+\.js)"/)?.[1];
+          if (entry) {
+            const code = await readFile(new globalThis.URL(entry.slice(1), dir), 'utf8');
+            const helper = code.match(/preload-helper\.[\w-]+\.js/)?.[0];
+            const hints = [entry, ...(helper ? ['/_astro/' + helper] : [])]
+              .map((url) => '<link rel="modulepreload" href="' + url + '">')
+              .join('');
+            await writeFile(studioFile, studioHtml.replace('</head>', hints + '</head>'));
+          }
           await buildOffline(dir);
           const texts = await Promise.all(
             ['LICENSE', 'NOTICE'].map((name) =>

@@ -1,4 +1,5 @@
 ---
+import parserURL from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import Site from '../layouts/Site.astro';
 import GuideHeader from '../components/GuideHeader.astro';
 import Footer from '../components/Footer.astro';
@@ -28,7 +29,7 @@ import { studio } from '../content/search';
             <button class="primary" id="studio-open">
               <Icon name="upload" /> Open PDF
             </button>
-            <button id="studio-launch">Open full editor</button>
+            <button id="studio-launch">Open workspace</button>
           </div>
           <p class="fine">
             Or drop a PDF here for a quick view. Find, read aloud and highlight without starting the
@@ -108,7 +109,7 @@ import { studio } from '../content/search';
       <strong>PDF Studio</strong>
       <span id="studio-status" role="status"></span>
       <button id="quick-open">Open PDF</button>
-      <button id="quick-edit">Full editor</button>
+      <button id="quick-edit">Advanced editor</button>
       <a id="studio-download" download hidden>
         Download last save
       </a>
@@ -159,15 +160,49 @@ import { studio } from '../content/search';
           </button>
           <button id="q-turn">Rotate view</button>
           <button id="q-png">Save view as PNG</button>
+          <button id="q-extract">Extract page</button>
         </div>
-        <div id="q-paper" tabindex="0" aria-label="PDF preview" role="region">
+        <div id="q-actions" hidden aria-label="Edit PDF" role="group">
+          <button data-mark="text">Add text</button>
+          <button data-mark="pen">Draw</button>
+          <button data-mark="highlight">Highlight</button>
+          <button data-mark="box">Rectangle</button>
+          <input
+            id="q-label"
+            hidden
+            maxlength="160"
+            placeholder="Type, then click the page"
+            aria-label="Text to place"
+            dir="auto"
+          />
+          <button id="q-undo" disabled>
+            Undo
+          </button>
+          <button id="q-redo" disabled>
+            Redo
+          </button>
+          <button id="q-save" disabled>
+            Save edited PDF
+          </button>
+          <span id="q-tip" role="status"></span>
+        </div>
+        <div
+          id="q-paper"
+          data-parser={parserURL}
+          tabindex="0"
+          aria-label="PDF preview"
+          role="region"
+        >
           <div id="q-empty">
             <h2>Open a PDF</h2>
             <p>Drop a file here or choose one from your device.</p>
             <button class="primary" id="q-pick">
               Choose PDF
             </button>
-            <p>For editing, forms and OCR, choose Full editor (about 55 MB on first use).</p>
+            <p>
+              Add text, draw and highlight static PDFs here. For forms, OCR or changing existing
+              text, choose Advanced editor.
+            </p>
           </div>
         </div>
       </section>
@@ -348,7 +383,8 @@ import { studio } from '../content/search';
     flex-direction: column;
     background: var(--soft);
   }
-  #quick-tools {
+  #quick-tools,
+  #q-actions {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
@@ -358,19 +394,53 @@ import { studio } from '../content/search';
     padding: 0.4rem;
     font-size: 0.86rem;
   }
+  #q-actions :is(button, input),
   #quick-tools :is(button, input),
   #q-pick {
     border: 1px solid var(--line);
     border-radius: 0.45rem;
     padding: 0.45rem 0.65rem;
   }
+  #q-actions :is(button, input),
   #quick-tools :is(button, input) {
     background: var(--paper);
     color: var(--ink);
   }
+  #q-actions {
+    border-top: 1px solid var(--line);
+    font-size: 0.87rem;
+  }
+  #q-actions button[aria-pressed='true'],
+  #q-save:enabled {
+    background: var(--blue);
+    color: white;
+  }
+  #q-tip {
+    color: var(--text);
+    max-width: 50ch;
+  }
+  #q-label {
+    width: min(14rem, 80vw);
+  }
+  #q-paper :global(.paper-sheet) {
+    position: relative;
+    margin: 10px auto;
+  }
+  #q-paper :global(.paper-sheet canvas) {
+    margin: 0;
+  }
+  #q-paper :global(.paper-sheet canvas + canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  #q-actions button:disabled,
   #quick-tools button:disabled {
     opacity: 0.5;
   }
+  #q-actions button:enabled:hover,
   #quick-tools button:enabled:hover {
     border-color: var(--blue);
   }
@@ -474,6 +544,24 @@ import { studio } from '../content/search';
     border-radius: 0.45rem;
     background: var(--paper);
     color: var(--blue);
+  }
+  @media (max-width: 50rem), (max-height: 540px) {
+    #quick-tools,
+    #q-actions {
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      overflow: auto;
+      flex-shrink: 0;
+    }
+    #quick-tools > *,
+    #q-actions > * {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    #q-tip {
+      white-space: normal;
+      max-width: 65vw;
+    }
   }
   @media (max-width: 50rem) {
     .studio-hero,
