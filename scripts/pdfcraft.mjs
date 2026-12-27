@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { engine } from '../vendor/studio/manifest.mjs';
 import { unzipSync } from 'fflate';
 
-export const studioPath = 'pdf-studio/engine-0.23.2-s2/';
+export const studioPath = 'pdf-studio/engine-0.23.2-s3/';
 const archive = 'pdfcraft-web-0.23.2.zip';
 const sha = 'b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb';
 const source = 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/' + archive;

@@ -1,3 +1,100 @@
+diff --git a/crates/edit/src/text/rewrite.rs b/crates/edit/src/text/rewrite.rs
+index b9c7f21..4d0dd99 100644
+--- a/crates/edit/src/text/rewrite.rs
++++ b/crates/edit/src/text/rewrite.rs
+@@ -373 +373 @@ fn choose_rewrite_path(
+-            && !visual_indic
++            && (!visual_indic || text.unwrap_or(&block.text).chars().any(|c| matches!(c, '\u{0900}'..='\u{097f}')))
+diff --git a/crates/edit/src/text_regions/styled.rs b/crates/edit/src/text_regions/styled.rs
+index ff475f4..73b133a 100644
+--- a/crates/edit/src/text_regions/styled.rs
++++ b/crates/edit/src/text_regions/styled.rs
+@@ -254,0 +255,15 @@ impl CharacterPreparation<'_> {
++            // Reuse an embeddable source program when possible. A PDF subset can
++            // have character codes but no GSUB. Keep Hindi clusters together
++            // instead of sending individual missing letters to the CJK fallback.
++            let mut deva = None;
++            if selected_resource.is_none() && span.chars().any(is_deva) {
++                let script: String = span.chars().filter(|&c| is_deva(c)).collect();
++                let complete = resolver.fonts.get(source.font.as_bytes()).and_then(|f| resolver.doc.dict(f))
++                    .is_some_and(|font| shape_with_program(resolver.doc, &font, &script).is_some());
++                if !complete {
++                    if let Some(face) = pdfcraft_fonts::document_devanagari_font() {
++                        deva = Some(resolver.embed_face(face.name(), face.bytes, face.family, "Hindi font unavailable")?);
++                        substituted = Some(face.family.to_owned());
++                    }
++                }
++            }
+@@ -269 +284,3 @@ impl CharacterPreparation<'_> {
+-                let name = if let Some(name) = outline_name.as_ref().or(program_name.as_ref()) {
++                let name = if let Some(name) = deva.as_ref().filter(|_| is_deva(ch) || matches!(ch, '\u{200c}' | '\u{200d}')) {
++                    name.clone()
++                } else if let Some(name) = outline_name.as_ref().or(program_name.as_ref()) {
+@@ -430 +447,7 @@ fn embed_shaped_resources(doc: &mut Document, fonts: &mut Dict, runs: &ShapedRun
+-                let mappings: Vec<_> = shaped.run.glyphs.iter().map(|glyph| (glyph.text.clone(), glyph.id)).collect();
++                // A second glyph in a Hindi cluster has no additional Unicode
++                // text. Without a mapping some readers emit the raw CID.
++                let hindi = shaped.run.glyphs.iter().any(|g| g.text.chars().any(is_deva));
++                let mappings: Vec<_> = shaped.run.glyphs.iter().map(|glyph| {
++                    let text = if hindi && glyph.text.is_empty() { "\u{200b}".to_owned() } else { glyph.text.clone() };
++                    (text, glyph.id)
++                }).collect();
+@@ -552,0 +576,4 @@ impl ShapedRunDrawing<'_> {
++fn is_deva(c: char) -> bool {
++    matches!(c, '\u{0900}'..='\u{097f}')
++}
++
+@@ -556 +583,6 @@ fn validate_contextual_rows(rows: &[Vec<StyledChar>], kept: &[bool]) -> Result<(
+-        if pdfcraft_fonts::source_shaping::required(&text)
++        // Independent LTR runs can be shaped separately. Retain the bidi
++        // restriction for rows containing any other contextual script.
++        let hindi = text.chars().any(is_deva) && text.chars().all(|c| {
++            is_deva(c) || matches!(c, '\u{200c}' | '\u{200d}') || !pdfcraft_fonts::source_shaping::required(c.encode_utf8(&mut [0;4]))
++        });
++        if !hindi && pdfcraft_fonts::source_shaping::required(&text)
+@@ -2005 +2037 @@ pub(crate) fn rewrite_styled_block(
+-    let space_styles: Vec<_> = rows.iter_mut().map(|row| assign_subset_space_fonts(row, &metrics)).collect();
++    let mut space_styles: Vec<_> = rows.iter_mut().map(|row| assign_subset_space_fonts(row, &metrics)).collect();
+@@ -2028 +2060,30 @@ pub(crate) fn rewrite_styled_block(
+-    let RewriteAnchor { lead, drop, start, split } = anchor;
++    let RewriteAnchor { lead, mut drop, start, split } = anchor;
++    // Preserve original glyph operators, positions and weight on a plain
++    // append. Reconstructing an entire Hindi row from a layout-less subset
++    // changes even untouched words. Only append at a safe cluster boundary,
++    // with unchanged line breaks and enough space before the next object.
++    let mut appended = None;
++    if plain && !block.invisible && rows.len() == block.rows.len() && kept.iter().filter(|&&k| !k).count() == 1
++        && let Some(i) = kept.iter().position(|&k| !k)
++        && let Some(old) = block.editor_text.split('\n').nth(i)
++        && old.chars().any(is_deva)
++        && let Some(row) = rows.get_mut(i)
++        && let Some(tail) = row.iter().map(|v| v.0).collect::<String>().strip_prefix(old)
++        && tail.starts_with(|c: char| c.is_ascii_alphanumeric() || c == ' ')
++        && let Some(last) = block.rows.get(i).and_then(|indices| indices.last()).and_then(|n| lines.get(*n))
++        && let Some(rest) = row.get(old.chars().count()..)
++    {
++        let x = last.rect[2];
++        let baseline = last.origin.baseline;
++        let edge = lines.iter().filter(|l| l.rect[0] > x && (l.origin.baseline - baseline).abs() < last.size * 0.7)
++            .map(|l| l.rect[0]).fold(p.crop(doc)[2], f64::min);
++        if x + measure(rest)? <= edge {
++            let count = old.chars().count();
++            row.drain(..count);
++            if let Some(styles) = space_styles.get_mut(i) {
++                styles.drain(..count.min(styles.len()));
++            }
++            drop.clear();
++            appended = Some((x, baseline));
++        }
++    }
+@@ -2051 +2112 @@ pub(crate) fn rewrite_styled_block(
+-    let marked = kept.iter().all(|row| !*row);
++    let marked = appended.is_none() && kept.iter().all(|row| !*row);
+@@ -2103,0 +2165,4 @@ pub(crate) fn rewrite_styled_block(
++        if let Some((right, y)) = appended {
++            x = right;
++            baseline = y;
++        }
 diff --git a/crates/ui-egui/src/app/clipboard.rs b/crates/ui-egui/src/app/clipboard.rs
 index 3e0904f..9bbb133 100644
 --- a/crates/ui-egui/src/app/clipboard.rs
@@ -134,6 +231,29 @@ index adc2a59..8977364 100644
 +            {
 +                continue;
 +            }
+diff --git a/crates/ui-egui/src/tools/edit_text_ui/layout.rs b/crates/ui-egui/src/tools/edit_text_ui/layout.rs
+index 9ae85e2..a09ccd0 100644
+--- a/crates/ui-egui/src/tools/edit_text_ui/layout.rs
++++ b/crates/ui-egui/src/tools/edit_text_ui/layout.rs
+@@ -80 +80 @@ pub(crate) fn editor_fill(text: Color32) -> Color32 {
+-/// The key carries the program's length: resource names such as `F1` repeat across documents.
++/// Include the program content: resource names and subset lengths can repeat across documents.
+@@ -89 +89,6 @@ pub(crate) fn source_faces(cx: &impl FacesCx, doc: &pdfcraft_engine::Document, p
+-        .map(|p| (pdfcraft_fonts::embedding::face_key(&p.face), p.resource.as_str(), format!("pdf-source-{}-{}", p.resource, p.bytes.len())))
++        .map(|p| {
++            use std::hash::Hasher;
++            let mut hash = std::collections::hash_map::DefaultHasher::new();
++            hash.write(&p.bytes);
++            (pdfcraft_fonts::embedding::face_key(&p.face), p.resource.as_str(), format!("pdf-source-{}-{:x}", p.resource, hash.finish()))
++        })
+@@ -160 +165,3 @@ pub(super) fn editor_job(
+-            let source_face = faces.get(&line.font).filter(|_| original_face);
++            // A whole-block resource choice must preview the same face as Apply.
++            let chosen = ed.font_resource.as_ref().filter(|_| !ed.selection.is_some_and(|s| !s.is_empty()));
++            let source_face = chosen.and_then(|name| faces.get(name)).or_else(|| faces.get(&line.font).filter(|_| original_face));
+@@ -167 +174 @@ pub(super) fn editor_job(
+-            let spacing = if original_face { (target_width - native_width) / line.text.chars().count().saturating_sub(1).max(1) as f32 } else { 0.0 };
++            let spacing = if original_face && chosen.is_none() { (target_width - native_width) / line.text.chars().count().saturating_sub(1).max(1) as f32 } else { 0.0 };
 diff --git a/crates/ui-egui/src/workflows/ocr_ui.rs b/crates/ui-egui/src/workflows/ocr_ui.rs
 index 3b43427..3321b88 100644
 --- a/crates/ui-egui/src/workflows/ocr_ui.rs

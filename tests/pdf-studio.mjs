@@ -137,7 +137,7 @@ export async function studioChecks(page, origin, fit, accessibility) {
           worker.onmessage = async (e) => {
             if (e.data.type === 'ready') {
               try {
-                const { localModel } = await import('/pdf-studio/engine-0.23.2-s2/host.js');
+                const { localModel } = await import('/pdf-studio/engine-0.23.2-s3/host.js');
                 const get = async (name) =>
                   new Uint8Array(
                     await (await localModel('models/text-' + name + '.onnx')).arrayBuffer(),
@@ -273,6 +273,29 @@ export async function nativeStudioChecks(page, origin) {
   await page.locator('#sr-close').click();
   await page.setViewportSize({ width: 1240, height: 820 });
   await pause(800);
+  // A missing Hindi glyph in a Latin source used to prevent committing and saving.
+  await command('edit.edit_text');
+  await pause(900);
+  const bounds = (await state()).active.pages_on_screen[0].rect;
+  const factor = (bounds[2] - bounds[0]) / 500;
+  const top = (await page.locator('#pdfcraft').boundingBox()).y + bounds[1];
+  await page.mouse.click(bounds[0] + factor * 104, top + factor * 212);
+  await pause(700);
+  await page.keyboard.press('End');
+  await page.keyboard.insertText(' ढ');
+  await pause(500);
+  await page.mouse.click(bounds[0] + factor * 330, top + factor * 300);
+  await pause(800);
+  const [mixed] = await Promise.all([
+    page.waitForEvent('download', { timeout: 18000 }),
+    page.keyboard.press('Control+s'),
+  ]);
+  const edited = await PDFDocument.load(readFileSync(await mixed.path()));
+  assert.equal(edited.getPageCount(), 6);
+  await page.locator('#studio-read').click();
+  await page.locator('#sr-query').fill('ढ');
+  await page.locator('#sr-text mark').first().waitFor({ timeout: 15000 });
+  await page.locator('#sr-close').click();
   await command('ocr.recognize');
   await pause(1300);
   await page.screenshot({ path: 'test-results/recognize-native.png' });

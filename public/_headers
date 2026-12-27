@@ -16,5 +16,5 @@
 /pdf-studio/*
   Cross-Origin-Opener-Policy: same-origin
 
-/pdf-studio/engine-0.23.2-s2/*
+/pdf-studio/engine-0.23.2-s3/*
   Cache-Control: public, max-age=31536000, immutable

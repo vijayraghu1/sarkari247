@@ -46,7 +46,7 @@ async function preview(file: File) {
 }
 edit.onclick = () => void launch(current);
 choose.onclick = element('q-pick').onclick = () => picker.click();
-const path = '/pdf-studio/engine-0.23.2-s2/runtime.js';
+const path = '/pdf-studio/engine-0.23.2-s3/runtime.js';
 let dirty = false,
   ready = false,
   starting = false,
